@@ -1153,6 +1153,99 @@ input.document-name {
   white-space: nowrap;
 }
 
+.shared-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+.shared-heading h2,
+.shared-heading h3 {
+  flex: 1;
+  margin: 0;
+}
+
+.shared-folder .shared-heading {
+  margin-top: 20px;
+}
+
+.shared-heading button,
+.sign-in button,
+.home .new-folder {
+  padding: 6px 12px;
+  border: 1px solid var(--fieldLine);
+}
+
+.sign-in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sign-in p {
+  width: 100%;
+  margin: 0;
+}
+
+.home form.new-folder {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+
+.home .new-folder {
+  margin-top: 12px;
+}
+
+.home li select,
+.new-folder input {
+  max-width: 160px;
+  padding: 6px 8px;
+  border: 1px solid var(--fieldLine);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+
+.home details {
+  margin-top: 16px;
+}
+
+.members ul {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.members li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.members li > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.members li span {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.share-button {
+  padding: 2px 14px;
+  background: #fff;
+  color: #084a79;
+}
+
 .home-actions {
   display: flex;
   gap: 12px;

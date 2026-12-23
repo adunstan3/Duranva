@@ -1,8 +1,6 @@
-export interface Person {
-  readonly id: string
-  readonly name: string
-  readonly email: string
-}
+import type { Person } from '../src/shared/sharing'
+
+export type { Person }
 
 /** Knows who someone is and who else there is. Microsoft on the real server, made-up people on a local one. */
 export interface People {

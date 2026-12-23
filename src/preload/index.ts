@@ -1,7 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { channels, type DuranvaApi, type UpdateState } from '../shared/api'
+import { serverMethods, type ServerApi } from '../shared/sharing'
+
+const server = Object.fromEntries(serverMethods.map((method) => [method, (...args: unknown[]) => ipcRenderer.invoke(channels.server, method, ...args)])) as unknown as ServerApi
 
 const api: DuranvaApi = {
+  server,
   getVersion: () => ipcRenderer.invoke(channels.getVersion),
   isOnline: () => ipcRenderer.invoke(channels.isOnline),
   paste: () => ipcRenderer.invoke(channels.paste),

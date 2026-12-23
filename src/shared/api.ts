@@ -1,3 +1,5 @@
+import type { ServerApi } from './sharing'
+
 export interface FileInfo {
   readonly path: string
   readonly name: string
@@ -68,6 +70,8 @@ export type UpdateState =
 
 /** The only surface the renderer can use to reach the desktop side of the app. */
 export interface DuranvaApi {
+  /** Drawings that are shared through a server. */
+  readonly server: ServerApi
   getVersion(): Promise<string>
   /** Whether the internet can be reached. */
   isOnline(): Promise<boolean>
@@ -144,6 +148,7 @@ export interface DuranvaApi {
 export const channels = {
   getVersion: 'app:get-version',
   isOnline: 'app:is-online',
+  server: 'server:ask',
   paste: 'edit:paste',
   listFiles: 'files:list',
   openFile: 'files:open',

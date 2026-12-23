@@ -42,7 +42,7 @@ import { sceneOf, type Version } from '../scene/versions'
 import type { TypesetEquation } from '../equations/typeset'
 import { getPreferences } from './preferences'
 import { isOnline } from './connection'
-import { isHigher, sectionsAbove, sensitiveAdded } from '../scene/marking'
+import { isAccepted, isHigher, isSensitive, markingAdded, sectionsAbove } from '../scene/marking'
 import type { LayerSet, Marking, Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
@@ -66,7 +66,7 @@ const equationSize = 32
 
 export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
-export type Dialog = 'export' | 'marking' | 'marking-change' | 'online' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
+export type Dialog = 'export' | 'marking' | 'marking-change' | 'online' | 'refused' | 'share' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
 
 export interface NewImage {
   readonly asset: string
@@ -111,9 +111,22 @@ export interface EditorState {
   readonly markingRequest: { readonly section: ElementId | null; readonly marking: Marking | null } | null
   /** A change that waits until the user has read the warning about being online. */
   readonly heldChange: HeldChange | null
+  readonly limits: Limits
+  /** The classification that a change was refused for. */
+  readonly refused: Marking | null
   readonly canUndo: boolean
   readonly canRedo: boolean
 }
+
+/** What can be done with a shared drawing. */
+export interface Limits {
+  /** Only for looking at. */
+  readonly isReadOnly: boolean
+  /** The classifications it can have, in capitals. Null if that's up to the user. */
+  readonly accepted: readonly string[] | null
+}
+
+const noLimits: Limits = { isReadOnly: false, accepted: null }
 
 interface HeldChange {
   readonly marking: Marking
@@ -156,6 +169,8 @@ export class Editor {
     find: null,
     markingRequest: null,
     heldChange: null,
+    limits: noLimits,
+    refused: null,
     canUndo: false,
     canRedo: false
   }
@@ -178,6 +193,19 @@ export class Editor {
       canUndo: this.undoStack.length > 0,
       canRedo: this.redoStack.length > 0
     }
+    // Whatever asks for it, a drawing that's only for looking at doesn't change.
+    if (this.state.limits.isReadOnly) {
+      const { tool, dialog, selection, scene } = this.state
+      this.state = {
+        ...this.state,
+        preview: {},
+        editing: null,
+        cropping: null,
+        tool: tool === 'hand' ? 'hand' : 'select',
+        dialog: dialog === 'equation' ? null : dialog,
+        selection: selection.every((id) => scene.elements[id]) ? selection : []
+      }
+    }
     // Cropping ends as soon as anything else is picked.
     const { cropping, selection, scene, tool } = this.state
     if (cropping && (selection.length !== 1 || selection[0] !== cropping || !scene.elements[cropping] || tool !== 'select')) {
@@ -189,22 +217,28 @@ export class Editor {
   // Document
 
   /** Replaces the drawing and forgets the history of the previous one. */
-  load(scene: Scene): void {
+  load(scene: Scene, limits = noLimits): void {
     this.undoStack = []
     this.redoStack = []
-    this.set({ scene, selection: [], tool: 'select', preview: {}, editing: null, dialog: null })
+    this.set({ scene, limits, selection: [], tool: 'select', preview: {}, editing: null, dialog: null })
     this.zoomToFit()
   }
 
   /**
    * Makes one undoable change, however many operations it contains. Anything in `placed` then joins
    * the section it lies on. Sections never end up on top of each other. Returns false if the change
-   * waits for the user, because it brings in a sensitive classification while online.
+   * waits for the user, because it brings in a sensitive classification while online, or if a shared
+   * drawing doesn't allow it.
    */
   commit(operations: readonly Operation[], selection = this.state.selection, placed: readonly ElementId[] = [], isWarned = false): boolean {
     if (operations.length === 0) {
       this.set({ preview: {}, selection })
       return true
+    }
+    const { limits } = this.state
+    if (limits.isReadOnly) {
+      this.set({ preview: {} })
+      return false
     }
     operations = [...operations, ...this.raiseForAdded(operations)]
     const before = this.state.scene
@@ -225,7 +259,13 @@ export class Editor {
       undo.unshift(...applied.inverses)
       redo.push(...next)
     }
-    const marking = isOnline() && !isWarned ? sensitiveAdded(before, scene) : null
+    const { accepted } = limits
+    const refused = accepted && markingAdded(before, scene, (added) => !isAccepted(added, accepted))
+    if (refused) {
+      this.set({ preview: {}, dialog: 'refused', markingRequest: null, heldChange: null, find: null, refused })
+      return false
+    }
+    const marking = isOnline() && !isWarned ? markingAdded(before, scene, isSensitive) : null
     if (marking) {
       this.set({ preview: {}, dialog: 'online', markingRequest: null, find: null, heldChange: { marking, scene, entry: { undo, redo }, selection } })
       return false
@@ -433,7 +473,7 @@ export class Editor {
     const master = pagesIn(scene).findLast((e) => e.width === width && e.height === height)?.master ?? null
     const page = { ...createElement('section', { ...position, width, height }, this.nextName('section')), format, master }
     this.insertSection(page)
-    this.showBounds(this.state.scene.elements[page.id]!)
+    this.showBounds(this.state.scene.elements[page.id] ?? null)
   }
 
   /** A new section goes behind loose shapes, and takes in the ones it covers. */
@@ -505,9 +545,12 @@ export class Editor {
 
   /** Adds to the latest step, so that undoing it takes everything back at once. */
   private amend(more: (scene: Scene) => Operation[]): void {
+    // There's nothing to add to.
+    if (this.state.limits.isReadOnly) return
     const operations = more(this.state.scene)
     const { scene, inverses } = applyOperations(this.state.scene, operations)
-    const step = this.undoStack.pop()!
+    const step = this.undoStack.pop()
+    if (!step) return
     this.undoStack.push({ undo: [...inverses, ...step.undo], redo: [...step.redo, ...operations] })
     this.set({ scene })
   }

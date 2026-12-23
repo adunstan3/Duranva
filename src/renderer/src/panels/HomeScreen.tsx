@@ -3,6 +3,7 @@ import type { DraftInfo, FileInfo } from '../../../shared/api'
 import { useSession } from '../document/useSession'
 import { removeOwnItem, useOwnItems } from '../library/ownItems'
 import { ImportButton } from './ImportButton'
+import { SharedDrawings } from './SharedDrawings'
 import { Thumbnail } from './Thumbnail'
 
 const formatDate = (time: number) =>
@@ -69,6 +70,8 @@ export function HomeScreen() {
           </ul>
         </section>
       )}
+
+      <SharedDrawings />
 
       <section aria-label="Recent files">
         <h2>Recent files</h2>

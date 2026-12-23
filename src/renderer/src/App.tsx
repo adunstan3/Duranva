@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
+import { refreshServer } from './document/server'
 import { DocumentSession } from './document/session'
 import { SessionContext, useSession } from './document/useSession'
 import { findCommand } from './editor/commands'
@@ -20,6 +21,8 @@ import { MarkingStrip } from './panels/MarkingStrip'
 import { OnlineWarning } from './panels/OnlineWarning'
 import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
+import { RefusedDialog } from './panels/RefusedDialog'
+import { ShareDialog } from './panels/ShareDialog'
 import { SaveItemDialog } from './panels/SaveItemDialog'
 import { Presenter } from './panels/Presenter'
 import { RecordingNotice } from './panels/RecordButton'
@@ -53,6 +56,7 @@ async function openRequestedFile(): Promise<void> {
   if (path) await session.open(path)
 }
 watchConnection()
+void refreshServer()
 void loadOwnItems().catch(session.report)
 window.duranva.onFileRequested(() => void openRequestedFile())
 void openRequestedFile()
@@ -71,7 +75,7 @@ function onFileShortcut(event: KeyboardEvent): void {
 
 function Workspace() {
   const { state } = useSession()
-  const { camera, dialog, scene, selection } = useEditor().state
+  const { camera, dialog, scene, selection, limits } = useEditor().state
   const { map } = usePreferences()
   const chosen = scene.elements[selection[0] ?? '']
   const [menu, setMenu] = useState<MenuPosition | null>(null)
@@ -91,20 +95,20 @@ function Workspace() {
         <>
           <div className="rail">
             <PanelButtons panel={panel} onChange={setPanel} />
-            <Toolbar />
+            {!limits.isReadOnly && <Toolbar />}
           </div>
           {panel && <SidePanel panel={panel} onClose={() => setPanel(null)} onMenu={setMenu} />}
           <main className="workspace" aria-label="Canvas">
-            <MarkingStrip canChange />
+            <MarkingStrip canChange={!limits.isReadOnly} />
             <div className="canvas-area">
               <Canvas onMenu={setMenu} />
-              <PropertyBar />
+              {!limits.isReadOnly && <PropertyBar />}
               {map && <OverviewMap />}
               <ZoomIndicator zoom={camera.zoom} />
               {dialog === 'find' && <FindPanel />}
               {dialog === 'spelling' && <SpellingPanel />}
             </div>
-            <MarkingStrip canChange />
+            <MarkingStrip canChange={!limits.isReadOnly} />
           </main>
         </>
       ) : (
@@ -116,6 +120,8 @@ function Workspace() {
       {state.location && dialog === 'marking' && <MarkingDialog />}
       {state.location && dialog === 'marking-change' && <MarkingChangeDialog />}
       {state.location && dialog === 'online' && <OnlineWarning />}
+      {state.location && dialog === 'refused' && <RefusedDialog />}
+      {state.location && dialog === 'share' && <ShareDialog />}
       {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}
       {state.location && dialog === 'versions' && <VersionsDialog />}
       {state.location && dialog === 'search' && <SearchDialog />}

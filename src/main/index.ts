@@ -8,6 +8,7 @@ import { allowFile, registerFileHandlers } from './files'
 import { registerLibraryHandlers } from './library'
 import { describeSystem, log, logWindow, readLog, startLog } from './log'
 import { registerRecordingHandlers } from './recordings'
+import { registerServerHandlers } from './server'
 import { registerSubjectHandlers } from './subject'
 import { cancelInstall, registerUpdateHandlers, runInstall } from './updates'
 
@@ -155,6 +156,7 @@ else {
     })
     ipcMain.handle(channels.captureWindow, async () => (await window.webContents.capturePage()).toPNG())
     registerConnectionHandlers()
+    registerServerHandlers()
     registerFileHandlers(() => window)
     registerExportHandlers(() => window)
     registerLibraryHandlers()

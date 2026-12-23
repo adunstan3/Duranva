@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ExportType } from '../../../shared/api'
 import { fileMark, markedName } from '../../../shared/fileNames'
+import { locationName } from '../document/session'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 import { renderPptx } from '../export/pptx'
@@ -23,7 +24,7 @@ export function ExportDialog() {
   const { session, state: document } = useSession()
   const { scene, selection } = state
   const { location } = document
-  const documentName = location && 'file' in location ? location.file.name : 'Untitled'
+  const documentName = locationName(location) ?? 'Untitled'
   const pages = pagesIn(scene)
   const [source, setSource] = useState<Source>(
     selection.length > 0 ? 'selection' : pages.length > 0 ? 'pages' : 'canvas'

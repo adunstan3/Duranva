@@ -1,0 +1,221 @@
+import { spawn, type ChildProcess } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { ElectronApplication, Page } from '@playwright/test'
+import { strFromU8, unzipSync } from 'fflate'
+import { draw, shapes } from './canvas'
+import { chooseFile, expect, firstPage, test as base } from './fixtures'
+
+interface LocalServer {
+  readonly port: string
+  stop(): Promise<void>
+  start(): Promise<void>
+}
+
+/** The real local server, on a free port. Its data outlives a restart. */
+const test = base.extend<{ server: LocalServer; enter: (person: string) => Promise<{ app: ElectronApplication; page: Page }> }>({
+  startAtHome: true,
+  server: async ({ folder }, use) => {
+    let child: ChildProcess | null = null
+    let port = '0'
+    const server = {
+      get port() {
+        return port
+      },
+      async start() {
+        child = spawn(process.execPath, ['dist/local-server/main.mjs'], {
+          env: { ...process.env, DURANVA_SERVER_PORT: port, DURANVA_SERVER_DATA: join(folder, 'server') },
+          stdio: ['ignore', 'pipe', 'inherit']
+        })
+        port = await new Promise<string>((resolve, reject) => {
+          child!.stdout!.on('data', (text) => {
+            const found = /127\.0\.0\.1:(\d+)/.exec(String(text))?.[1]
+            if (found) resolve(found)
+          })
+          child!.once('exit', () => reject(new Error("The server didn't start.")))
+        })
+      },
+      async stop() {
+        const stopped = new Promise((done) => child!.once('exit', done))
+        child!.kill()
+        await stopped
+      }
+    }
+    await server.start()
+    await use(server)
+    await server.stop()
+  },
+  environment: async ({ server }, use) => use({ DURANVA_SERVER: `http://127.0.0.1:${server.port}` }),
+  enter: async ({ launch, folder }, use) =>
+    use(async (person) => {
+      const app = await launch(`--user-data-dir=${join(folder, person)}`)
+      const page = await firstPage(app)
+      await page.getByRole('button', { name: `Sign in as ${person}` }).click()
+      await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+      return { app, page }
+    })
+})
+
+/** How many elements a saved drawing has. */
+const countIn = async (path: string) =>
+  (JSON.parse(strFromU8(unzipSync(await readFile(path))['document.json']!)) as { elements: unknown[] }).elements.length
+
+const status = (page: Page) => page.locator('.bar-end [role=status]')
+const goHome = (page: Page) => page.getByRole('button', { name: 'Your files' }).click()
+const sharedIn = (page: Page) => page.getByRole('region', { name: 'Shared drawings' })
+const openShared = (page: Page, name: string) => sharedIn(page).getByRole('button', { name: new RegExp(`^${name}`) }).click()
+const refresh = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')))
+
+async function share(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Name' }).fill(name)
+  await page.getByRole('button', { name: 'Upload and share' }).click()
+  await expect(page.getByRole('dialog', { name: `Share “${name}”` })).toBeVisible()
+}
+async function invite(page: Page, person: string, role: string): Promise<void> {
+  await page.getByRole('combobox', { name: 'What they can do' }).selectOption(role)
+  await page.getByRole('textbox', { name: 'Find people' }).fill(person)
+  await page.getByRole('button', { name: `Share with ${person}` }).click()
+  await expect(page.getByRole('list', { name: 'Shared with' })).toContainText(person)
+}
+const closeDialog = (page: Page) => page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+
+test('two people share a drawing, and take turns changing it', async ({ enter }, testInfo) => {
+  const [alice, bob] = await Promise.all([enter('Alice Archer'), enter('Bob Baker')])
+  await alice.page.getByRole('button', { name: 'New drawing' }).click()
+  await draw(alice.page, 'Rectangle', [200, 200], [300, 300])
+  await share(alice.page, 'Radar plan')
+  await invite(alice.page, 'Bob Baker', 'editor')
+  await alice.page.screenshot({ path: testInfo.outputPath('share.png') })
+  await closeDialog(alice.page)
+  await expect(shapes(alice.page)).toHaveCount(1)
+  await expect(status(alice.page)).toHaveText('Saved')
+
+  await refresh(bob.page)
+  await openShared(bob.page, 'Radar plan')
+  await expect(shapes(bob.page)).toHaveCount(1)
+  await draw(bob.page, 'Ellipse', [400, 200], [500, 300])
+  await expect(status(bob.page)).toHaveText('Saved')
+
+  // Alice hasn't seen that, so hers doesn't replace it without asking.
+  await draw(alice.page, 'Rectangle', [200, 400], [300, 500])
+  await expect(alice.page.getByRole('alert')).toContainText('Someone else changed this drawing')
+  await alice.page.getByRole('button', { name: 'Replace their version' }).click()
+  await expect(status(alice.page)).toHaveText('Saved')
+  await goHome(alice.page)
+  await alice.page.screenshot({ path: testInfo.outputPath('home.png') })
+  await openShared(alice.page, 'Radar plan')
+  await expect(shapes(alice.page)).toHaveCount(2)
+})
+
+test('someone who may only look cannot change anything, but can save a copy', async ({ enter, folder }, testInfo) => {
+  const [alice, bob] = await Promise.all([enter('Alice Archer'), enter('Bob Baker')])
+  await alice.page.getByRole('button', { name: 'New drawing' }).click()
+  await draw(alice.page, 'Rectangle', [200, 200], [300, 300])
+  await share(alice.page, 'Look only')
+  await invite(alice.page, 'Bob Baker', 'viewer')
+
+  const { page } = bob
+  await refresh(page)
+  await expect(sharedIn(page)).toContainText('You can only look')
+  await openShared(page, 'Look only')
+  await expect(status(page)).toHaveText('View only')
+  await expect(page.getByRole('toolbar', { name: 'Tools' })).toHaveCount(0)
+  const box = (await shapes(page).first().boundingBox())!
+  const middle = [box.x + box.width / 2, box.y + box.height / 2] as const
+  await page.mouse.move(...middle)
+  await page.mouse.down()
+  await page.mouse.move(middle[0] + 80, middle[1] + 60, { steps: 4 })
+  await page.mouse.up()
+  // Every way of adding or changing something from the keyboard.
+  for (const key of ['r', 'Delete', 'Control+d', 'ArrowRight', 'Enter', 'Control+a', 'Delete', 'Control+z']) await page.keyboard.press(key)
+  await page.mouse.dblclick(...middle)
+  await page.keyboard.type('words')
+  await expect(shapes(page)).toHaveCount(1)
+  expect(await shapes(page).first().boundingBox()).toEqual(box)
+  await expect(page.locator('.connect-handle')).toHaveCount(0)
+  await page.screenshot({ path: testInfo.outputPath('viewer.png') })
+
+  const copy = join(folder, 'copy.drva')
+  await chooseFile(bob.app, copy)
+  await page.keyboard.press('Control+Shift+s')
+  await expect(page.getByText('This is still the shared drawing')).toBeVisible()
+  expect(await countIn(copy)).toBe(1)
+})
+
+test('keeps classifications that are not allowed off the server', async ({ enter }, testInfo) => {
+  const { page } = await enter('Alice Archer')
+  const mark = async (name: string) => {
+    await page.locator('.marking-strip').first().click({ button: 'right' })
+    await page.getByRole('menuitemradio', { name, exact: true }).click()
+  }
+  await page.getByRole('button', { name: 'New drawing' }).click()
+  await mark('SECRET')
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Name' }).fill('Plan')
+  await page.getByRole('button', { name: 'Upload and share' }).click()
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('This drawing is marked SECRET. This server only accepts UNCLASSIFIED and CUI.')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+
+  await mark('CUI')
+  await share(page, 'Plan')
+  await closeDialog(page)
+  await mark('SECRET')
+  await expect(page.getByRole('dialog', { name: "That can't be in a shared drawing" })).toContainText("so SECRET wasn't added")
+  await page.screenshot({ path: testInfo.outputPath('refused.png') })
+  await closeDialog(page)
+  await expect(page.locator('.marking-strip').first()).toHaveText('CUI')
+  await mark('UNCLASSIFIED')
+  await expect(page.locator('.marking-strip').first()).toHaveText('UNCLASSIFIED')
+})
+
+test('team folders share everything in them, and deleted drawings come back', async ({ enter }) => {
+  const [alice, bob] = await Promise.all([enter('Alice Archer'), enter('Bob Baker')])
+  const { page } = alice
+  await page.getByRole('button', { name: 'New team folder' }).click()
+  await page.getByRole('textbox', { name: 'Folder name' }).fill('Antennas')
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'People' }).click()
+  await invite(page, 'Bob Baker', 'editor')
+  await closeDialog(page)
+
+  await page.getByRole('button', { name: 'New drawing' }).click()
+  await share(page, 'Mast')
+  await closeDialog(page)
+  await goHome(page)
+  await refresh(bob.page)
+  await expect(bob.page.getByRole('region', { name: 'Folder Antennas' })).toContainText('Nothing in this folder yet')
+  await page.getByRole('combobox', { name: 'Folder of Mast' }).selectOption('Antennas')
+  await expect(page.getByRole('region', { name: 'Folder Antennas' })).toContainText('Mast')
+  await refresh(bob.page)
+  await expect(bob.page.getByRole('region', { name: 'Folder Antennas' })).toContainText('Mast')
+
+  await page.getByRole('button', { name: 'Delete Mast' }).click()
+  await expect(page.getByRole('region', { name: 'Folder Antennas' })).not.toContainText('Mast')
+  await refresh(bob.page)
+  await expect(bob.page.getByRole('region', { name: 'Folder Antennas' })).not.toContainText('Mast')
+  await page.getByText('Deleted (1)').click()
+  await page.getByRole('button', { name: 'Restore Mast' }).click()
+  await expect(page.getByRole('region', { name: 'Folder Antennas' })).toContainText('Mast')
+})
+
+test('keeps changes while the server is away', async ({ enter, server, folder }) => {
+  const { app, page } = await enter('Alice Archer')
+  await page.getByRole('button', { name: 'New drawing' }).click()
+  await share(page, 'Offline')
+  await closeDialog(page)
+  await server.stop()
+  await draw(page, 'Rectangle', [200, 200], [300, 300])
+  await expect(page.getByRole('alert')).toContainText("The server can't be reached")
+  const copy = join(folder, 'rescued.drva')
+  await chooseFile(app, copy)
+  await page.getByRole('button', { name: 'Save somewhere else' }).click()
+  await expect(status(page)).toHaveText('Saved')
+  expect(await countIn(copy)).toBe(1)
+  await goHome(page)
+  await expect(page.getByText("The server can't be reached. Everything on this computer still works.")).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Recent files' })).toContainText('rescued')
+  await server.start()
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('button', { name: 'Sign in as Alice Archer' })).toBeVisible()
+})

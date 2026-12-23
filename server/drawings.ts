@@ -1,34 +1,12 @@
+import type { DrawingInfo, FolderInfo, Member, Role, SharedKind } from '../src/shared/sharing'
 import { checkDrawing } from './classification'
 import { logActivity, type Change, type Database } from './database'
 import type { People, Person } from './people'
 import { notAllowed, notFound, Problem } from './problem'
-import { rankOf, roleOf, type Role } from './roles'
+import { rankOf, roleOf } from './roles'
 
 /** How long a deleted drawing can be brought back. */
 const daysKept = 30
-
-export interface DrawingInfo {
-  readonly id: string
-  readonly name: string
-  readonly folder: string | null
-  readonly marking: string
-  readonly revision: number
-  readonly changedAt: string
-  readonly changedBy: string
-  readonly deletedAt: string | null
-  /** What the person who asked may do with it. */
-  readonly role: Role
-}
-
-export interface FolderInfo {
-  readonly id: string
-  readonly name: string
-  readonly role: Role
-}
-
-export interface Member extends Person {
-  readonly role: Role
-}
 
 interface DrawingRow {
   id: string
@@ -56,8 +34,6 @@ const infoOf = (row: DrawingRow): DrawingInfo => ({
 
 const drawingColumns = 'd.id, d.name, d.folder_id, d.marking, d.revision, d.changed_at, p.name AS changed_by, d.deleted_at, a.rank'
 const drawingTables = 'drawings d JOIN access a ON a.drawing_id = d.id JOIN people p ON p.id = d.changed_by'
-
-type Kind = 'drawing' | 'folder'
 
 /** Everything people can do with shared drawings and folders. Each action checks that they may. */
 export class Drawings {
@@ -221,7 +197,7 @@ export class Drawings {
   // Sharing
 
   /** Who something is shared with directly. A drawing in a folder is also shared with the people of that folder. */
-  members(person: Person, kind: Kind, id: string): Promise<Member[]> {
+  members(person: Person, kind: SharedKind, id: string): Promise<Member[]> {
     return this.database.transaction(async (change) => {
       await this.item(change, person, kind, id, 'viewer')
       const { rows } = await change.query<Person & { rank: number }>(
@@ -232,7 +208,7 @@ export class Drawings {
     })
   }
 
-  async share(person: Person, kind: Kind, id: string, withId: string, role: Role): Promise<void> {
+  async share(person: Person, kind: SharedKind, id: string, withId: string, role: Role): Promise<void> {
     // Asked outside the change below, because the answer comes from elsewhere.
     const other = await this.people.find(withId)
     await this.database.transaction(async (change) => {
@@ -246,7 +222,7 @@ export class Drawings {
   }
 
   /** Anyone can leave. Removing others is for owners. */
-  unshare(person: Person, kind: Kind, id: string, otherId: string): Promise<void> {
+  unshare(person: Person, kind: SharedKind, id: string, otherId: string): Promise<void> {
     return this.database.transaction(async (change) => {
       await this.item(change, person, kind, id, otherId === person.id ? 'viewer' : 'owner')
       await change.query(`DELETE FROM ${kind}_members WHERE ${kind}_id = $1 AND person_id = $2`, [id, otherId])
@@ -256,7 +232,7 @@ export class Drawings {
   }
 
   /** Undoes the change if nobody could manage the item any more. */
-  private async needsOwner(change: Change, kind: Kind, id: string): Promise<void> {
+  private async needsOwner(change: Change, kind: SharedKind, id: string): Promise<void> {
     const { rows } = await change.query(
       kind === 'drawing' ? 'SELECT 1 FROM access WHERE drawing_id = $1 AND rank = 3' : 'SELECT 1 FROM folder_members WHERE folder_id = $1 AND rank = 3',
       [id]
@@ -266,7 +242,7 @@ export class Drawings {
 
   // Permissions
 
-  private item(change: Change, person: Person, kind: Kind, id: string, needed: Role): Promise<unknown> {
+  private item(change: Change, person: Person, kind: SharedKind, id: string, needed: Role): Promise<unknown> {
     return kind === 'drawing' ? this.drawing(change, person, id, needed) : this.folder(change, person, id, needed)
   }
 
