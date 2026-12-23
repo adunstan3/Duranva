@@ -109,6 +109,14 @@ export const commandGroups = [
 export const toolCommands: readonly Command[] = [
   { label: 'Search for anything…', shortcut: 'Ctrl+K', isAvailable: () => true, run: (e) => e.openDialog('search') },
   { label: 'Find and replace…', shortcut: 'Ctrl+F', isAvailable: () => true, run: (e) => e.openDialog('find') },
+  {
+    label: 'Tidy up',
+    shortcut: 'Ctrl+Shift+Y',
+    isAvailable: () => true,
+    run: (e, session) => {
+      if (!e.tidyUp()) session.tell('Nothing to tidy. Join shapes with arrows first, or select the ones to line up.')
+    }
+  },
   { label: 'Present', shortcut: 'F5', isAvailable: () => true, run: (e) => e.openDialog('present') },
   { label: 'Add master page', isAvailable: () => true, run: (e) => e.addMaster() },
   { label: 'Map scale…', isAvailable: () => true, run: (e) => e.openDialog('scale') },
