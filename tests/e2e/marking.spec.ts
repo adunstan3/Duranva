@@ -61,6 +61,7 @@ test('right-clicking a strip changes the classification', async ({ page }, testI
   const strips = page.locator('.marking-strip')
   await strips.first().click({ button: 'right' })
   await expect(page.getByRole('menuitemradio', { name: 'UNCLASSIFIED' })).toBeChecked()
+  await expect(page.getByRole('menuitemradio')).toHaveText([/UNCLASSIFIED/, /CUI/, /SECRET/, /TOP SECRET/, /Something else/])
   await page.screenshot({ path: testInfo.outputPath('menu.png') })
   // Shown, but clicking it does nothing.
   const topSecret = page.getByRole('menuitemradio', { name: 'TOP SECRET' })
