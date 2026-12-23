@@ -33,15 +33,19 @@ export function zoomAt(camera: Camera, anchor: Point, requestedZoom: number): Ca
   return { x: fixed.x - anchor.x / zoom, y: fixed.y - anchor.y / zoom, zoom }
 }
 
-export function fitBounds(bounds: Bounds, view: Size, padding = 80): Camera {
+/** Room for the toolbar, which covers the left of the canvas. */
+const toolbarWidth = 136
+
+export function fitBounds(bounds: Bounds, view: Size, padding = 48): Camera {
+  const left = Math.max(padding, toolbarWidth)
   const available = {
-    width: Math.max(1, view.width - padding * 2),
+    width: Math.max(1, view.width - left - padding),
     height: Math.max(1, view.height - padding * 2)
   }
   const ideal = Math.min(available.width / bounds.width, available.height / bounds.height)
   const zoom = Math.min(2, Math.max(minimumZoom, ideal))
   return {
-    x: bounds.x + bounds.width / 2 - view.width / zoom / 2,
+    x: bounds.x + bounds.width / 2 - (view.width + left - padding) / zoom / 2,
     y: bounds.y + bounds.height / 2 - view.height / zoom / 2,
     zoom
   }
