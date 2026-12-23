@@ -643,3 +643,54 @@ button:focus-visible {
   padding: 6px 10px;
   background: rgb(255 255 255 / 14%);
 }
+
+.arrow-handle {
+  fill: #fff;
+  stroke: var(--selection);
+  stroke-width: 1.5;
+  cursor: move;
+}
+
+.arrow-handle.segment,
+.arrow-handle.slide {
+  fill: var(--selection);
+  fill-opacity: 0.35;
+}
+
+.arrow-handle.segment:hover,
+.arrow-handle.slide:hover {
+  fill-opacity: 1;
+}
+
+.arrow-handle.slide-x {
+  cursor: ew-resize;
+}
+
+.arrow-handle.slide-y {
+  cursor: ns-resize;
+}
+
+.arrow-handle.attached {
+  fill: var(--primary);
+}
+
+.snap {
+  pointer-events: none;
+}
+
+.snap polygon {
+  fill: none;
+  stroke: var(--selection);
+  stroke-width: 2;
+}
+
+.snap circle {
+  fill: #fff;
+  stroke: var(--selection);
+  stroke-width: 1.5;
+}
+
+.snap .snap-end {
+  fill: var(--selection);
+  fill-opacity: 0.5;
+}

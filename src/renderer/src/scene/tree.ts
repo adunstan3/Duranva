@@ -129,7 +129,17 @@ export function removeOperations(scene: Scene, ids: readonly ElementId[]): Opera
       }
     }
   }
-  return [...removed].map((id) => ({ type: 'remove', id }))
+  // Arrows that pointed at something removed stay where they are, but let go of it.
+  const detached = scene.order.flatMap((id): Operation[] => {
+    const { startAttachment: start, endAttachment: end } = scene.elements[id]!
+    if (removed.has(id)) return []
+    const patch = {
+      ...(start && removed.has(start.id) && { startAttachment: null }),
+      ...(end && removed.has(end.id) && { endAttachment: null })
+    }
+    return Object.keys(patch).length > 0 ? [{ type: 'update', id, patch }] : []
+  })
+  return [...detached, ...[...removed].map((id): Operation => ({ type: 'remove', id }))]
 }
 
 export function groupOperations(scene: Scene, ids: readonly ElementId[], group: SceneElement): Operation[] {

@@ -52,7 +52,7 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
   const row = (element: SceneElement, depth: number) => {
     const { id, kind, locked, hidden } = element
     const isOpen = !collapsed.has(id)
-    const label = (kind === 'text' && element.text.trim().split('\n')[0]) || element.name
+    const label = ((kind === 'text' || kind === 'arrow') && element.text.trim().split('\n')[0]) || element.name
     const dropClass = drop?.id === id ? ` drop-${drop.position}` : ''
     return (
       <li key={id}>

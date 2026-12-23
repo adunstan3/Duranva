@@ -10,7 +10,9 @@ const toolKeys: Record<string, Tool> = {
   t: 'text',
   y: 'triangle',
   d: 'diamond',
-  p: 'polygon'
+  p: 'polygon',
+  a: 'arrow',
+  l: 'line'
 }
 
 const arrows: Record<string, { x: number; y: number }> = {

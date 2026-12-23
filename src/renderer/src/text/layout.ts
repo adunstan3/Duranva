@@ -1,8 +1,11 @@
+import { middleOf } from '../arrows/drawing'
 import type { Bounds } from '../scene/geometry'
 import type { ElementPatch, SceneElement } from '../scene/model'
 import { fontStack } from './fonts'
 
 const lineSpacing = 1.2
+/** Labels on arrows wrap at this width. */
+const labelWidth = 200
 
 export interface TextLayout {
   /** The text block, which can be taller than the shape it belongs to. */
@@ -72,7 +75,7 @@ export function wrapText(text: string, maxWidth: number, width: (text: string) =
 }
 
 /** The part of a shape that text is wrapped inside. */
-function textRegion({ kind, x, y, width, height }: SceneElement): Bounds {
+function textRegion({ kind, x, y, width, height, path }: SceneElement): Bounds {
   if (kind === 'text') return { x, y, width, height }
   const inset = (left: number, top: number, w: number, h: number): Bounds => {
     const padding = Math.min(8, (width * w) / 4)
@@ -93,6 +96,10 @@ function textRegion({ kind, x, y, width, height }: SceneElement): Bounds {
       return inset(0.25, 0.25, 0.5, 0.5)
     case 'triangle':
       return inset(0.25, 0.5, 0.5, 0.5)
+    case 'arrow': {
+      const { x, y } = middleOf(path)
+      return { x: x - labelWidth / 2, y, width: labelWidth, height: 0 }
+    }
     case 'group':
       return { x, y, width, height }
   }

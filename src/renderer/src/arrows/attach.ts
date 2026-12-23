@@ -1,0 +1,110 @@
+import { closestOnSegment, type Point } from '../scene/geometry'
+import type { Attachment, ElementId, SceneElement } from '../scene/model'
+import { outlineOf } from '../scene/outline'
+import type { Side } from './routing'
+
+export const canAttachTo = ({ kind }: SceneElement) => kind !== 'arrow' && kind !== 'group'
+
+/** Where an attached end is now. The fractions keep it in place as the shape moves or changes size. */
+export const attachedPoint = (target: SceneElement, { x, y }: Attachment): Point => ({
+  x: target.x + x * target.width,
+  y: target.y + y * target.height
+})
+
+/** The side of the shape that an attachment faces. */
+export function sideOf({ x, y }: Attachment): Side {
+  const [dx, dy] = [x - 0.5, y - 0.5]
+  if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? 'left' : 'right'
+  return dy < 0 ? 'top' : 'bottom'
+}
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+function closestOnOutline(outline: readonly Point[], point: Point): Point {
+  let best = outline[0]!
+  outline.forEach((corner, i) => {
+    const candidate = closestOnSegment(point, corner, outline[(i + 1) % outline.length]!)
+    if (distance(candidate, point) < distance(best, point)) best = candidate
+  })
+  return best
+}
+
+/** The middle of each side: the points arrows jump to. */
+export function anchorsOf(element: SceneElement): Point[] {
+  const { x, y, width, height } = element
+  const [cx, cy] = [x + width / 2, y + height / 2]
+  // Approaching from outside lands on the real edge, even for shapes that don't fill their box.
+  const outline = outlineOf(element)
+  const hit = (axis: 'x' | 'y', at: number, pick: 'min' | 'max'): number => {
+    const other = axis === 'x' ? 'y' : 'x'
+    const crossings = outline.flatMap((a, i) => {
+      const b = outline[(i + 1) % outline.length]!
+      if (a[axis] === b[axis]) return Math.abs(a[axis] - at) < 0.01 ? [a[other], b[other]] : []
+      const t = (at - a[axis]) / (b[axis] - a[axis])
+      return t >= 0 && t <= 1 ? [a[other] + t * (b[other] - a[other])] : []
+    })
+    return Math[pick](...crossings)
+  }
+  return [
+    { x: cx, y: hit('x', cx, 'min') },
+    { x: hit('y', cy, 'max'), y: cy },
+    { x: cx, y: hit('x', cx, 'max') },
+    { x: hit('y', cy, 'min'), y: cy }
+  ].filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+}
+
+function contains(outline: readonly Point[], point: Point): boolean {
+  let inside = false
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length]!
+    if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+  })
+  return inside
+}
+
+export interface Snap {
+  readonly target: SceneElement
+  readonly point: Point
+  readonly attachment: Attachment
+}
+
+const reach = 14
+const anchorReach = 18
+/** Inside a shape bigger than this on screen, arrows only stick near its edge. */
+const bigShape = 240
+
+/** Finds the shape an arrow end should stick to. Distances are in screen pixels. */
+export function findSnap(elements: readonly SceneElement[], point: Point, zoom: number, exclude?: ElementId): Snap | null {
+  for (const target of elements.toReversed()) {
+    if (!canAttachTo(target) || target.id === exclude || target.width <= 0 || target.height <= 0) continue
+    const margin = reach / zoom
+    if (
+      point.x < target.x - margin ||
+      point.x > target.x + target.width + margin ||
+      point.y < target.y - margin ||
+      point.y > target.y + target.height + margin
+    ) {
+      continue
+    }
+    const outline = outlineOf(target)
+    const edge = closestOnOutline(outline, point)
+    const isSmall = Math.min(target.width, target.height) * zoom < bigShape
+    if (distance(edge, point) > margin && !(isSmall && contains(outline, point))) continue
+
+    const anchors = anchorsOf(target)
+    const anchor = anchors.reduce<Point | null>((a, b) => (!a || distance(b, point) < distance(a, point) ? b : a), null)
+    // Dropped deep inside a small shape, there's no meaningful edge, so use the nearest side.
+    const isDeep = distance(edge, point) > margin
+    const chosen = anchor && (isDeep || distance(anchor, point) <= anchorReach / zoom) ? anchor : edge
+    return {
+      target,
+      point: chosen,
+      attachment: {
+        id: target.id,
+        x: (chosen.x - target.x) / target.width,
+        y: (chosen.y - target.y) / target.height
+      }
+    }
+  }
+  return null
+}

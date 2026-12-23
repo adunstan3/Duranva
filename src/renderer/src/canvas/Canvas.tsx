@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { toCanvas, toScreen } from '../editor/camera'
+import { findSnap, type Snap } from '../arrows/attach'
+import { constrainAngle, dragHandle, handlesOf, tidyBends, type ArrowHandle } from '../arrows/handles'
+import { solveArrow } from '../arrows/solve'
 import { movePatches, resizePatches } from '../editor/transform'
 import { useEditor } from '../editor/useEditor'
 import {
@@ -14,6 +17,7 @@ import {
 import { createElement } from '../scene/defaults'
 import type { ElementId, ElementKind, SceneElement } from '../scene/model'
 import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
+import { ArrowOverlay, SnapOverlay } from './ArrowOverlay'
 import type { MenuPosition } from '../panels/ContextMenu'
 import { SelectionOverlay } from './SelectionOverlay'
 import { ShapeView } from './ShapeView'
@@ -30,6 +34,8 @@ const elementIdOf = (target: Element) => target.closest<SVGElement>('[data-eleme
 type Gesture = { pointerId: number; start: Point; last: Point; dragging: boolean } & (
   | { type: 'pan' }
   | { type: 'create'; kind: ElementKind }
+  | { type: 'draw-arrow'; arrow: SceneElement }
+  | { type: 'reshape'; arrow: SceneElement; handle: ArrowHandle }
   | { type: 'move'; elements: readonly SceneElement[]; clicked: ElementId | null }
   | { type: 'resize'; elements: readonly SceneElement[]; bounds: Bounds; handle: Handle }
   | { type: 'marquee'; initial: readonly ElementId[] }
@@ -53,6 +59,21 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const gesture = useRef<Gesture | null>(null)
   const [dragBox, setDragBox] = useState<{ bounds: Bounds; kind: ElementKind | 'marquee' } | null>(null)
   const [panning, setPanning] = useState(false)
+  const [snap, setSnap] = useState<Snap | null>(null)
+  const [drawnArrow, setDrawnArrow] = useState<SceneElement | null>(null)
+  const lookup = (id: ElementId) => scene.elements[id]
+
+  function endGesture(): void {
+    setDragBox(null)
+    setPanning(false)
+    setSnap(null)
+    setDrawnArrow(null)
+  }
+
+  /** Holding Ctrl keeps an arrow end from sticking to shapes. */
+  function snapFor(event: ReactPointerEvent, point: Point): Snap | null {
+    return event.ctrlKey ? null : findSnap(visibleElements(scene), point, camera.zoom)
+  }
 
   function cancelGesture(): void {
     const current = gesture.current
@@ -60,8 +81,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     gesture.current = null
     if (current.type === 'marquee') editor.select(current.initial)
     editor.setPreview({})
-    setDragBox(null)
-    setPanning(false)
+    endGesture()
     if (svg.current?.hasPointerCapture(current.pointerId)) svg.current.releasePointerCapture(current.pointerId)
   }
 
@@ -119,8 +139,26 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     if (event.button === 1 || tool === 'hand' || spaceHeld) {
       gesture.current = { ...base, type: 'pan' }
       setPanning(true)
+    } else if (tool === 'arrow' || tool === 'line') {
+      const point = toCanvas(camera, start)
+      const snapped = snapFor(event, point)
+      const origin = snapped?.point ?? point
+      const arrow = createElement('arrow', { ...origin, width: 0, height: 0 })
+      gesture.current = {
+        ...base,
+        type: 'draw-arrow',
+        arrow: {
+          ...arrow,
+          ...(tool === 'line' && { endHead: 'none' }),
+          startAttachment: snapped?.attachment ?? null
+        }
+      }
     } else if (tool !== 'select') {
       gesture.current = { ...base, type: 'create', kind: tool }
+    } else if (target.dataset.arrowHandle) {
+      const [arrow] = editor.selectedElements()
+      const picked = arrow && handlesOf(arrow, lookup, camera.zoom)[Number(target.dataset.arrowHandle)]
+      if (picked) gesture.current = { ...base, type: 'reshape', arrow, handle: picked }
     } else if (handle) {
       const elements = editor.selectedElements()
       gesture.current = { ...base, type: 'resize', elements, bounds: unionBounds(elements)!, handle }
@@ -140,6 +178,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
 
   function onPointerMove(event: ReactPointerEvent): void {
     const current = gesture.current
+    if (!current && (tool === 'arrow' || tool === 'line')) setSnap(snapFor(event, toCanvas(camera, screenPoint(event))))
     if (!current || current.pointerId !== event.pointerId) return
     const point = screenPoint(event)
     if (!current.dragging && Math.hypot(point.x - current.start.x, point.y - current.start.y) < dragThreshold) return
@@ -153,6 +192,24 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       case 'pan':
         editor.panBy({ x: current.last.x - point.x, y: current.last.y - point.y })
         break
+      case 'draw-arrow': {
+        const origin = current.arrow.points[0]!
+        const found = snapFor(event, to)
+        const end = found?.point ?? (event.shiftKey ? constrainAngle(origin, to) : to)
+        const arrow = { ...current.arrow, points: [origin, end], endAttachment: found?.attachment ?? null }
+        setSnap(found)
+        setDrawnArrow({ ...arrow, ...solveArrow(arrow, lookup) })
+        break
+      }
+      case 'reshape': {
+        const { arrow, handle } = current
+        const found = handle.type === 'end' ? snapFor(event, to) : null
+        const neighbour = handle.type === 'end' ? arrow.points.at(handle.index === 0 ? 1 : -2)! : null
+        const target = neighbour && event.shiftKey ? constrainAngle(neighbour, to) : to
+        setSnap(found)
+        editor.setPreview({ [arrow.id]: dragHandle(arrow, handle, target, found) })
+        break
+      }
       case 'create':
         setDragBox({ bounds: boundsFromDrag(from, to, event.shiftKey), kind: current.kind })
         break
@@ -181,7 +238,22 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     if (!current || current.pointerId !== event.pointerId) return
     gesture.current = null
 
-    if (current.type === 'create') {
+    if (current.type === 'draw-arrow') {
+      const [origin] = current.arrow.points
+      // A click without a drag makes an arrow of a useful length.
+      const points = [origin!, { x: origin!.x + clickSize.width, y: origin!.y }]
+      editor.addArrow(drawnArrow ?? { ...current.arrow, points })
+      editor.setTool('select')
+    } else if (current.type === 'reshape') {
+      if (current.dragging) {
+        const { arrow } = current
+        const reshaped = { ...arrow, ...editor.getState().preview[arrow.id] }
+        const { startAttachment, endAttachment } = reshaped
+        const tidied = tidyBends(reshaped, lookup, camera.zoom)
+        editor.setPreview({ [arrow.id]: { ...tidied, startAttachment, endAttachment } })
+        editor.commitPreview()
+      }
+    } else if (current.type === 'create') {
       const from = toCanvas(camera, current.start)
       const drawn = boundsFromDrag(from, toCanvas(camera, screenPoint(event)), event.shiftKey)
       if (current.kind === 'text') {
@@ -200,8 +272,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       if (current.dragging) editor.commitPreview()
       else if (current.type === 'move' && current.clicked) editor.select([current.clicked])
     }
-    setDragBox(null)
-    setPanning(false)
+    endGesture()
   }
 
   const shown = (element: SceneElement): SceneElement => {
@@ -225,6 +296,19 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   }
 
   function onDoubleClick(event: ReactMouseEvent): void {
+    const grabbed = document.elementsFromPoint(event.clientX, event.clientY)[0]
+    const index = grabbed instanceof SVGElement ? grabbed.dataset.arrowHandle : undefined
+    const [arrow] = editor.selectedElements()
+    if (index && arrow) {
+      // Double-clicking a bend removes it.
+      const handle = handlesOf(arrow, lookup, camera.zoom)[Number(index)]
+      const bend = handle?.type === 'bend' ? handle.index : handle?.type === 'slide' ? handle.bend : null
+      if (bend !== null) {
+        editor.setPreview({ [arrow.id]: { points: arrow.points.toSpliced(bend, 1) } })
+        editor.commitPreview()
+        return
+      }
+    }
     // Pointer capture hides which shape was clicked, so look it up by position.
     const id = document.elementsFromPoint(event.clientX, event.clientY).map(elementIdOf).find(Boolean)
     if (!id || tool !== 'select') return
@@ -256,13 +340,22 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         {visibleElements(scene).map((element) => (
           <ShapeView key={element.id} element={shown(element)} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} />
         ))}
+        {drawnArrow && <ShapeView element={drawnArrow} />}
         {drawing && (
           <g opacity={0.6}>
             <ShapeView element={drawing} />
           </g>
         )}
       </g>
-      {tool === 'select' && !editing && (
+      {snap && <SnapOverlay snap={snap} camera={camera} />}
+      {tool === 'select' && !editing && selected.length === 1 && selected[0]!.kind === 'arrow' ? (
+        <ArrowOverlay
+          arrow={shown(selected[0]!)}
+          lookup={(id) => scene.elements[id] && shown(scene.elements[id])}
+          camera={camera}
+          locked={isLocked(scene, selected[0]!.id)}
+        />
+      ) : tool === 'select' && !editing && (
         <SelectionOverlay
           elements={selected.map(shown)}
           camera={camera}

@@ -17,7 +17,10 @@ const shapeStyle: ElementStyle = {
   italic: false,
   underline: false,
   align: 'center',
-  verticalAlign: 'middle'
+  verticalAlign: 'middle',
+  route: 'straight',
+  startHead: 'none',
+  endHead: 'none'
 }
 
 const textStyle: ElementStyle = {
@@ -29,7 +32,31 @@ const textStyle: ElementStyle = {
   verticalAlign: 'top'
 }
 
+const arrowStyle: ElementStyle = {
+  ...shapeStyle,
+  fill: 'transparent',
+  strokeWidth: 3,
+  fontSize: 18,
+  endHead: 'triangle'
+}
+
 export function createElement(kind: ElementKind, bounds: Bounds, name = ''): SceneElement {
-  const style = kind === 'text' ? textStyle : shapeStyle
-  return { id: crypto.randomUUID(), kind, name, parent: null, locked: false, hidden: false, ...bounds, ...style, text: '' }
+  const style = kind === 'text' ? textStyle : kind === 'arrow' ? arrowStyle : shapeStyle
+  const { x, y, width, height } = bounds
+  const points = kind === 'arrow' ? [{ x, y }, { x: x + width, y: y + height }] : []
+  return {
+    id: crypto.randomUUID(),
+    kind,
+    name,
+    parent: null,
+    locked: false,
+    hidden: false,
+    ...bounds,
+    ...style,
+    text: '',
+    points,
+    path: points,
+    startAttachment: null,
+    endAttachment: null
+  }
 }
