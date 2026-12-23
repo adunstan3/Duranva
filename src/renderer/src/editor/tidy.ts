@@ -290,6 +290,7 @@ export function tidyPatches(scene: Scene, selection: readonly ElementId[]): Patc
       const [out, back] = isLoop && lane.length === 0 ? [aside, aside] : isReversed ? [backward, forward] : [forward, backward]
       patches[arrow.id] = {
         points: [arrow.points[0]!, ...(isReversed ? lane.toReversed() : lane), arrow.points.at(-1)!],
+        squareFrom: null,
         route: arrow.route === 'curved' ? 'curved' : 'elbow',
         startAttachment: facing(first, out),
         endAttachment: facing(last, back)

@@ -62,6 +62,7 @@ function areCells(rows: readonly unknown[]): boolean {
 /** Checks one value from outside against the type of its default. */
 function isValid(key: string, value: unknown, fallback: unknown): boolean {
   if (key === 'parent' || key === 'layerSet' || key === 'master' || key === 'linkedTo') return value === null || typeof value === 'string'
+  if (key === 'squareFrom') return value === null || value === 'x' || value === 'y'
   if (key === 'asset') return value === null || isAssetId(value)
   if (key === 'crop') {
     if (!isPoint(value)) return false

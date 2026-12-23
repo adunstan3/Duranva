@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { anchorsOf, findSnap } from '../../src/renderer/src/arrows/attach'
-import { dragHandle, handlesOf, tidyBends } from '../../src/renderer/src/arrows/handles'
+import { dragHandle, handlesOf, removeStretch, tidyBends } from '../../src/renderer/src/arrows/handles'
 import { elbowLegs, simplify } from '../../src/renderer/src/arrows/routing'
+import { shapeAs } from '../../src/renderer/src/arrows/square'
+import { solveArrow } from '../../src/renderer/src/arrows/solve'
 import { Editor } from '../../src/renderer/src/editor/editor'
+import { rotatePatches } from '../../src/renderer/src/editor/transform'
 import { createElement } from '../../src/renderer/src/scene/defaults'
 import type { SceneElement } from '../../src/renderer/src/scene/model'
 import { parseElements, sceneFromElements } from '../../src/renderer/src/scene/validate'
@@ -105,17 +108,90 @@ describe('square-cornered routes', () => {
 
   it('slide a stretch sideways, and forget the bend when it is dragged back', () => {
     connect({ route: 'elbow' })
-    const slide = handlesOf(arrow(), lookup, 1).find((h) => h.type === 'slide')!
+    const slide = handlesOf(arrow(), 1).find((h) => h.type === 'slide')!
     expect(slide).toMatchObject({ axis: 'x', at: { x: 200, y: 150 } })
     editor.setPreview({ [arrow().id]: dragHandle(arrow(), slide, { x: 250, y: 0 }, null) })
     editor.commitPreview()
     expect(arrow().path.map((p) => p.x)).toEqual([100, 250, 250, 300])
 
-    const again = handlesOf(arrow(), lookup, 1).find((h) => h.type === 'slide')!
+    const again = handlesOf(arrow(), 1).find((h) => h.type === 'slide')!
     editor.setPreview({ [arrow().id]: dragHandle(arrow(), again, { x: 201, y: 0 }, null) })
     editor.commitPreview()
     expect(arrow().points).toHaveLength(3)
     expect(tidyBends(arrow(), lookup, 1).points).toHaveLength(2)
+  })
+})
+
+describe('shaped arrows', () => {
+  /** An arrow with these corners, between two free ends. */
+  const shaped = (corners: readonly (readonly [number, number])[]) => {
+    const points = corners.map(([x, y]) => ({ x, y }))
+    editor.addArrow({ ...createElement('arrow', { x: 0, y: 0, width: 1, height: 1 }), route: 'elbow', ...shapeAs(points) })
+  }
+  const corners = () => arrow().path.map(({ x, y }) => [Math.round(x), Math.round(y)])
+  const slide = (stretch: number, to: number, reach = 6) => {
+    const handle = handlesOf(arrow(), 1).find((h) => h.type === 'slide' && h.stretch === stretch)!
+    editor.setPreview({ [arrow().id]: dragHandle(arrow(), handle, { x: to, y: to }, null, reach) })
+    editor.commitPreview()
+  }
+  /** From a drawing where the U-turns wouldn't flatten. */
+  const winding = [[90, 147], [226, 147], [226, 264], [285, 264], [285, 173], [344, 173], [344, 233], [373, 233], [373, 117], [458, 117], [458, 93], [510, 93]] as const
+
+  it('keep exactly the corners they were given, and let every inner stretch be grabbed', () => {
+    shaped(winding)
+    expect(corners()).toEqual(winding)
+    expect(handlesOf(arrow(), 1).filter((h) => h.type === 'slide')).toHaveLength(winding.length - 3)
+  })
+
+  it('flatten a U-turn when its bottom is dragged up to a neighbour', () => {
+    shaped(winding)
+    slide(2, 170)
+    expect(corners()).toEqual([[90, 147], [226, 147], [226, 173], [344, 173], ...winding.slice(6)])
+    slide(4, 176)
+    expect(corners()).toEqual([[90, 147], [226, 147], [226, 173], [373, 173], ...winding.slice(8)])
+    slide(2, 150)
+    expect(corners()).toEqual([[90, 147], [373, 147], ...winding.slice(8)])
+  })
+
+  it('never gain corners from sliding an inner stretch', () => {
+    shaped(winding)
+    for (const [stretch, to] of [[2, 400], [3, 300], [5, 500], [1, 60], [8, 20]] as const) {
+      slide(stretch, to, 0)
+      expect(corners()).toHaveLength(winding.length)
+    }
+  })
+
+  it('keep their shape between attached ends, whichever way a shape moves', () => {
+    connect({ route: 'elbow' })
+    slide(1, 250)
+    editor.select([all()[1]!.id])
+    editor.moveSelection({ x: 40, y: -300 })
+    expect(corners()).toEqual([[100, 50], [250, 50], [250, -50], [340, -50]])
+    // Too close to turn there, so it goes another way for now, and comes back afterwards.
+    editor.moveSelection({ x: -500, y: 0 })
+    expect(corners()[0]).toEqual([100, 50])
+    expect(corners().at(-1)).toEqual([-160, -50])
+    editor.moveSelection({ x: 500, y: 0 })
+    expect(corners()).toEqual([[100, 50], [250, 50], [250, -50], [340, -50]])
+  })
+
+  it('leave a piece behind at each end when a straight one is dragged, and can be straightened', () => {
+    shaped([[0, 500], [200, 500]])
+    slide(0, 560)
+    expect(corners()).toEqual([[0, 500], [20, 500], [20, 560], [180, 560], [180, 500], [200, 500]])
+    const bottom = handlesOf(arrow(), 1).find((h) => h.type === 'slide' && h.stretch === 2)!
+    if (bottom.type !== 'slide') throw new Error()
+    editor.setPreview({ [arrow().id]: removeStretch(arrow(), bottom) })
+    editor.commitPreview()
+    expect(corners()).toEqual([[0, 500], [200, 500]])
+  })
+
+  it('turn with the rest, and survive saving', () => {
+    shaped(winding)
+    const saved = parseElements(JSON.parse(JSON.stringify(all())))
+    expect(sceneFromElements(saved).elements[arrow().id]).toEqual(arrow())
+    const turned = { ...arrow(), ...rotatePatches([arrow()], { x: 0, y: 0 }, 90)[arrow().id] }
+    expect(solveArrow(turned, lookup).path!.map(({ x, y }) => [Math.round(y), Math.round(-x)])).toEqual(winding)
   })
 })
 

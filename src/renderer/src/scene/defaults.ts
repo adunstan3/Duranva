@@ -104,6 +104,7 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     crop: { x: 0, y: 0, width: 1, height: 1 },
     points,
     path: points,
+    squareFrom: null,
     startAttachment: null,
     endAttachment: null
   }

@@ -137,6 +137,11 @@ export interface SceneElement extends ElementStyle {
   readonly master: ElementId | null
   /** An arrow's start, bends and end. Empty for everything else. */
   readonly points: readonly Point[]
+  /**
+   * The direction of the first stretch of a square-cornered arrow that was shaped by hand, where every
+   * bend holds one stretch in place. Null if it finds its own way, passing through its bends.
+   */
+  readonly squareFrom: 'x' | 'y' | null
   /** The line an arrow is drawn along, worked out from its points, route and attachments. */
   readonly path: readonly Point[]
   readonly startAttachment: Attachment | null

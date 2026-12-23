@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type DragEvent as ReactDragEvent
 import { toCanvas, toScreen } from '../editor/camera'
 import { connect, type Connection } from '../arrows/connect'
 import { findSnap, type Snap } from '../arrows/attach'
-import { constrainAngle, dragHandle, handlesOf, tidyBends, type ArrowHandle } from '../arrows/handles'
+import { constrainAngle, dragHandle, handlesOf, removeStretch, tidyBends, type ArrowHandle } from '../arrows/handles'
 import { solveArrow } from '../arrows/solve'
 import { usePreferences } from '../editor/preferences'
 import { snapMove, snapResize, type Guide } from '../editor/snapping'
@@ -240,7 +240,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       if (source) gesture.current = { ...base, type: 'connect', source, side: Number(target.dataset.connect) }
     } else if (target.dataset.arrowHandle) {
       const [arrow] = editor.selectedElements()
-      const picked = arrow && handlesOf(arrow, lookup, camera.zoom)[Number(target.dataset.arrowHandle)]
+      const picked = arrow && handlesOf(arrow, camera.zoom)[Number(target.dataset.arrowHandle)]
       if (picked) gesture.current = { ...base, type: 'reshape', arrow, handle: picked }
     } else if (handle) {
       const elements = editor.selectedElements()
@@ -315,7 +315,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         const neighbour = handle.type === 'end' ? arrow.points.at(handle.index === 0 ? 1 : -2)! : null
         const target = neighbour && event.shiftKey ? constrainAngle(neighbour, to) : to
         setSnap(found)
-        editor.setPreview({ [arrow.id]: dragHandle(arrow, handle, target, found) })
+        editor.setPreview({ [arrow.id]: dragHandle(arrow, handle, target, found, event.ctrlKey ? 0 : snapReach / camera.zoom) })
         break
       }
       case 'create':
@@ -471,14 +471,19 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
 
   function onDoubleClick(event: ReactMouseEvent): void {
     const grabbed = document.elementsFromPoint(event.clientX, event.clientY)[0]
-    const index = grabbed instanceof SVGElement ? grabbed.dataset.arrowHandle : undefined
+    const index = grabbed instanceof SVGCircleElement ? grabbed.dataset.arrowHandle : undefined
     const [arrow] = editor.selectedElements()
     if (index && arrow) {
       // Double-clicking a bend removes it.
-      const handle = handlesOf(arrow, lookup, camera.zoom)[Number(index)]
-      const bend = handle?.type === 'bend' ? handle.index : handle?.type === 'slide' ? handle.bend : null
-      if (bend !== null) {
-        editor.setPreview({ [arrow.id]: { points: arrow.points.toSpliced(bend, 1) } })
+      const handle = handlesOf(arrow, camera.zoom)[Number(index)]
+      const patch =
+        handle?.type === 'bend'
+          ? { points: arrow.points.toSpliced(handle.index, 1) }
+          : handle?.type === 'slide' && arrow.points.length > 2
+            ? removeStretch(arrow, handle)
+            : null
+      if (patch) {
+        editor.setPreview({ [arrow.id]: patch })
         editor.commitPreview()
         return
       }
@@ -560,7 +565,6 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       ) : tool === 'select' && !editing && selected.length === 1 && selected[0]!.kind === 'arrow' ? (
         <ArrowOverlay
           arrow={shown(selected[0]!)}
-          lookup={(id) => scene.elements[id] && shown(scene.elements[id])}
           camera={camera}
           locked={isLocked(scene, selected[0]!.id)}
         />

@@ -3,6 +3,7 @@ import type { Attachment, ElementId, ElementPatch, Scene, SceneElement } from '.
 import { completePatch } from '../text/layout'
 import { attachedPoint, canAttachTo, sideOf } from './attach'
 import { curve, elbowLegs, simplify } from './routing'
+import { squarePath } from './square'
 
 type Lookup = (id: ElementId) => SceneElement | undefined
 export type Patches = Readonly<Record<ElementId, ElementPatch>>
@@ -12,16 +13,16 @@ function resolve(attachment: Attachment | null, lookup: Lookup): { attachment: A
   return target && canAttachTo(target) ? { attachment, target } : null
 }
 
-/** The square-cornered paths between an arrow's points. */
-export function legsOf(arrow: SceneElement, lookup: Lookup): Point[][] {
+function squareRoute(arrow: SceneElement, lookup: Lookup): Point[] {
   const start = resolve(arrow.startAttachment, lookup)
   const end = resolve(arrow.endAttachment, lookup)
-  return elbowLegs(
-    arrow.points,
-    start && sideOf(start.attachment, start.target),
-    end && sideOf(end.attachment, end.target),
-    [start, end].flatMap((e) => (e ? [boundsOf(e.target)] : []))
-  )
+  const startSide = start && sideOf(start.attachment, start.target)
+  const endSide = end && sideOf(end.attachment, end.target)
+  const { points, squareFrom } = arrow
+  const shaped = squareFrom && squarePath(points, squareFrom, startSide, endSide)
+  if (shaped) return shaped
+  const through = squareFrom ? [points[0]!, points.at(-1)!] : points
+  return simplify(elbowLegs(through, startSide, endSide, [start, end].flatMap((e) => (e ? [boundsOf(e.target)] : []))).flat())
 }
 
 /** Works out everything about an arrow that depends on its points and the shapes it's attached to. */
@@ -39,7 +40,7 @@ export function solveArrow(arrow: SceneElement, lookup: Lookup): ElementPatch {
       ? points
       : arrow.route === 'curved'
         ? curve(points, start && sideOf(start.attachment, start.target), end && sideOf(end.attachment, end.target))
-        : simplify(legsOf(solved, lookup).flat())
+        : squareRoute(solved, lookup)
   return { points, path, ...attachments, ...boundsOfPoints(path) }
 }
 
