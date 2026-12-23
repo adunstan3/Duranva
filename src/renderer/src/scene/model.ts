@@ -1,0 +1,99 @@
+/**
+ * The scene is plain data and knows nothing about React or SVG, so the renderer can be replaced
+ * later. Every change is a small operation on an element with a stable ID, which keeps the door
+ * open for collaborative editing.
+ */
+export type ElementId = string
+
+export const shapeKinds = ['rectangle', 'ellipse', 'triangle', 'diamond'] as const
+export type ShapeKind = (typeof shapeKinds)[number]
+
+export interface SceneElement {
+  readonly id: ElementId
+  readonly kind: ShapeKind
+  readonly name: string
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+  readonly fill: string
+  readonly stroke: string
+  readonly strokeWidth: number
+  readonly opacity: number
+}
+
+export type ElementPatch = Partial<Omit<SceneElement, 'id' | 'kind'>>
+
+export interface Scene {
+  readonly elements: Readonly<Record<ElementId, SceneElement>>
+  /** Back to front. */
+  readonly order: readonly ElementId[]
+}
+
+export type Operation =
+  | { readonly type: 'add'; readonly element: SceneElement; readonly index: number }
+  | { readonly type: 'remove'; readonly id: ElementId }
+  | { readonly type: 'update'; readonly id: ElementId; readonly patch: ElementPatch }
+
+export const emptyScene: Scene = { elements: {}, order: [] }
+
+export function elementsInOrder(scene: Scene): SceneElement[] {
+  return scene.order.map((id) => getElement(scene, id))
+}
+
+function getElement(scene: Scene, id: ElementId): SceneElement {
+  const element = scene.elements[id]
+  if (!element) throw new Error(`No element with ID ${id}`)
+  return element
+}
+
+/** Applies one operation and returns the new scene with the operation that reverses it. */
+export function applyOperation(scene: Scene, operation: Operation): { scene: Scene; inverse: Operation } {
+  switch (operation.type) {
+    case 'add': {
+      const { element, index } = operation
+      if (scene.elements[element.id]) throw new Error(`Element ${element.id} already exists`)
+      return {
+        scene: {
+          elements: { ...scene.elements, [element.id]: element },
+          order: scene.order.toSpliced(index, 0, element.id)
+        },
+        inverse: { type: 'remove', id: element.id }
+      }
+    }
+    case 'remove': {
+      const element = getElement(scene, operation.id)
+      const index = scene.order.indexOf(operation.id)
+      const elements = { ...scene.elements }
+      delete elements[operation.id]
+      return {
+        scene: { elements, order: scene.order.toSpliced(index, 1) },
+        inverse: { type: 'add', element, index }
+      }
+    }
+    case 'update': {
+      const element = getElement(scene, operation.id)
+      const previous = Object.fromEntries(
+        Object.keys(operation.patch).map((key) => [key, element[key as keyof ElementPatch]])
+      ) as ElementPatch
+      return {
+        scene: { ...scene, elements: { ...scene.elements, [element.id]: { ...element, ...operation.patch } } },
+        inverse: { type: 'update', id: element.id, patch: previous }
+      }
+    }
+  }
+}
+
+/** Applies operations in order. The returned inverses are already in the order needed to undo them. */
+export function applyOperations(
+  scene: Scene,
+  operations: readonly Operation[]
+): { scene: Scene; inverses: Operation[] } {
+  const inverses: Operation[] = []
+  for (const operation of operations) {
+    const result = applyOperation(scene, operation)
+    scene = result.scene
+    inverses.unshift(result.inverse)
+  }
+  return { scene, inverses }
+}

@@ -9,9 +9,10 @@ The agreed features are in [feature-list.md](feature-list.md). Colours, fonts an
 - `npm install`: install dependencies
 - `npm run dev`: run the app with live reload
 - `npm run typecheck` and `npm run lint`: static checks
+- `npm run test:unit`: unit tests for the scene, geometry and history
 - `npm run test:e2e`: build the app and run the Playwright tests
 
-End-to-end tests must run without showing app windows on the user's screen. The test fixture sets `DURANVA_HEADLESS=1`, which keeps the window hidden. Launch the app through that fixture in every test.
+End-to-end tests must run without showing app windows on the user's screen. The test fixture sets `DURANVA_HEADLESS=1`, which keeps the window hidden and renders it off-screen. Launch the app through that fixture in every test.
 
 When checking the app by hand, drive it through Playwright too. Never take over the user's mouse, keyboard or screen.
 
@@ -32,4 +33,4 @@ When checking the app by hand, drive it through Playwright too. Never take over 
 - **Initial build:** Claude merges its own pull requests once the relevant tests pass, without waiting for the user. Descriptions still need to be complete, because they are the shared history of the work. Write "Self-merged during the initial build" under Review feedback, plus any feedback the user has given.
 - **Human review:** starts when the user says so, once the bulk of the app is finished. From then on, the user reviews and approves each pull request before it is merged. Record their feedback, and what was done about it, in the description.
 
-Never commit tokens, passwords or other secrets.
+Never commit tokens, passwords or other secrets. The read-only update token is kept outside the repository, in `.duranva/token.txt` in the user's home folder. Never print it.

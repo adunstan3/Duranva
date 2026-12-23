@@ -14,7 +14,8 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "eslint .",
-    "test:e2e": "npm run build && playwright test"
+    "test:e2e": "npm run build && playwright test",
+    "test:unit": "vitest run --dir tests/unit"
   },
   "dependencies": {
     "@fontsource/raleway": "^5.3.1",
@@ -34,6 +35,7 @@
     "eslint": "^10.17.0",
     "typescript": "~6.0",
     "typescript-eslint": "^8.77.0",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }

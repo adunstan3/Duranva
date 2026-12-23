@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Editor, Tool } from '../editor/editor'
+
+const toolKeys: Record<string, Tool> = {
+  v: 'select',
+  h: 'hand',
+  r: 'rectangle',
+  o: 'ellipse',
+  t: 'triangle',
+  d: 'diamond'
+}
+
+const arrows: Record<string, { x: number; y: number }> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 }
+}
+
+/** Handles the keyboard for the canvas. Returns whether Space is held, which pans. */
+export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () => void): boolean {
+  const [spaceHeld, setSpaceHeld] = useState(false)
+  const latest = useRef({ isBusy, cancel })
+  useEffect(() => {
+    latest.current = { isBusy, cancel }
+  })
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      const target = event.target as HTMLElement
+      if (target.closest('input, textarea, [contenteditable="true"]')) return
+
+      // Mid-drag, only Escape does anything: undoing or deleting then would corrupt the drag.
+      if (latest.current.isBusy()) {
+        if (event.key === 'Escape') latest.current.cancel()
+        event.preventDefault()
+        return
+      }
+
+      if (handle(event, target)) event.preventDefault()
+    }
+
+    function handle(event: KeyboardEvent, target: HTMLElement): boolean {
+      const key = event.key.toLowerCase()
+      if (event.altKey) return false
+
+      if (event.ctrlKey) {
+        if (key === 'z') return run(() => (event.shiftKey ? editor.redo() : editor.undo()))
+        if (key === 'y') return run(() => editor.redo())
+        if (key === 'a') return run(() => editor.selectAll())
+        if (key === '0') return run(() => editor.resetZoom())
+        if (key === '=' || key === '+') return run(() => editor.zoomBy(1.25))
+        if (key === '-' || key === '_') return run(() => editor.zoomBy(0.8))
+        return false
+      }
+
+      if (key === ' ') {
+        // Space still presses a button that has keyboard focus.
+        if (target.closest('button')) return false
+        return run(() => setSpaceHeld(true))
+      }
+      if (event.shiftKey && event.code === 'Digit1') return run(() => editor.zoomToFit())
+      if (key === 'escape') {
+        return run(() => {
+          if (editor.getState().tool === 'select') editor.select([])
+          else editor.setTool('select')
+        })
+      }
+      if (key === 'delete' || key === 'backspace') return run(() => editor.deleteSelection())
+
+      const arrow = arrows[event.key]
+      if (arrow) {
+        const step = event.shiftKey ? 10 : 1
+        return run(() => editor.moveSelection({ x: arrow.x * step, y: arrow.y * step }))
+      }
+      const tool = toolKeys[key]
+      if (tool && !event.shiftKey) return run(() => editor.setTool(tool))
+      return false
+    }
+
+    function run(action: () => void): true {
+      action()
+      return true
+    }
+
+    const onKeyUp = (event: KeyboardEvent) => event.key === ' ' && setSpaceHeld(false)
+    const onBlur = () => setSpaceHeld(false)
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
+    }
+  }, [editor])
+
+  return spaceHeld
+}
