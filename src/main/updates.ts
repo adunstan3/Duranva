@@ -6,6 +6,7 @@ import { autoUpdater } from 'electron-updater'
 import { channels, type UpdateState } from '../shared/api'
 import { compareVersions, installerVersion } from '../shared/installer'
 import { explain } from './files'
+import { keepCurrentInstaller, previousInstaller, type Installer } from './previous'
 
 /** Added when the app is built. It can only read the Duranva repository. */
 declare const __UPDATE_TOKEN__: string
@@ -60,6 +61,42 @@ export function registerUpdateHandlers(getWindow: () => BrowserWindow): void {
     getWindow().close()
   }
 
+  /** Asks first, then installs once the user's work is saved. */
+  const offer = async ({ path, version }: Installer) => {
+    const difference = compareVersions(version, app.getVersion())
+    const action = difference > 0 ? 'Update to' : difference < 0 ? 'Go back to' : 'Reinstall'
+    const { response } = await dialog.showMessageBox(getWindow(), {
+      type: 'question',
+      message: `${action} version ${version}?`,
+      detail:
+        'Your work is saved first, then Duranva closes, installs and opens again. ' +
+        (difference < 0
+          ? "An older version doesn't know about newer features. Keep a copy of important drawings, because saving them there can leave those parts out. "
+          : '') +
+        'Only continue if the file came from someone you trust.',
+      buttons: [`${action} ${version}`, 'Cancel'],
+      defaultId: 1,
+      cancelId: 1
+    })
+    if (response !== 0) return
+    if (difference !== 0) await keepCurrentInstaller(path)
+    closeAndInstall(() => {
+      spawn(path, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref()
+    })
+  }
+
+  ipcMain.handle(channels.getPreviousVersion, async () => (await previousInstaller())?.version ?? null)
+
+  ipcMain.handle(channels.installPreviousVersion, async () => {
+    try {
+      const previous = await previousInstaller()
+      if (previous && (await isInstaller(previous.path))) await offer(previous)
+      else set({ status: 'failed', message: "The previous version isn't on this computer any more. Install it from a file." })
+    } catch (error) {
+      set({ status: 'failed', message: explain(error) })
+    }
+  })
+
   ipcMain.handle(channels.getUpdateState, () => state)
 
   ipcMain.handle(channels.checkForUpdates, async (_event, quietly: boolean) => {
@@ -89,6 +126,7 @@ export function registerUpdateHandlers(getWindow: () => BrowserWindow): void {
     set({ status: 'downloading', version, percent: 0 })
     try {
       await autoUpdater.downloadUpdate()
+      await keepCurrentInstaller()
       set({ status: 'available', version })
       closeAndInstall(() => autoUpdater.quitAndInstall(true, true))
     } catch {
@@ -111,22 +149,7 @@ export function registerUpdateHandlers(getWindow: () => BrowserWindow): void {
         set({ status: 'failed', message: 'Choose a file named like “Duranva-Setup-1.2.3.exe”.' })
         return
       }
-      const difference = compareVersions(version, app.getVersion())
-      const action = difference > 0 ? 'Update to' : difference < 0 ? 'Go back to' : 'Reinstall'
-      const { response } = await dialog.showMessageBox(window, {
-        type: 'question',
-        message: `${action} version ${version}?`,
-        detail:
-          'Your work is saved first, then Duranva closes, installs and opens again. ' +
-          'Only continue if the file came from someone you trust.',
-        buttons: [`${action} ${version}`, 'Cancel'],
-        defaultId: 1,
-        cancelId: 1
-      })
-      if (response !== 0) return
-      closeAndInstall(() => {
-        spawn(path, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref()
-      })
+      await offer({ path, version })
     } catch (error) {
       set({ status: 'failed', message: explain(error) })
     }

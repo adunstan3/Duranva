@@ -9,6 +9,7 @@ import { drag, shapes } from './canvas'
 import { chooseFile, expect, firstPage, test as base } from './fixtures'
 
 const installer = Buffer.from('MZ a stand-in for an installer')
+const current = Buffer.from('MZ the installer of the running version')
 
 /** A pretend release of version 9.0.0 on a local server. */
 const test = base.extend<{ server: Server; checksum: string }>({
@@ -31,7 +32,8 @@ const test = base.extend<{ server: Server; checksum: string }>({
     const { port } = server.address() as AddressInfo
     await writeFile(config, `provider: generic\nurl: http://127.0.0.1:${port}\nupdaterCacheDirName: updates\n`)
     const cache = join(folder, 'cache')
-    await mkdir(cache)
+    await mkdir(join(cache, 'duranva-updater'), { recursive: true })
+    await writeFile(join(cache, 'duranva-updater', 'installer.exe'), current)
     await use({ DURANVA_UPDATE_CONFIG: config, LOCALAPPDATA: cache })
   }
 })
@@ -67,6 +69,13 @@ test('offers, downloads and installs an update, saving first', async ({ app, pag
   expect(await readFile(path)).toEqual(installer)
   expect(args).toEqual(expect.arrayContaining(['--updated', '/S', '--force-run']))
   expect(await readdir(join(folder, 'profile', 'drafts'))).toHaveLength(1)
+
+  // The version being replaced is kept, to go back to.
+  const previous = join(folder, 'profile', 'previous-version')
+  const [kept, ...others] = await readdir(previous)
+  expect(kept).toMatch(/^Duranva-Setup-\d+\.\d+\.\d+\.exe$/)
+  expect(others).toEqual([])
+  expect(await readFile(join(previous, kept!))).toEqual(current)
 })
 
 test.describe('with a damaged download', () => {
@@ -110,4 +119,37 @@ base('starts normally without a connection', async ({ launch }) => {
   const page = await firstPage(await launch())
   await expect(page.getByRole('button', { name: /^v\d/ })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('returns to the previous version, and keeps this one', async ({ folder, launch }, testInfo) => {
+  const previous = join(folder, 'profile', 'previous-version')
+  await mkdir(previous, { recursive: true })
+  await writeFile(join(previous, 'Duranva-Setup-0.0.1.exe'), installer)
+  await writeFile(join(previous, 'Duranva-Setup-0.0.0.txt'), 'something else')
+  const app = await launch()
+  const page = await firstPage(app)
+  const record = join(folder, 'started.json')
+  await catchInstaller(app, record)
+  await page.getByTitle('Version and updates').click()
+  const back = page.getByRole('button', { name: 'Return to version 0.0.1…' })
+  await expect(back).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('previous.png') })
+
+  const answer = (response: number) =>
+    app.evaluate(({ dialog }, response) => {
+      dialog.showMessageBox = async () => ({ response, checkboxChecked: false })
+    }, response)
+  await answer(1)
+  await back.click()
+  await page.waitForTimeout(300)
+  expect(existsSync(record)).toBe(false)
+
+  await answer(0)
+  const closed = app.waitForEvent('close')
+  await back.click()
+  await closed
+  const path = join(previous, 'Duranva-Setup-0.0.1.exe')
+  expect(JSON.parse(await readFile(record, 'utf8'))).toEqual({ path, args: ['--updated', '/S', '--force-run'] })
+  expect(await readFile(path)).toEqual(installer)
+  expect(await readdir(previous)).toHaveLength(2)
 })

@@ -27,12 +27,14 @@ export function UpdateButton() {
   const { editor } = useEditor()
   const [version, setVersion] = useState('')
   const [state, setState] = useState<UpdateState>({ status: 'idle' })
+  const [previous, setPrevious] = useState<string | null>(null)
   const api = window.duranva
   const isBusy = state.status === 'checking' || state.status === 'downloading'
 
   useEffect(() => {
     const stop = api.onUpdateChanged(setState)
     void api.getVersion().then(setVersion)
+    void api.getPreviousVersion().then(setPrevious)
     void api.getUpdateState().then(setState)
     void api.checkForUpdates(true)
     return stop
@@ -61,6 +63,11 @@ export function UpdateButton() {
           <button type="button" disabled={isBusy} onClick={() => void api.installUpdateFile()}>
             Install from a file…
           </button>
+          {previous && (
+            <button type="button" disabled={isBusy} onClick={() => void api.installPreviousVersion()}>
+              Return to version {previous}…
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
