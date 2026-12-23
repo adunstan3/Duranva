@@ -71,6 +71,11 @@ function Workspace() {
   const table = scene.elements[selection[0] ?? '']
   const { marking } = scene.settings
   const [menu, setMenu] = useState<MenuPosition | null>(null)
+  const strip = marking && (
+    <div className="marking-strip" title={marking.text} style={{ background: marking.colour, color: readableOn(marking.colour) }}>
+      {marking.text}
+    </div>
+  )
   const closeMenu = useCallback(() => setMenu(null), [])
 
   useEffect(() => connectClipboard(editor, session.report), [])
@@ -87,16 +92,15 @@ function Workspace() {
           <PropertyBar />
           <SidePanel onMenu={setMenu} />
           <main className="workspace" aria-label="Canvas">
-            <Canvas onMenu={setMenu} />
-            {marking && (
-              <span className="marking-tag" style={{ background: marking.colour, color: readableOn(marking.colour) }}>
-                {marking.text}
-              </span>
-            )}
-            {map && <OverviewMap />}
-            <ZoomControls />
-            {dialog === 'find' && <FindPanel />}
-            {dialog === 'spelling' && <SpellingPanel />}
+            {strip}
+            <div className="canvas-area">
+              <Canvas onMenu={setMenu} />
+              {map && <OverviewMap />}
+              <ZoomControls />
+              {dialog === 'find' && <FindPanel />}
+              {dialog === 'spelling' && <SpellingPanel />}
+            </div>
+            {strip}
           </main>
         </>
       ) : (

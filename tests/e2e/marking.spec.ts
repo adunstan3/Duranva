@@ -1,18 +1,29 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { draw } from './canvas'
 import { chooseFile, expect, test } from './fixtures'
 
-test('marks pages and exports with a classification', async ({ app, page, folder }, testInfo) => {
+test('marks the canvas, pages and exports with a classification', async ({ app, page, folder }, testInfo) => {
+  const strips = page.locator('.marking-strip')
+  await expect(strips).toHaveText(['UNCLASSIFIED', 'UNCLASSIFIED'])
   await page.getByRole('button', { name: 'Section', exact: true }).click()
   await page.getByRole('button', { name: 'Slide (16:9)' }).click()
   await draw(page, 'Rectangle', [350, 250], [500, 350])
   await page.getByRole('button', { name: 'Tools', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Classification…' }).click()
+  await expect(page.getByRole('radio', { name: 'UNCLASSIFIED' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'No marking' })).toHaveCount(0)
   await page.getByRole('radio', { name: 'SECRET', exact: true }).check()
   await page.screenshot({ path: testInfo.outputPath('dialog.png') })
   await page.getByRole('button', { name: 'Apply' }).click()
   await expect(page.locator('.canvas .marking text')).toHaveText(['SECRET', 'SECRET'])
+  await expect(strips).toHaveText(['SECRET', 'SECRET'])
+  // One along the whole top of the canvas, and one along the whole bottom.
+  const area = (await page.getByRole('main', { name: 'Canvas' }).boundingBox())!
+  const [top, bottom] = [(await strips.first().boundingBox())!, (await strips.last().boundingBox())!]
+  expect(top).toMatchObject({ x: area.x, y: area.y, width: area.width })
+  expect(bottom).toMatchObject({ x: area.x, width: area.width })
+  expect(bottom.y + bottom.height).toBeCloseTo(area.y + area.height, 0)
   await page.screenshot({ path: testInfo.outputPath('marked.png') })
 
   const target = join(folder, 'marked.svg')
@@ -22,4 +33,25 @@ test('marks pages and exports with a classification', async ({ app, page, folder
   await page.getByRole('button', { name: 'Export…' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect((await readFile(target, 'utf8')).match(/>SECRET</g)).toHaveLength(2)
+})
+
+test('puts the strips above and below a picture of the selection', async ({ app, page, folder }, testInfo) => {
+  await draw(page, 'Rectangle', [350, 250], [650, 400])
+  const target = join(folder, 'selection.png')
+  await chooseFile(app, target)
+  await page.keyboard.press('Control+e')
+  await page.getByRole('radio', { name: /^PNG/ }).check()
+  await page.getByRole('button', { name: 'Export…' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const picture = await readFile(target)
+  await writeFile(testInfo.outputPath('selection.png'), picture)
+  const colours = await page.evaluate(async (data) => {
+    const image = await createImageBitmap(new Blob([new Uint8Array(data)]))
+    const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const at = (y: number) => [...context.getImageData(3, y, 1, 1).data.slice(0, 3)]
+    return [at(3), at(image.height / 2), at(image.height - 4)]
+  }, [...picture])
+  const green = [0, 0x7a, 0x33]
+  expect(colours).toEqual([green, [255, 255, 255], green])
 })
