@@ -90,7 +90,7 @@ export function Presenter() {
           <g clipPath="url(#slide-edge)">
             <rect {...slide.bounds} fill="#FFFFFF" />
             {slide.elements.map((element) => (
-              <ShapeView key={element.id} element={element} />
+              <ShapeView key={element.id} element={element} scale={slide.scale} />
             ))}
             {slide.marking && <MarkingBands marking={slide.marking} area={slide.bounds} />}
           </g>

@@ -1,7 +1,8 @@
 import { boundsOf, boundsOfPoints, centreOf, rotatePoint, unionBounds, type Bounds } from '../scene/geometry'
 import type { ElementId, Scene, SceneElement } from '../scene/model'
 import { isHidden, movablesIn, visibleElements } from '../scene/tree'
-import { bandHeight, type Marking } from '../scene/settings'
+import { bandHeight, type MapScale, type Marking } from '../scene/settings'
+import { labelled } from '../scene/labels'
 import { layoutText } from '../text/layout'
 
 /** One picture or page to export. */
@@ -10,6 +11,7 @@ export interface ExportTarget {
   readonly bounds: Bounds
   readonly elements: readonly SceneElement[]
   readonly marking: Marking | null
+  readonly scale: MapScale | null
 }
 
 const grow = ({ x, y, width, height }: Bounds, by: number): Bounds => ({
@@ -20,7 +22,8 @@ const grow = ({ x, y, width, height }: Bounds, by: number): Bounds => ({
 })
 
 /** Everything that's drawn, including borders, arrowheads and text that overflows. */
-export function visualBounds(element: SceneElement): Bounds {
+export function visualBounds(plain: SceneElement, scale: MapScale | null = null): Bounds {
+  const element = labelled(plain, { scale })
   const { kind, strokeWidth, rotation, text } = element
   const margin = kind === 'arrow' ? 3 + strokeWidth * 2 : strokeWidth / 2
   const shape = grow(boundsOf(element), margin)
@@ -39,7 +42,7 @@ export function visualBounds(element: SceneElement): Bounds {
 function pageTarget(scene: Scene, section: SceneElement): ExportTarget {
   const { x, y, width, height, name } = section
   const elements = movablesIn(scene, [section.id]).filter((e) => !isHidden(scene, e.id))
-  return { name, bounds: { x, y, width, height }, elements, marking: scene.settings.marking }
+  return { name, bounds: { x, y, width, height }, elements, ...scene.settings }
 }
 
 export function pagesIn(scene: Scene): SceneElement[] {
@@ -55,16 +58,16 @@ export function pageTargets(scene: Scene, ids?: readonly ElementId[]): ExportTar
 /** A single picture of the given elements, or of the whole canvas. */
 export function pictureTarget(scene: Scene, name: string, ids: readonly ElementId[] = scene.order): ExportTarget | null {
   const elements = movablesIn(scene, ids).filter((e) => !isHidden(scene, e.id))
-  const bounds = unionBounds(elements.map(visualBounds))
+  const bounds = unionBounds(elements.map((e) => visualBounds(e, scene.settings.scale)))
   if (!bounds) return null
   // Whole pixels keep edges sharp.
   const [x, y] = [Math.floor(bounds.x), Math.floor(bounds.y)]
   const width = Math.max(1, Math.ceil(bounds.x + bounds.width) - x)
   const height = Math.max(1, Math.ceil(bounds.y + bounds.height) - y)
-  const { marking } = scene.settings
+  const { marking, scale } = scene.settings
   const tight = { x, y, width, height }
-  if (!marking) return { name, bounds: tight, elements, marking }
+  if (!marking) return { name, bounds: tight, elements, marking, scale }
   // Room for the bands, so they never cover the drawing.
   const band = Math.ceil(bandHeight({ width, height: height * 1.1 }))
-  return { name, bounds: { ...tight, y: y - band, height: height + band * 2 }, elements, marking }
+  return { name, bounds: { ...tight, y: y - band, height: height + band * 2 }, elements, marking, scale }
 }

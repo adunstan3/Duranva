@@ -11,6 +11,7 @@ import {
   type Echelon
 } from '../library/military'
 import { SymbolArt } from '../library/SymbolArt'
+import { DetailsPanel } from './DetailsPanel'
 import { OwnLibrary } from './OwnLibrary'
 import { symbolType } from './symbolType'
 import { LayersPanel } from './LayersPanel'
@@ -115,7 +116,7 @@ function LibraryPanel() {
   )
 }
 
-const tabs = { layers: 'Layers', library: 'Library' } as const
+const tabs = { layers: 'Layers', library: 'Library', details: 'Details' } as const
 
 /** The left side of the window. */
 export function SidePanel({ onMenu }: { onMenu: (position: MenuPosition) => void }) {
@@ -135,7 +136,9 @@ export function SidePanel({ onMenu }: { onMenu: (position: MenuPosition) => void
           </button>
         ))}
       </div>
-      {tab === 'layers' ? <LayersPanel onMenu={onMenu} /> : <LibraryPanel />}
+      {tab === 'layers' && <LayersPanel onMenu={onMenu} />}
+      {tab === 'library' && <LibraryPanel />}
+      {tab === 'details' && <DetailsPanel />}
     </div>
   )
 }

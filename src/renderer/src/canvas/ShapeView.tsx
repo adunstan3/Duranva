@@ -4,7 +4,9 @@ import { assetUrl } from '../document/assets'
 import { SymbolArt } from '../library/SymbolArt'
 import { fullImageBounds } from '../images/crop'
 import { centreOf } from '../scene/geometry'
+import { formatDistance, labelled } from '../scene/labels'
 import type { SceneElement } from '../scene/model'
+import type { MapScale } from '../scene/settings'
 import { cornersOf, coveragePaths, scaledOutline } from '../scene/outline'
 import { fontStack } from '../text/fonts'
 import { layoutText } from '../text/layout'
@@ -168,14 +170,46 @@ function Text({ element }: { element: SceneElement }) {
   )
 }
 
+/** The distance to each ring, written across it in the direction the antenna points. */
+function RangeLabels({ element, scale }: { element: SceneElement; scale: MapScale }) {
+  const { x, y } = centreOf(element)
+  const { rings, rotation, stroke, height, width } = element
+  const fontSize = Math.max(8, element.fontSize * 0.7)
+  return Array.from({ length: rings }, (_, i) => {
+    const part = (i + 1) / rings
+    const at = y - (height / 2) * part
+    return (
+      <text
+        key={i}
+        x={x}
+        y={at + fontSize * 0.35}
+        transform={rotation ? `rotate(${-rotation} ${x} ${at})` : undefined}
+        textAnchor="middle"
+        fontFamily={fontStack(element.fontFamily)}
+        fontSize={fontSize}
+        fill={stroke}
+        stroke="#FFFFFF"
+        strokeWidth={fontSize / 3}
+        strokeLinejoin="round"
+        paintOrder="stroke"
+      >
+        {formatDistance((width / 2) * part, scale)}
+      </text>
+    )
+  })
+}
+
 interface Props {
   element: SceneElement
   hideText?: boolean
   /** Locked elements let clicks through to whatever is behind them. */
   locked?: boolean
+  /** Needed to show real distances. */
+  scale?: MapScale | null
 }
 
-export const ShapeView = memo(function ShapeView({ element, hideText, locked }: Props) {
+export const ShapeView = memo(function ShapeView({ element, hideText, locked, scale = null }: Props) {
+  const drawn = labelled(element, { scale })
   const { rotation } = element
   const { x, y } = centreOf(element)
   return (
@@ -186,7 +220,8 @@ export const ShapeView = memo(function ShapeView({ element, hideText, locked }: 
       pointerEvents={locked ? 'none' : undefined}
     >
       <Outline element={element} />
-      {element.text && !hideText && <Text element={element} />}
+      {drawn.text && !hideText && <Text element={drawn} />}
+      {element.kind === 'coverage' && element.showDistance && scale && <RangeLabels element={element} scale={scale} />}
     </g>
   )
 })

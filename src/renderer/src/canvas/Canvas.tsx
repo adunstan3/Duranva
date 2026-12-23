@@ -455,13 +455,13 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     >
       <g transform={`scale(${camera.zoom}) translate(${-camera.x} ${-camera.y})`}>
         {visibleElements(scene).map((element) => (
-          <ShapeView key={element.id} element={shown(element)} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} />
+          <ShapeView key={element.id} element={shown(element)} scale={scene.settings.scale} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} />
         ))}
         {scene.settings.marking &&
           visibleElements(scene)
             .filter((e) => e.kind === 'section')
             .map((page) => <MarkingBands key={page.id} marking={scene.settings.marking!} area={shown(page)} />)}
-        {drawnArrow && <ShapeView element={drawnArrow} />}
+        {drawnArrow && <ShapeView element={drawnArrow} scale={scene.settings.scale} />}
         {drawing && (
           <g opacity={0.6}>
             <ShapeView element={drawing} />

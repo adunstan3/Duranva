@@ -92,6 +92,8 @@ export interface SceneElement extends ElementStyle {
   /** Degrees clockwise around the centre, from 0 up to 360. Arrows turn by moving their points. */
   readonly rotation: number
   readonly text: string
+  /** Whether an arrow's length or the ranges of coverage are drawn, once the map has a scale. */
+  readonly showDistance: boolean
   /** Which library symbol to draw. Its text is a caption underneath. */
   readonly symbol: string
   /** The picture an image shows, stored alongside the drawing. */
