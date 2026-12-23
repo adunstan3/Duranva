@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { drawArrow } from '../../arrows/drawing'
 import type { Point } from '../../scene/geometry'
-import type { ArrowHead, ArrowRoute, LinkType, ShapeKind } from '../../scene/model'
+import type { ArrowHead, ArrowRoute, ElementStyle, LinkType, ShapeKind } from '../../scene/model'
 import { Field } from './Field'
 
 const height = 16
@@ -21,6 +21,14 @@ function LinePreview({ width, link = 'plain', startHead = 'none', endHead = 'non
 }
 
 const routes: Record<ArrowRoute, string> = { straight: 'M3 13L25 3', elbow: 'M3 13H14V3H25', curved: 'M3 13C16 13 12 3 25 3' }
+
+const strokes: Record<ElementStyle['strokeStyle'], string | undefined> = { solid: undefined, dashed: '6 4', dotted: '0 4.5' }
+
+export const strokePreview = (stroke: ElementStyle['strokeStyle']) => (
+  <svg viewBox={`0 0 28 ${height}`} width={28} height={height} aria-hidden="true">
+    <path d="M2 8H26" style={{ strokeWidth: 2, strokeDasharray: strokes[stroke], strokeLinecap: stroke === 'dotted' ? 'round' : 'butt' }} />
+  </svg>
+)
 
 const shapes: Record<ShapeKind, string> = {
   rectangle: 'M2 2.5H20V13.5H2Z',

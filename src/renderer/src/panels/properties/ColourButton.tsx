@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { themePalette } from '../../theme'
 import { useSession } from '../../document/useSession'
 import { usePopover } from '../usePopover'
@@ -41,6 +41,14 @@ export function ColourButton({ label, value, allowNone, onPreview, onCommit }: P
   const [showsPicker, setShowsPicker] = useState(false)
   const [isPicking, setIsPicking] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
+  // Near the right edge of the window, the menu moves left until all of it shows.
+  useLayoutEffect(() => {
+    if (!panel.current) return
+    const { style } = panel.current
+    style.translate = ''
+    const beyond = panel.current.getBoundingClientRect().right - (window.innerWidth - 12)
+    if (beyond > 0) style.translate = `${-beyond}px`
+  })
   const dropper = () => {
     setIsPicking(true)
     pickColour(panel.current!)

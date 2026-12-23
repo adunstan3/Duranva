@@ -215,3 +215,54 @@ test('a rotation with a decimal fits its box', async ({ page }, testInfo) => {
   await rotation.hover()
   await page.screenshot({ path: testInfo.outputPath('rotation.png'), clip: { x: 0, y: 50, width: 1440, height: 80 } })
 })
+
+test('the lists in the details look alike, and line styles show what they look like', async ({ page }, testInfo) => {
+  const details = page.getByRole('toolbar', { name: 'Properties' })
+  await draw(page, 'Rectangle', [300, 250], [500, 350])
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Relay')
+  await page.keyboard.press('Escape')
+  const lists = details.locator('select')
+  await expect(lists).toHaveCount(4)
+  expect(await lists.evaluateAll((all) => all.map((list) => getComputedStyle(list).appearance))).toEqual(Array(4).fill('base-select'))
+  await page.screenshot({ path: testInfo.outputPath('lists.png') })
+
+  const style = details.getByLabel('Border style')
+  await expect(style.locator('option svg')).toHaveCount(3)
+  await style.click()
+  await page.screenshot({ path: testInfo.outputPath('line-styles.png') })
+  await style.getByRole('option', { name: 'Dotted' }).click()
+  await expect(style).toHaveValue('dotted')
+
+  const font = details.getByLabel('Font', { exact: true })
+  const width = async () => (await font.boundingBox())!.width
+  const before = await width()
+  await font.click()
+  await page.screenshot({ path: testInfo.outputPath('fonts.png') })
+  await font.getByRole('option').last().click()
+  await expect(font).not.toHaveValue('Calibri')
+  expect(await width()).toBe(before)
+  await details.getByLabel('Vertical position').click()
+  await page.screenshot({ path: testInfo.outputPath('positions.png') })
+  await page.keyboard.press('Escape')
+})
+
+test('every font, position and section size fits its list', async ({ page }, testInfo) => {
+  const fits = async (name: string) => {
+    const list = page.getByRole('toolbar', { name: 'Properties' }).getByLabel(name, { exact: true })
+    for (const value of await list.locator('option').evaluateAll((all) => all.map((option) => (option as HTMLOptionElement).value))) {
+      await list.selectOption(value)
+      expect.soft(await list.evaluate((element) => element.scrollWidth - element.clientWidth), value).toBeLessThanOrEqual(0)
+    }
+  }
+  await page.getByRole('button', { name: 'Section', exact: true }).click()
+  await page.getByRole('button', { name: 'Slide (16:9)' }).click()
+  await fits('Section size')
+  await page.locator('.properties').screenshot({ path: testInfo.outputPath('size.png') })
+  await draw(page, 'Rectangle', [350, 250], [500, 350])
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Relay')
+  await page.keyboard.press('Escape')
+  await fits('Font')
+  await fits('Vertical position')
+})
