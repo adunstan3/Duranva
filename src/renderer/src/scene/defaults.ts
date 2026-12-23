@@ -17,7 +17,7 @@ const shapeStyle: ElementStyle = {
   opacity: 1,
   fontFamily: 'Calibri',
   fontSize: 20,
-  textColor: '#001828',
+  textColor: '#000000',
   bold: false,
   italic: false,
   underline: false,

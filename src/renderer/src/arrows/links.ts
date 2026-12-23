@@ -6,7 +6,7 @@ export const linkStyles: Record<LinkType, { readonly name: string; readonly styl
   plain: { name: 'Plain line', style: {} },
   radio: { name: 'Radio link', style: { stroke: '#084A79' } },
   radar: { name: 'Radar beam line', style: { stroke: '#2A7F62' } },
-  wired: { name: 'Wired link', style: { stroke: '#001828' } },
+  wired: { name: 'Wired link', style: { stroke: '#000000' } },
   jammed: { name: 'Jammed link', style: { stroke: '#C62828' } }
 }
 

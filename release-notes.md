@@ -3,3 +3,4 @@
 - Lock things in place with the small lock beside whatever is selected. Click something locked to select and unlock it.
 - Arrows snap straight when a shape or an arrow end is nearly level.
 - New shapes are Durandal blue without a border. The border settings are still there when you want one.
+- The Durandal colours run from lightest to darkest, with a single black.
