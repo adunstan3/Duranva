@@ -39,12 +39,15 @@ function parseNumber(text: string, minimum: number, maximum: number): number | n
   return text.trim() === '' || !Number.isFinite(value) ? null : Math.min(maximum, Math.max(minimum, value))
 }
 
+const backToTyping = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('.text-editor')?.focus())
+
 /** The tools or, while something is selected, its style. With several elements, it shows the front one and changes all. */
 export function PropertyBar() {
   const { editor, state } = useEditor()
-  const elements = editor.selectedElements()
+  const { editing } = state
+  const elements = editing ? [editing.element] : editor.selectedElements()
   const front = elements.at(-1)
-  if (!front || state.editing || state.tool !== 'select') {
+  if (!front || state.tool !== 'select') {
     return (
       <div className="properties">
         <Toolbar />
@@ -64,7 +67,11 @@ export function PropertyBar() {
   const { scale } = state.scene.settings
   const shown = { ...front, ...state.preview[front.id] }
   const preview = (patch: ElementPatch) => editor.styleSelection(patch, true)
-  const commit = (patch: ElementPatch) => editor.styleSelection(patch)
+  const commit = (patch: ElementPatch) => {
+    editor.styleSelection(patch)
+    // Carry on typing after choosing from a list or moving a slider.
+    if (editing && document.activeElement?.matches('select, input[type=range]')) backToTyping()
+  }
 
   const numberField = (
     label: string,
@@ -105,13 +112,27 @@ export function PropertyBar() {
   )
 
   return (
-    <div className="properties" role="toolbar" aria-label="Properties">
+    <div
+      className="properties"
+      role="toolbar"
+      aria-label="Properties"
+      // While typing, buttons leave the cursor in the text. Fields and lists need the focus themselves.
+      onMouseDown={(event) => editing && !(event.target as Element).closest('input, select') && event.preventDefault()}
+      onBlur={({ relatedTarget }) => {
+        if (!editing) return
+        if (!relatedTarget) backToTyping()
+        else if (!relatedTarget.closest('.properties, .text-editor')) editor.finishEditing()
+      }}
+    >
       <button
         type="button"
         aria-label="Back to the tools"
         title="Back to the tools (Escape)"
         onMouseDown={(event) => event.preventDefault()}
-        onClick={() => editor.select([])}
+        onClick={() => {
+          editor.finishEditing()
+          editor.select([])
+        }}
       >
         {icon('M15 5l-7 7 7 7')}
       </button>
@@ -265,7 +286,7 @@ export function PropertyBar() {
           ))}
         </select>
       )}
-      <AlignButton />
+      {!editing && <AlignButton />}
       {hasText && (
         <>
       <span className="divider" />

@@ -420,6 +420,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   }
 
   const shown = (element: SceneElement): SceneElement => {
+    if (editing?.element.id === element.id) return editing.element
     const patch = preview[element.id]
     return patch ? { ...element, ...patch } : element
   }
@@ -516,6 +517,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           visibleElements(scene)
             .filter((e) => e.kind === 'section')
             .map((page) => <MarkingBands key={page.id} marking={scene.settings.marking!} area={shown(page)} />)}
+        {editing?.isNew && <ShapeView element={editing.element} hideText />}
         {drawnArrow && <ShapeView element={drawnArrow} scale={scene.settings.scale} />}
         {stroke && <ShapeView element={stroke} />}
         {connection && (
