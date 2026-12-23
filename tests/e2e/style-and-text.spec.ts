@@ -196,9 +196,9 @@ test('the text settings work while typing in a shape', async ({ page }, testInfo
   await page.getByLabel('Size', { exact: true }).fill('30')
   await page.keyboard.press('Enter')
   await expect(field).toBeFocused()
-  await page.getByRole('button', { name: 'Fill' }).click()
-  await page.getByRole('button', { name: 'Yellow' }).click()
-  await expect(shapes(page).first().locator('rect')).toHaveAttribute('fill', '#FBC02D')
+  await page.getByRole('button', { name: 'Text' }).click()
+  await page.getByRole('button', { name: 'Purple' }).click()
+  await expect(field).toHaveCSS('color', 'rgb(123, 31, 162)')
   await page.screenshot({ path: testInfo.outputPath('typing.png') })
 
   // A click elsewhere finishes, even while a setting has the focus.
@@ -211,7 +211,6 @@ test('the text settings work while typing in a shape', async ({ page }, testInfo
 
   // The typing and its settings are undone together.
   await page.keyboard.press('Control+z')
-  await expect(shapes(page).first().locator('rect')).toHaveAttribute('fill', '#FFFFFF')
   await expect(shapes(page).first().locator('text')).toHaveCount(0)
 })
 
