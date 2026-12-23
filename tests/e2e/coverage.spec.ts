@@ -2,7 +2,7 @@ import { shapes } from './canvas'
 import { expect, test } from './fixtures'
 
 test('adds coverage and link lines, and adjusts them', async ({ page }, testInfo) => {
-  await page.getByRole('tab', { name: 'Library' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   const library = page.getByRole('complementary', { name: 'Library' })
   const bar = page.getByRole('toolbar', { name: 'Properties' })
   const canvas = page.locator('.canvas')

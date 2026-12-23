@@ -6,7 +6,7 @@ test('saves items to reuse in any drawing, and shares them as a pack', async ({ 
   await draw(page, 'Rectangle', [200, 200], [300, 260])
   await draw(page, 'Ellipse', [320, 200], [400, 260])
   await page.keyboard.press('Control+a')
-  await page.getByRole('tab', { name: 'Library' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   await page.getByRole('button', { name: 'Save selection…' }).click()
   await page.getByLabel('Name').fill('Relay mast')
   await page.keyboard.press('Enter')
@@ -26,7 +26,7 @@ test('saves items to reuse in any drawing, and shares them as a pack', async ({ 
   // Still there next time, and the pack brings it back after it's removed.
   const next = await firstPage(await launch())
   await next.getByRole('button', { name: 'New drawing' }).click()
-  await next.getByRole('tab', { name: 'Library' }).click()
+  await next.getByRole('button', { name: 'Library', exact: true }).click()
   await next.getByRole('button', { name: 'Remove Relay mast from the library' }).click()
   await expect(next.getByRole('button', { name: 'Relay mast', exact: true })).toHaveCount(0)
   await next.getByLabel('Library pack').setInputFiles(pack)

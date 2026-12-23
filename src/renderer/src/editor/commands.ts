@@ -1,6 +1,8 @@
 import type { DocumentSession } from '../document/session'
 import { openFeedback } from '../feedback/report'
 import { selectedDrawing, turnIntoShapes } from '../import/toShapes'
+import { canMeasure } from '../scene/labels'
+import { mastersIn } from '../scene/masters'
 import { isLocked } from '../scene/tree'
 import { pageFormats, type PageFormat } from '../scene/model'
 import type { Editor, Tool } from './editor'
@@ -28,6 +30,22 @@ const hasSection = (editor: Editor) => {
   const { scene, selection } = editor.getState()
   return selection.some((id) => scene.elements[id]?.kind === 'section')
 }
+
+/** The only thing selected, if it can be changed. */
+const onlySelected = (editor: Editor) => {
+  const { scene, selection } = editor.getState()
+  return selection.length === 1 && hasEditable(editor) ? scene.elements[selection[0]!] : undefined
+}
+const measured = (editor: Editor, shown: boolean) =>
+  editor.getState().scene.settings.scale !== null &&
+  hasEditable(editor) &&
+  editor.selectedElements().every((e) => canMeasure(e) && e.showDistance === shown)
+const selectedPage = (editor: Editor) => {
+  const element = onlySelected(editor)
+  return element?.kind === 'section' ? element : undefined
+}
+/** The newest master that a selected section could use. */
+const masterFor = (editor: Editor) => (selectedPage(editor)?.isMaster === false ? mastersIn(editor.getState().scene).at(-1) : undefined)
 
 const hasOneEquation = (editor: Editor) => {
   const { scene, selection } = editor.getState()
@@ -89,6 +107,23 @@ export const commandGroups = [
       isAvailable: (e) => selectedDrawing(e) !== null,
       run: (e, session) => void turnIntoShapes(e, session).catch(session.report)
     }
+  ],
+  [
+    { label: 'Object data…', isAvailable: (e) => (onlySelected(e)?.kind ?? 'group') !== 'group', run: (e) => e.openDialog('data') },
+    { label: 'Show real distance', isAvailable: (e) => measured(e, false), run: (e) => e.styleSelection({ showDistance: true }) },
+    { label: 'Hide real distance', isAvailable: (e) => measured(e, true), run: (e) => e.styleSelection({ showDistance: false }) },
+    {
+      label: 'Use the master section',
+      isAvailable: (e) => !!masterFor(e) && !mastersIn(e.getState().scene).some(({ id }) => id === selectedPage(e)?.master),
+      run: (e) => e.styleSelection({ master: masterFor(e)!.id })
+    },
+    {
+      label: 'Stop using the master section',
+      isAvailable: (e) => mastersIn(e.getState().scene).some(({ id }) => id === selectedPage(e)?.master),
+      run: (e) => e.styleSelection({ master: null })
+    },
+    { label: 'Make this a master section', isAvailable: (e) => selectedPage(e)?.isMaster === false, run: (e) => e.setMaster(selectedPage(e)!.id, true) },
+    { label: 'Make this an ordinary section', isAvailable: (e) => selectedPage(e)?.isMaster === true, run: (e) => e.setMaster(selectedPage(e)!.id, false) }
   ],
   [
     { label: 'Save to my library…', isAvailable: hasSelection, run: (e) => e.openDialog('save-item') },

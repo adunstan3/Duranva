@@ -494,7 +494,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const under = elementIdOf(event.target as Element)
     const id = under ? clickTarget(scene, under, state.selection) : lockedAt(event, state.selection)
     if (id && !state.selection.includes(id)) editor.select([id])
-    else if (!id && !(event.target as SVGElement).dataset.handle) editor.select([])
+    // The controls of what's selected, such as the bends of an arrow, belong to it.
+    else if (!id && !(event.target as Element).closest('.selection, .lock-button')) editor.select([])
     editor.setTool('select')
     onMenu({ x: event.clientX, y: event.clientY })
   }

@@ -12,7 +12,7 @@ test.describe('from the home screen', () => {
     await page.screenshot({ path: testInfo.outputPath('home.png') })
     await page.getByLabel('Files to import').setInputFiles(file('Radio brief.pptx', canvaDesign()))
     await expect(page.getByText('Added 2 sections.')).toBeVisible()
-    await page.getByRole('tab', { name: 'Layers' }).click()
+    await page.getByRole('button', { name: 'Layers', exact: true }).click()
     await expect(layer(page, 'Radio brief 1')).toBeVisible()
     await expect(layer(page, 'Radio brief 2')).toBeVisible()
     await expect(page.locator('.canvas tspan')).toHaveText('Signal plan')

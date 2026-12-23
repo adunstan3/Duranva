@@ -8,6 +8,7 @@ import type { Recorder } from '../recording/recorder'
 import { FileMenu } from './FileMenu'
 import { HelpMenu } from './HelpMenu'
 import { RecordButton } from './RecordButton'
+import { PanelButtons, type Panel } from './SidePanel'
 import { ToolsMenu } from './ToolsMenu'
 import { ViewMenu } from './ViewMenu'
 
@@ -19,7 +20,13 @@ const statusText: Record<SaveStatus, string> = {
   failed: 'Not saved'
 }
 
-export function TopBar({ recorder }: { recorder: Recorder }) {
+interface Props {
+  recorder: Recorder
+  panel: Panel | null
+  onPanel: (panel: Panel | null) => void
+}
+
+export function TopBar({ recorder, panel, onPanel }: Props) {
   const { editor, state } = useEditor()
   const { session, state: document } = useSession()
   const { location, status } = document
@@ -43,6 +50,7 @@ export function TopBar({ recorder }: { recorder: Recorder }) {
             <>
               <FileMenu />
               <ViewMenu />
+              <PanelButtons panel={panel} onChange={onPanel} />
               <ToolsMenu />
             </>
           )}

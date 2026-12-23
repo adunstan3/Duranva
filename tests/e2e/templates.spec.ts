@@ -12,7 +12,7 @@ test('starts new drawings from a saved template', async ({ page }, testInfo) => 
   await page.keyboard.press('Enter')
   await expect(page.getByText('with your templates')).toBeVisible()
   // A template isn't something to add to a drawing.
-  await page.getByRole('tab', { name: 'Library' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   await expect(page.locator('.own-tile')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Your files' }).click()

@@ -79,7 +79,7 @@ export const test = base.extend<Options & Fixtures>({
     if (!startAtHome) {
       await page.getByRole('button', { name: 'New drawing' }).click()
       // It starts collapsed, but many tests look at the list of layers.
-      await page.getByRole('tab', { name: 'Layers' }).click()
+      await page.getByRole('button', { name: 'Layers', exact: true }).click()
     }
     await use(page)
   }
