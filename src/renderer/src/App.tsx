@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import logo from '@branding/durandal-d-white.svg'
 import { Canvas } from './canvas/Canvas'
 import { Editor } from './editor/editor'
 import { EditorContext, useEditor } from './editor/useEditor'
+import { connectClipboard } from './editor/clipboard'
+import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
 import { LayersPanel } from './panels/LayersPanel'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { Toolbar } from './panels/Toolbar'
@@ -36,17 +38,23 @@ function TopBar() {
 }
 
 export function App() {
+  const [menu, setMenu] = useState<MenuPosition | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
+
+  useEffect(() => connectClipboard(editor), [])
+
   return (
     <EditorContext value={editor}>
       <div className="app">
         <TopBar />
         <PropertyBar />
-        <LayersPanel />
+        <LayersPanel onMenu={setMenu} />
         <main className="workspace" aria-label="Canvas">
-          <Canvas />
+          <Canvas onMenu={setMenu} />
           <Toolbar />
           <ZoomControls />
         </main>
+        {menu && <ContextMenu position={menu} onClose={closeMenu} />}
       </div>
     </EditorContext>
   )

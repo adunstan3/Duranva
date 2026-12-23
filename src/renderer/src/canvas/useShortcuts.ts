@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { findCommand } from '../editor/commands'
 import type { Editor, Tool } from '../editor/editor'
 
 const toolKeys: Record<string, Tool> = {
@@ -44,6 +45,8 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
     function handle(event: KeyboardEvent, target: HTMLElement): boolean {
       const key = event.key.toLowerCase()
       if (event.altKey) return false
+      const command = findCommand(event, editor)
+      if (command) return run(() => command.run(editor))
 
       if (event.ctrlKey) {
         if (key === 'z') return run(() => (event.shiftKey ? editor.redo() : editor.undo()))
@@ -67,7 +70,7 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
           else editor.setTool('select')
         })
       }
-      if (key === 'delete' || key === 'backspace') return run(() => editor.deleteSelection())
+      if (key === 'backspace') return run(() => editor.deleteSelection())
 
       if ((key === 'enter' && !target.closest('button')) || key === 'f2') {
         const [id, ...others] = editor.getState().selection

@@ -92,6 +92,8 @@ function textRegion({ kind, x, y, width, height }: SceneElement): Bounds {
       return inset(0.25, 0.25, 0.5, 0.5)
     case 'triangle':
       return inset(0.25, 0.5, 0.5, 0.5)
+    case 'group':
+      return { x, y, width, height }
   }
 }
 

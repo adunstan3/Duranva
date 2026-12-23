@@ -12,7 +12,9 @@ import {
   type Point
 } from '../scene/geometry'
 import { createElement } from '../scene/defaults'
-import { elementsInOrder, type ElementId, type ElementKind, type SceneElement } from '../scene/model'
+import type { ElementId, ElementKind, SceneElement } from '../scene/model'
+import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
+import type { MenuPosition } from '../panels/ContextMenu'
 import { SelectionOverlay } from './SelectionOverlay'
 import { ShapeView } from './ShapeView'
 import { TextEditor } from './TextEditor'
@@ -44,7 +46,7 @@ function gridStyle(camera: { x: number; y: number; zoom: number }) {
   }
 }
 
-export function Canvas() {
+export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void }) {
   const { editor, state } = useEditor()
   const { scene, camera, tool, preview, editing } = state
   const svg = useRef<SVGSVGElement>(null)
@@ -109,7 +111,8 @@ export function Canvas() {
     const base = { pointerId: event.pointerId, start, last: start, dragging: false }
     const target = event.target as SVGElement
     const handle = target.dataset.handle as Handle | undefined
-    const id = elementIdOf(target)
+    const under = elementIdOf(target)
+    const id = under && clickTarget(editor.getState().scene, under, selection)
 
     if (event.button === 1 || tool === 'hand' || spaceHeld) {
       gesture.current = { ...base, type: 'pan' }
@@ -160,10 +163,10 @@ export function Canvas() {
       }
       case 'marquee': {
         const bounds = boundsFromDrag(from, to)
-        const inside = elementsInOrder(scene)
-          .filter((e) => boundsIntersect(bounds, e))
-          .map((e) => e.id)
-        editor.select(event.shiftKey ? [...new Set([...current.initial, ...inside])] : inside)
+        const inside = visibleElements(scene)
+          .filter((e) => !isLocked(scene, e.id) && boundsIntersect(bounds, e))
+          .map((e) => clickTarget(scene, e.id, []))
+        editor.select([...new Set(event.shiftKey ? [...current.initial, ...inside] : inside)])
         setDragBox({ bounds, kind: 'marquee' })
         break
       }
@@ -204,13 +207,28 @@ export function Canvas() {
     return patch ? { ...element, ...patch } : element
   }
   const cursor = panning ? 'grabbing' : tool === 'hand' || spaceHeld ? 'grab' : tool === 'select' ? 'default' : 'crosshair'
+  const selected = drawablesIn(scene, state.selection).filter((e) => !isHidden(scene, e.id))
   const outline = dragBox?.kind === 'marquee' || dragBox?.kind === 'text' ? dragBox.bounds : null
   const drawing = dragBox && dragBox.kind !== 'marquee' && !outline ? createElement(dragBox.kind, dragBox.bounds) : null
+
+  function onContextMenu(event: ReactMouseEvent): void {
+    event.preventDefault()
+    if (gesture.current) return
+    const under = elementIdOf(event.target as Element)
+    const id = under && clickTarget(scene, under, state.selection)
+    if (id && !state.selection.includes(id)) editor.select([id])
+    else if (!id && !(event.target as SVGElement).dataset.handle) editor.select([])
+    editor.setTool('select')
+    onMenu({ x: event.clientX, y: event.clientY })
+  }
 
   function onDoubleClick(event: ReactMouseEvent): void {
     // Pointer capture hides which shape was clicked, so look it up by position.
     const id = document.elementsFromPoint(event.clientX, event.clientY).map(elementIdOf).find(Boolean)
-    if (id && tool === 'select') editor.startEditing(id)
+    if (!id || tool !== 'select') return
+    const deeper = nextLevelTarget(scene, id, state.selection)
+    if (deeper) editor.select([deeper])
+    else editor.startEditing(id)
   }
 
   return (
@@ -230,10 +248,11 @@ export function Canvas() {
       onPointerCancel={cancelGesture}
       onLostPointerCapture={cancelGesture}
       onDoubleClick={onDoubleClick}
+      onContextMenu={onContextMenu}
     >
       <g transform={`scale(${camera.zoom}) translate(${-camera.x} ${-camera.y})`}>
-        {elementsInOrder(scene).map((element) => (
-          <ShapeView key={element.id} element={shown(element)} hideText={editing?.element.id === element.id} />
+        {visibleElements(scene).map((element) => (
+          <ShapeView key={element.id} element={shown(element)} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} />
         ))}
         {drawing && (
           <g opacity={0.6}>
@@ -241,7 +260,13 @@ export function Canvas() {
           </g>
         )}
       </g>
-      {tool === 'select' && !editing && <SelectionOverlay elements={editor.selectedElements().map(shown)} camera={camera} />}
+      {tool === 'select' && !editing && (
+        <SelectionOverlay
+          elements={selected.map(shown)}
+          camera={camera}
+          locked={selected.some((e) => isLocked(scene, e.id))}
+        />
+      )}
       {outline && <rect className="marquee" {...toScreen(camera, outline)} />}
     </svg>
     {editing && <TextEditor key={editing.element.id} element={editing.element} camera={camera} />}

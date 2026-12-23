@@ -81,7 +81,6 @@ button:focus-visible {
 }
 
 .layers {
-  padding: 16px;
   overflow: auto;
   background: var(--panel);
   border-right: 1px solid #d5d5dc;
@@ -91,25 +90,151 @@ button:focus-visible {
   font-size: 14px;
 }
 
+.layers {
+  padding: 16px 8px;
+}
+
+.layers h2,
+.layers > p {
+  padding: 0 8px;
+}
+
 .layers ul {
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.layers li button {
-  width: 100%;
-  padding: 7px 10px;
-  text-align: left;
+.layers > ul {
+  margin-top: 10px;
 }
 
-.layers li button:hover {
+.layer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  border-radius: 6px;
+}
+
+.layer:hover {
   background: var(--workspace);
 }
 
-.layers li button[aria-pressed='true'] {
+.layer.selected {
   background: var(--primary);
   color: var(--primaryText);
+}
+
+.layer.dimmed .layer-name {
+  opacity: 0.5;
+}
+
+.layer-name {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 4px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layer input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  font: inherit;
+}
+
+.small {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+}
+
+.small svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.flag {
+  opacity: 0;
+}
+
+.flag.on,
+.flag:focus-visible,
+.layer:hover .flag {
+  opacity: 1;
+}
+
+.layer.drop-above::after,
+.layer.drop-below::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--selection);
+  content: '';
+}
+
+.layer.drop-above::after {
+  top: -1px;
+}
+
+.layer.drop-below::after {
+  bottom: -1px;
+}
+
+.layer.drop-inside {
+  outline: 2px solid var(--selection);
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 10;
+  padding: 6px;
+  border-radius: 10px;
+  outline: none;
+  background: var(--panel);
+  box-shadow: 0 4px 20px rgb(0 24 40 / 25%);
+}
+
+.context-menu [role='group'] + [role='group'] {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #e2e2e8;
+}
+
+.context-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+}
+
+.context-menu button:hover {
+  background: var(--workspace);
+}
+
+.context-menu kbd {
+  font: inherit;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.outline.locked {
+  stroke-dasharray: 5 4;
 }
 
 .workspace {

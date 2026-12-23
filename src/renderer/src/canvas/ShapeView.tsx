@@ -20,6 +20,8 @@ function Outline({ element }: { element: SceneElement }) {
     strokeLinecap: element.strokeStyle === 'dotted' ? ('round' as const) : undefined
   }
   switch (kind) {
+    case 'group':
+      return null
     case 'text':
     case 'rectangle': {
       const radius = kind === 'text' ? 0 : Math.min(element.cornerRadius, w / 2, h / 2)
@@ -65,9 +67,16 @@ function Text({ element }: { element: SceneElement }) {
   )
 }
 
-export const ShapeView = memo(function ShapeView({ element, hideText }: { element: SceneElement; hideText?: boolean }) {
+interface Props {
+  element: SceneElement
+  hideText?: boolean
+  /** Locked elements let clicks through to whatever is behind them. */
+  locked?: boolean
+}
+
+export const ShapeView = memo(function ShapeView({ element, hideText, locked }: Props) {
   return (
-    <g data-element-id={element.id} opacity={element.opacity}>
+    <g data-element-id={element.id} opacity={element.opacity} pointerEvents={locked ? 'none' : undefined}>
       <Outline element={element} />
       {element.text && !hideText && <Text element={element} />}
     </g>
