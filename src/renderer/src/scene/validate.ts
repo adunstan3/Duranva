@@ -95,6 +95,14 @@ function isValid(key: string, value: unknown, fallback: unknown): boolean {
   return true
 }
 
+/** Objects used to have data that could show below their text. That becomes ordinary text, which can be edited. */
+function withDataAsText(element: SceneElement, showsData: boolean): SceneElement {
+  const { kind, text, data } = element
+  if (!showsData || kind === 'text' || kind === 'table') return element
+  const lines = data.map(({ name, value }) => (name && value ? `${name}: ${value}` : name || value))
+  return { ...element, text: [text, ...lines].filter(Boolean).join('\n'), data: [] }
+}
+
 /**
  * Rebuilds elements from a file or the clipboard. Unknown fields are dropped, missing or damaged
  * ones get defaults, and elements that make no sense are left out.
@@ -114,7 +122,7 @@ export function parseElements(input: unknown): SceneElement[] {
     const element = Object.fromEntries(
       Object.entries(defaults).map(([key, fallback]) => [key, isValid(key, source[key], fallback) ? source[key] : fallback])
     )
-    return [{ ...element, id: source.id, kind } as SceneElement]
+    return [withDataAsText({ ...element, id: source.id, kind } as SceneElement, source.showData === true)]
   })
 }
 

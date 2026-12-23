@@ -1,27 +1,21 @@
 import { expect, it } from 'vitest'
-import { decodeDrawing, encodeDrawing } from '../../src/renderer/src/document/drva'
-import { Editor } from '../../src/renderer/src/editor/editor'
 import { createElement } from '../../src/renderer/src/scene/defaults'
-import { labelled } from '../../src/renderer/src/scene/labels'
+import { parseElements } from '../../src/renderer/src/scene/validate'
 
 const data = [
   { name: 'Frequency', value: '225 MHz' },
   { name: '', value: 'Backup' },
   { name: '', value: '' }
 ]
+const box = { ...createElement('rectangle', { x: 0, y: 0, width: 100, height: 50 }, 'Box'), text: 'Relay', data }
 
-it('adds data to the text only when it should show', () => {
-  const box = { ...createElement('rectangle', { x: 0, y: 0, width: 100, height: 50 }, 'Box'), text: 'Relay', data }
-  expect(labelled(box, { scale: null })).toBe(box)
-  expect(labelled({ ...box, showData: true }, { scale: null }).text).toBe('Relay\nFrequency: 225 MHz\nBackup')
+it('turns data that showed in an older drawing into ordinary text', () => {
+  const [opened] = parseElements([{ ...box, showData: true }])
+  expect(opened).toMatchObject({ text: 'Relay\nFrequency: 225 MHz\nBackup', data: [] })
+  // Only once.
+  expect(parseElements([opened])).toEqual([opened])
 })
 
-it('saves data with the drawing', () => {
-  const editor = new Editor()
-  editor.addSymbol('antenna/yagi', { x: 0, y: 0 })
-  editor.styleSelection({ data })
-  const { scene } = decodeWith(editor)
-  expect(scene.elements[scene.order[0]!]!.data).toEqual(data)
+it('keeps data that was hidden, without showing it', () => {
+  expect(parseElements([{ ...box, showData: false }])[0]).toMatchObject({ text: 'Relay', data })
 })
-
-const decodeWith = (editor: Editor) => ({ scene: decodeDrawing(encodeDrawing(editor.getState().scene)) })

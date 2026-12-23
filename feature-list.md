@@ -36,7 +36,6 @@ Every idea with an `x` in its box is finished, as of version 0.3.0. The others h
 - [x] ★ **1. Coverage shapes:** antenna beams, range rings and jamming zones with adjustable range, beamwidth and direction.
 - [x] ★ **2. Link lines:** arrow styles for radio, radar, wired and jammed links, labelled with details such as frequency or band.
 - [x] **3. Map backgrounds:** import a map image, set its scale, then measure real distances and size range rings to match.
-- [x] **4. Object data:** attach fields such as frequency, power or callsign to an object, and optionally show them as labels.
 - [x] **5. Automatic legend:** build a key from the symbols used on the page.
 - [ ] **6. Frequency chart:** a spectrum bar showing which bands each system uses, with overlaps highlighted.
 - [ ] **7. Quick radio calculations:** estimate free-space path loss and radio horizon, and draw the result as a ring or link label.
