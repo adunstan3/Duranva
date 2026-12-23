@@ -21,6 +21,8 @@ const shapeStyle: ElementStyle = {
   bold: false,
   italic: false,
   underline: false,
+  strikethrough: false,
+  list: 'none',
   align: 'center',
   verticalAlign: 'middle',
   route: 'straight',

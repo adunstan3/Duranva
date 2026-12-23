@@ -1,5 +1,8 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { strFromU8, unzipSync } from 'fflate'
 import { at, box, drag, draw, expectBox, layer, shapes } from './canvas'
-import { expect, test } from './fixtures'
+import { chooseFile, expect, firstPage, test } from './fixtures'
 
 test('styles shapes, and undoes each change in one step', async ({ page }) => {
   await draw(page, 'Rectangle', [100, 100], [300, 200])
@@ -221,4 +224,45 @@ test('the text settings work while typing a new text box', async ({ page }) => {
   await page.keyboard.type('Uplink')
   await page.keyboard.press('Escape')
   await expect(shapes(page).first().locator('text')).toHaveAttribute('font-style', 'italic')
+})
+
+test('text can be struck through, or a list', async ({ page, app, folder, launch }, testInfo) => {
+  await page.keyboard.press('t')
+  await page.mouse.click(...(await at(page, 100, 100)))
+  await page.getByRole('button', { name: 'Bullet list' }).click()
+  await page.keyboard.type('Check the mast')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Point the antenna at the relay site on the far side of the ridge')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Report')
+  // The words must not jump when typing ends, so both have to wrap in the same places.
+  const typed = await page.locator('.text-editor').evaluate((field: HTMLTextAreaElement) => [field.scrollHeight, field.clientHeight])
+  expect(Math.abs(typed[0]! - typed[1]!)).toBeLessThan(2)
+  await page.screenshot({ path: testInfo.outputPath('typing-list.png') })
+  await page.keyboard.press('Escape')
+  const [markers, words] = [shapes(page).first().locator('text').nth(0), shapes(page).first().locator('text').nth(1)]
+  await expect(markers.locator('tspan')).toHaveText(['•', '•', '•'])
+  await page.getByRole('button', { name: 'Numbered list' }).click()
+  await expect(markers.locator('tspan')).toHaveText(['1.', '2.', '3.'])
+  await page.getByRole('button', { name: 'Strikethrough' }).click()
+  await expect(words).toHaveAttribute('text-decoration', 'line-through')
+  await expect(markers).not.toHaveAttribute('text-decoration', /./)
+  await page.screenshot({ path: testInfo.outputPath('list.png') })
+
+  // PowerPoint gets a real list, which comes back as one.
+  const target = join(folder, 'list.pptx')
+  await chooseFile(app, target)
+  await page.keyboard.press('Control+e')
+  await page.getByRole('radio', { name: /^PowerPoint/ }).check()
+  await page.getByRole('button', { name: 'Export…' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const slide = strFromU8(unzipSync(await readFile(target))['ppt/slides/slide1.xml']!)
+  expect(slide.match(/buAutoNum/g)).toHaveLength(3)
+  expect(slide).toContain('strike="sngStrike"')
+  const next = await firstPage(await launch(`--user-data-dir=${join(folder, 'second')}`))
+  await next.getByLabel('Files to import').setInputFiles(target)
+  await expect(next.locator('.canvas tspan').filter({ hasText: /^\d\.$/ })).toHaveText(['1.', '2.', '3.'])
+
+  await page.getByRole('button', { name: 'Numbered list' }).click()
+  await expect(shapes(page).first().locator('text')).toHaveCount(1)
 })

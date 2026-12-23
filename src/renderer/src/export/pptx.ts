@@ -22,7 +22,10 @@ export interface Rasteriser {
   picture(asset: string): Promise<Uint8Array>
 }
 
-type TextStyle = Pick<SceneElement, 'fontFamily' | 'fontSize' | 'bold' | 'italic' | 'underline' | 'textColor' | 'opacity' | 'align'>
+const anchors = { top: 't', middle: 'ctr', bottom: 'b' } as const
+
+type TextStyle = Pick<SceneElement, 'fontFamily' | 'fontSize' | 'bold' | 'italic' | 'underline' | 'textColor' | 'opacity' | 'align'> &
+  Partial<Pick<SceneElement, 'strikethrough' | 'list'>>
 
 const colour = (value: string, opacity: number, fraction = 1) => {
   const alpha = Math.round(opacity * fraction * 100_000)
@@ -119,13 +122,16 @@ class SlideWriter {
   private paragraphs(text: string, style: TextStyle): string {
     const points = Math.min(400_000, Math.max(100, Math.round(style.fontSize * this.factor * 75)))
     const font = escapeXml(style.fontFamily)
-    const look = `lang="en-US" sz="${points}" b="${style.bold ? 1 : 0}" i="${style.italic ? 1 : 0}"${style.underline ? ' u="sng"' : ''} dirty="0"`
+    const look = `lang="en-US" sz="${points}" b="${style.bold ? 1 : 0}" i="${style.italic ? 1 : 0}"${style.underline ? ' u="sng"' : ''}${style.strikethrough ? ' strike="sngStrike"' : ''} dirty="0"`
     const inner = `${fillOf(style.textColor, style.opacity)}<a:latin typeface="${font}"/><a:cs typeface="${font}"/>`
     const align = { left: 'l', center: 'ctr', right: 'r' }[style.align]
+    const marker = { none: '', bullet: '<a:buFont typeface="Arial"/><a:buChar char="•"/>', number: '<a:buFont typeface="+mj-lt"/><a:buAutoNum type="arabicPeriod"/>' }[style.list ?? 'none']
+    const indent = this.size(style.fontSize * (style.list === 'number' ? 1.3 : 0.9))
+    const margins = marker && ` marL="${indent}" indent="-${indent}"`
     const paragraphs = text.split('\n').map((line) => {
       const spacing = `<a:lnSpc><a:spcPts val="${Math.min(158_400, Math.round(points * 1.2))}"/></a:lnSpc>`
       const run = line ? `<a:r><a:rPr ${look}>${inner}</a:rPr><a:t>${escapeXml(line)}</a:t></a:r>` : `<a:endParaRPr ${look}/>`
-      return `<a:p><a:pPr algn="${align}">${spacing}</a:pPr>${run}</a:p>`
+      return `<a:p><a:pPr${margins} algn="${align}">${spacing}${marker}</a:pPr>${run}</a:p>`
     })
     return paragraphs.join('')
   }
@@ -142,12 +148,12 @@ class SlideWriter {
   }
 
   /** Words on their own, such as a caption. */
-  label(name: string, text: string, box: Bounds, style: TextStyle, rotation = 0): void {
+  label(name: string, text: string, box: Bounds, style: TextStyle, rotation = 0, anchor: 't' | 'ctr' | 'b' = 't'): void {
     // A little extra room, so that small differences in fonts don't add line breaks.
     const slack = style.fontSize * 0.3
     const left = style.align === 'left' ? 0 : style.align === 'right' ? slack : slack / 2
     const roomy = { ...box, x: box.x - left, width: box.width + slack }
-    this.shape(name, `${this.place(roomy, rotation)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>`, this.text(text, style, 't', [0, 0, 0, 0]), true)
+    this.shape(name, `${this.place(roomy, rotation)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>`, this.text(text, style, anchor, [0, 0, 0, 0]), true)
   }
 
   band(text: string, area: Bounds, background: string, style: TextStyle): void {
@@ -228,7 +234,7 @@ class SlideWriter {
 
   private table(element: SceneElement): void {
     const { cells, columns, rows, padding } = layoutTable(element)
-    const anchor = ({ top: 't', middle: 'ctr', bottom: 'b' } as const)[element.verticalAlign]
+    const anchor = anchors[element.verticalAlign]
     const [across, down] = [this.size(padding.x), this.size(padding.y)]
     // The space between lines differs a little between programs, so words could need slightly more room.
     const margins = `marL="${across}" marR="${across}" marT="${Math.round(down / 2)}" marB="${Math.round(down / 2)}"`
@@ -236,7 +242,7 @@ class SlideWriter {
     const written = rows.map((height, i) => {
       const row = cells
         .filter((cell) => cell.row === i)
-        .map(({ text, style }) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${this.paragraphs(text, style)}</a:txBody><a:tcPr ${margins} anchor="${anchor}">${borders}${fillOf(style.fill, style.opacity)}</a:tcPr></a:tc>`)
+        .map(({ text, style }) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${this.paragraphs(text, { ...style, list: 'none' })}</a:txBody><a:tcPr ${margins} anchor="${anchor}">${borders}${fillOf(style.fill, style.opacity)}</a:tcPr></a:tc>`)
       return `<a:tr h="${this.size(height)}">${row.join('')}</a:tr>`
     })
     const grid = columns.map((width) => `<a:gridCol w="${this.size(width)}"/>`).join('')
@@ -266,7 +272,7 @@ class SlideWriter {
     for (let i = 1; i <= rings; i++) {
       const at = rotatePoint({ x: centre.x, y: centre.y - ((height / 2) * i) / rings }, centre, rotation)
       const box = { x: at.x - 60, y: at.y - fontSize * 0.6, width: 120, height: fontSize * 1.2 }
-      this.label(`${name} range`, formatDistance(((width / 2) * i) / rings, scale), box, { ...element, fontSize, textColor: stroke, align: 'center', bold: false, italic: false, underline: false })
+      this.label(`${name} range`, formatDistance(((width / 2) * i) / rings, scale), box, { ...element, fontSize, textColor: stroke, align: 'center', bold: false, italic: false, underline: false, strikethrough: false, list: 'none' })
     }
   }
 
@@ -289,7 +295,7 @@ class SlideWriter {
       if (fill !== 'transparent' || element.strokeWidth > 0) {
         this.shape(`${name} box`, `${this.place(element, rotation)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fillOf(fill, opacity)}${this.line(element)}`)
       }
-      return this.label(name, text, element, element, rotation)
+      return this.label(name, text, element, element, rotation, anchors[element.verticalAlign])
     }
     if (kind === 'image') {
       await this.image(element)
@@ -308,7 +314,7 @@ class SlideWriter {
         : shape === 'polygon'
           ? this.outline([{ d: `M${corners.map((p) => `${p.x} ${p.y}`).join('L')}Z`, isFilled: true }], element)
           : this.box(kind === 'rectangle' ? element.cornerRadius : 0, width, height)
-    const anchor = ({ top: 't', middle: 'ctr', bottom: 'b' } as const)[element.verticalAlign]
+    const anchor = anchors[element.verticalAlign]
     const padding = kind === 'note' ? Math.min(12, width / 4, height / 4) : Math.min(8, width / 8)
     const [across, down] = shape === 'polygon' ? [width * 0.146 + padding, height * 0.146] : [padding, kind === 'note' ? padding : 0]
     const words = text && kind !== 'section' ? this.text(text, element, anchor, [across, down, across, down]) : ''

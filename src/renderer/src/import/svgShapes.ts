@@ -261,6 +261,7 @@ async function readShapes(svg: SVGSVGElement, area: Bounds): Promise<ConvertedSv
         bold: Number(style.fontWeight) >= 600,
         italic: style.fontStyle !== 'normal',
         underline: style.textDecorationLine.includes('underline'),
+        strikethrough: style.textDecorationLine.includes('line-through'),
         textColor: look.fill === 'transparent' ? look.stroke! : look.fill!,
         opacity: look.opacity!
       })

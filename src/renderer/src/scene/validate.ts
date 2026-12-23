@@ -11,6 +11,7 @@ const choices: Record<string, readonly string[]> = {
   strokeStyle: ['solid', 'dashed', 'dotted'],
   align: ['left', 'center', 'right'],
   verticalAlign: ['top', 'middle', 'bottom'],
+  list: ['none', 'bullet', 'number'],
   format: ['free', ...Object.keys(pageFormats)],
   pattern: ['plain', 'hatched'],
   route: arrowRoutes,

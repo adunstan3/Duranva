@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { Editor } from '../../src/renderer/src/editor/editor'
 import { resizePatches } from '../../src/renderer/src/editor/transform'
-import { wrapText } from '../../src/renderer/src/text/layout'
+import { createElement } from '../../src/renderer/src/scene/defaults'
+import { layoutText, wrapText } from '../../src/renderer/src/text/layout'
 
 const wrap = (text: string, letters: number) => wrapText(text, letters, (t) => t.length)
 
@@ -55,4 +56,19 @@ it('keeps a text box taller than its words when it was made so', () => {
   expect(bottom()).toBeCloseTo(before)
   editor.styleSelection({ fontSize: 10 })
   expect(size().height).toBeCloseTo(12)
+})
+
+it('numbers the paragraphs of a list, and wraps beside the numbers', () => {
+  // Letters are 10 wide here.
+  const box = { ...createElement('text', { x: 0, y: 0, width: 128, height: 0 }), fontSize: 20, text: 'one two three\n\nfour', list: 'number' as const }
+  const { lines, markers, indent } = layoutText(box)
+  expect(indent).toBe(28)
+  expect(lines).toEqual(['one two', 'three', '', 'four'])
+  expect(markers.filter((marker) => !marker.isEmpty)).toEqual([
+    { text: '1.', line: 0, x: 0, isEmpty: false },
+    { text: '2.', line: 3, x: 0, isEmpty: false }
+  ])
+  // Bullets stay beside centred words.
+  const centred = layoutText({ ...box, list: 'bullet', align: 'center', text: 'four' })
+  expect(centred.markers).toEqual([{ text: '•', line: 0, x: (128 - centred.indent - 40) / 2, isEmpty: false }])
 })

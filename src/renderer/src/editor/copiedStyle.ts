@@ -1,7 +1,7 @@
 import type { ElementPatch, ElementStyle, SceneElement } from '../scene/model'
 
 const line = ['stroke', 'strokeWidth', 'strokeStyle', 'opacity'] as const
-const letters = ['fontFamily', 'fontSize', 'textColor', 'bold', 'italic', 'underline', 'align'] as const
+const letters = ['fontFamily', 'fontSize', 'textColor', 'bold', 'italic', 'underline', 'strikethrough', 'list', 'align'] as const
 const ends = ['route', 'link', 'startHead', 'endHead'] as const
 
 type StyleKey = keyof ElementStyle
