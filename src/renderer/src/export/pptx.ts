@@ -66,6 +66,22 @@ function arc(centre: Point, rx: number, ry: number, from: number, to: number): s
 const pointsIn = (d: string): Point[] =>
   [...d.matchAll(/(-?[\d.]+(?:e-?\d+)?) (-?[\d.]+(?:e-?\d+)?)/g)].map(([, x, y]) => ({ x: Number(x), y: Number(y) }))
 
+/** Splits an equation into its letters, each with its holes, because PowerPoint may cut out the places where two of them overlap. */
+function lettersOf(d: string): string[] {
+  const letters: string[] = []
+  for (const part of d.split(/(?=M)/)) {
+    const points = pointsIn(part)
+    const area = points.reduce((total, p, i) => {
+      const next = points[(i + 1) % points.length]!
+      return total + p.x * next.y - next.x * p.y
+    }, 0)
+    // Letters go one way round, and holes go the other.
+    if (area >= 0 || letters.length === 0) letters.push(part)
+    else letters.push(letters.pop()! + part)
+  }
+  return letters
+}
+
 /** Writes the shapes of one slide. */
 class SlideWriter {
   private readonly parts: string[] = []
@@ -310,7 +326,7 @@ class SlideWriter {
     const geometry = preset
       ? `<a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>`
       : kind === 'freeform'
-        ? this.outline([{ d: scaledOutline(element), isFilled: true }], element)
+        ? this.outline((element.equation ? lettersOf(scaledOutline(element)) : [scaledOutline(element)]).map((d) => ({ d, isFilled: true })), element)
         : shape === 'polygon'
           ? this.outline([{ d: `M${corners.map((p) => `${p.x} ${p.y}`).join('L')}Z`, isFilled: true }], element)
           : this.box(kind === 'rectangle' ? element.cornerRadius : 0, width, height)

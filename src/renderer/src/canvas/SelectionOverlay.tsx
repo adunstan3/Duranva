@@ -110,7 +110,7 @@ export function SelectionOverlay({ elements, camera, locked }: Props) {
           box={box}
           rotation={rotation}
           prefersSides={only?.kind === 'text'}
-          cornersOnly={only?.kind === 'symbol' || only?.kind === 'coverage'}
+          cornersOnly={only?.kind === 'symbol' || only?.kind === 'coverage' || !!only?.equation}
         />
       )}
     </g>

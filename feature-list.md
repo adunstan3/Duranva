@@ -75,6 +75,7 @@ Every idea with an `x` in its box is finished, as of version 0.3.0. The others h
 - [x] **33. Icon recolouring:** match any library icon to your palette.
 - [x] **34. Overview map:** a small view of the whole canvas for getting around large drawings.
 - [x] **35. Offline spell check:** with a custom dictionary for acronyms.
+- [x] **40. Equations:** typed as LaTeX or built with buttons, and drawn as sharp shapes that can be recoloured, resized and exported.
 
 ### App and beta testing
 

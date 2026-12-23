@@ -99,6 +99,7 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     master: null,
     symbol: '',
     outline: '',
+    equation: '',
     asset: null,
     crop: { x: 0, y: 0, width: 1, height: 1 },
     points,

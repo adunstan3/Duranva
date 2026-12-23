@@ -29,6 +29,11 @@ const hasSection = (editor: Editor) => {
   return selection.some((id) => scene.elements[id]?.kind === 'section')
 }
 
+const hasOneEquation = (editor: Editor) => {
+  const { scene, selection } = editor.getState()
+  return selection.length === 1 && hasEditable(editor) && scene.elements[selection[0]!]?.equation !== ''
+}
+
 const hasLegendItems = (editor: Editor) =>
   Object.values(editor.getState().scene.elements).some(
     ({ kind, link }) => kind === 'symbol' || kind === 'coverage' || (kind === 'arrow' && link !== 'plain')
@@ -47,6 +52,7 @@ export const commandGroups = [
     { label: 'Unlink from original', isAvailable: (e) => e.originalOfSelection() !== null, run: (e) => e.unlinkSelection() },
     { label: 'Copy style', shortcut: 'Ctrl+Shift+C', isAvailable: hasEditable, run: (e) => e.copyStyle() },
     { label: 'Paste style', shortcut: 'Ctrl+Shift+V', isAvailable: (e) => e.hasCopiedStyle && hasEditable(e), run: (e) => e.pasteStyle() },
+    { label: 'Edit equation…', isAvailable: hasOneEquation, run: (e) => e.startEditing(e.getState().selection[0]!) },
     { label: 'Delete', shortcut: 'Delete', isAvailable: hasEditable, run: (e) => e.deleteSelection() }
   ],
   [
@@ -185,6 +191,7 @@ export const generalCommands: readonly Command[] = [
   tool('text', 'Text', 'T'),
   tool('note', 'Sticky note', 'N'),
   tool('table', 'Table', 'G'),
+  { label: 'Add equation…', shortcut: 'E', isAvailable: always, run: (e) => e.startEquation() },
   tool('pen', 'Pen', 'B'),
   tool('highlighter', 'Highlighter', 'M'),
   ...Object.entries(pageFormats).map(

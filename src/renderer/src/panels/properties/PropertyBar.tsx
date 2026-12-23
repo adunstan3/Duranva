@@ -47,7 +47,7 @@ function parseNumber(text: string, minimum: number, maximum: number): number | n
   return text.trim() === '' || !Number.isFinite(value) ? null : Math.min(maximum, Math.max(minimum, value))
 }
 
-const canHoldText = ({ kind }: SceneElement) => kind !== 'image' && kind !== 'section'
+const canHoldText = ({ kind, equation }: SceneElement) => !equation && kind !== 'image' && kind !== 'section'
 
 const backToTyping = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('.text-editor')?.focus())
 
@@ -160,6 +160,14 @@ export function PropertyBar() {
       <span className="divider" />
       {showsShape && (
         <>
+          {elements.length === 1 && shown.equation && (
+            <>
+              <button type="button" onClick={() => editor.startEditing(shown.id)}>
+                Edit equation
+              </button>
+              <span className="divider" />
+            </>
+          )}
           {shown.kind === 'polygon' && (
             <>
               <SidesField sides={shown.sides} onChange={(next) => commit({ sides: next })} />

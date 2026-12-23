@@ -38,6 +38,7 @@ import {
 } from '../scene/tree'
 import { createMaster, pagesIn } from '../scene/masters'
 import { sceneOf, type Version } from '../scene/versions'
+import type { TypesetEquation } from '../equations/typeset'
 import type { LayerSet, Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
@@ -55,9 +56,12 @@ import type { Connection } from '../arrows/connect'
 import { completePatches, solveArrow } from '../arrows/solve'
 import { movePatches, rotatePatches, type Patches } from './transform'
 
+/** How big the letters of a new equation are. */
+const equationSize = 32
+
 export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
-export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find' | 'table' | 'shortcuts' | 'feedback' | 'spelling'
+export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find' | 'table' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
 
 export interface NewImage {
   readonly asset: string
@@ -431,6 +435,7 @@ export class Editor {
     const { scene } = this.state
     const element = scene.elements[id]
     if (!element || element.kind === 'group' || element.kind === 'section' || isLocked(scene, id)) return
+    if (element.equation) return this.set({ dialog: 'equation', selection: [id], tool: 'select' })
     if (element.kind === 'table') return this.set({ dialog: 'table', selection: [id], tool: 'select' })
     // Pictures have no text, so opening one crops it.
     if (element.kind === 'image') this.set({ cropping: id, selection: [id], tool: 'select' })
@@ -445,6 +450,29 @@ export class Editor {
     const roomier = Math.max(0, table.height - tableHeight(table))
     this.setPreview({ [id]: { cells, hasHeader, height: tableHeight(next) + roomier } })
     this.commitPreview()
+  }
+
+  /** Opens the window for a new equation. */
+  startEquation(): void {
+    this.finishEditing()
+    this.set({ dialog: 'equation', selection: [], tool: 'select' })
+  }
+
+  /** Adds an equation, or changes one without changing the size of its letters. */
+  setEquation(id: ElementId | null, equation: string, drawing: TypesetEquation, before: TypesetEquation | null): void {
+    const { outline } = drawing
+    const old = id ? this.state.scene.elements[id] : null
+    const letters = { x: old && before ? old.width / before.width : equationSize, y: old && before ? old.height / before.height : equationSize }
+    const [width, height] = [drawing.width * letters.x, drawing.height * letters.y]
+    const centre = old ? centreOf(old) : toCanvas(this.state.camera, this.viewCentre())
+    const patch = { equation, outline, width, height, x: centre.x - width / 2, y: centre.y - height / 2 }
+    if (old) {
+      this.setPreview({ [old.id]: patch })
+      this.commitPreview()
+    } else {
+      this.insert({ ...createElement('freeform', patch, this.nextName('equation')), ...patch, fill: '#000000', strokeWidth: 0 })
+      this.setTool('select')
+    }
   }
 
   addTable(cells: Cells): void {

@@ -67,7 +67,7 @@ export function coveragePaths(element: SceneElement): { edge: string; rings: str
 }
 
 /** Stretches an outline of fractions over the element's box. */
-export const scaledOutline = ({ outline, x, y, width, height }: SceneElement): string =>
+export const scaledOutline = ({ outline, x, y, width, height }: Pick<SceneElement, 'outline' | 'x' | 'y' | 'width' | 'height'>): string =>
   outline.replace(/(-?[\d.]+(?:e-?\d+)?) (-?[\d.]+(?:e-?\d+)?)/g, (_all, u: string, v: string) => {
     return `${x + Number(u) * width} ${y + Number(v) * height}`
   })
