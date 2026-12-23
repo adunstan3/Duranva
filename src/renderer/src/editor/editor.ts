@@ -499,6 +499,11 @@ export class Editor {
     this.setTool('select')
   }
 
+  replaceImage(id: ElementId, asset: string): void {
+    this.setPreview({ [id]: { asset } })
+    this.commitPreview()
+  }
+
   stopCropping(): void {
     this.set({ cropping: null })
   }

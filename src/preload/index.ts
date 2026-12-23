@@ -15,6 +15,7 @@ const api: DuranvaApi = {
   exportFiles: (type, files) => ipcRenderer.invoke(channels.exportFiles, type, files),
   exportPdf: (name, html) => ipcRenderer.invoke(channels.exportPdf, name, html),
   print: (html, landscape) => ipcRenderer.invoke(channels.print, html, landscape),
+  findSubject: (pixels) => ipcRenderer.invoke(channels.findSubject, pixels),
   getDiagnostics: () => ipcRenderer.invoke(channels.getDiagnostics),
   restartWindow: () => ipcRenderer.invoke(channels.restartWindow),
   setFullScreen: (on, edgeColour) => ipcRenderer.invoke(channels.setFullScreen, on, edgeColour),

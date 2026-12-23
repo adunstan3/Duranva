@@ -15,3 +15,4 @@
 - Tables are typed in right on the canvas. Draw one bigger to get more cells, paste one from Excel, or right-click to add and remove rows and columns.
 - Double-click the name at the top to rename the file.
 - Drag the edges of an image to crop it, and drag them back out to restore it. Past its own edge, the image stretches.
+- BG remove, a new button for images, removes the background and keeps the subject. It works offline.
