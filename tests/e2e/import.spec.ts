@@ -11,7 +11,7 @@ test.describe('from the home screen', () => {
     await page.getByRole('button', { name: 'Import' }).click()
     await page.screenshot({ path: testInfo.outputPath('home.png') })
     await page.getByLabel('Files to import').setInputFiles(file('Radio brief.pptx', canvaDesign()))
-    await expect(page.getByText('Added 2 pages.')).toBeVisible()
+    await expect(page.getByText('Added 2 sections.')).toBeVisible()
     await page.getByRole('tab', { name: 'Layers' }).click()
     await expect(layer(page, 'Radio brief 1')).toBeVisible()
     await expect(layer(page, 'Radio brief 2')).toBeVisible()
@@ -31,7 +31,7 @@ test('reads several designs from a ZIP, and explains files it cannot read', asyn
   const zip = Buffer.from(zipSync({ 'a.pptx': canvaDesign(), 'folder/b.pptx': canvaDesign(), 'notes.txt': Buffer.from('x') }))
   const picker = page.getByLabel('Files to import')
   await picker.setInputFiles(file('designs.zip', zip))
-  await expect(page.getByText('Added 4 pages.')).toBeVisible()
+  await expect(page.getByText('Added 4 sections.')).toBeVisible()
 
   await picker.setInputFiles(file('broken.pptx', Buffer.from('not a presentation')))
   await expect(page.getByRole('alert')).toContainText("Couldn't read broken.pptx")

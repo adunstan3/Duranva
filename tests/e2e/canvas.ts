@@ -29,6 +29,7 @@ export async function showTools(page: Page): Promise<void> {
 export async function draw(page: Page, tool: string, from: [number, number], to: [number, number]): Promise<void> {
   await showTools(page)
   await page.getByRole('button', { name: tool, exact: true }).click()
+  if (tool === 'Section') await page.getByRole('button', { name: 'Custom' }).click()
   await drag(page, from, to)
 }
 

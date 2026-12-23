@@ -120,7 +120,7 @@ export const toolCommands: readonly Command[] = [
     }
   },
   { label: 'Present', shortcut: 'F5', isAvailable: () => true, run: (e) => e.openDialog('present') },
-  { label: 'Add master page', isAvailable: () => true, run: (e) => e.addMaster() },
+  { label: 'Add master section', isAvailable: () => true, run: (e) => e.addMaster() },
   { label: 'Map scale…', isAvailable: () => true, run: (e) => e.openDialog('scale') },
   { label: 'Add or update legend', isAvailable: hasLegendItems, run: (e) => e.addLegend() },
   { label: 'Version history…', isAvailable: () => true, run: (e) => e.openDialog('versions') },
@@ -188,7 +188,7 @@ export const generalCommands: readonly Command[] = [
   tool('pen', 'Pen', 'B'),
   tool('highlighter', 'Highlighter', 'M'),
   ...Object.entries(pageFormats).map(
-    ([format, { label }]): Command => ({ label: `Add page: ${label}`, isAvailable: always, run: (e) => e.addPage(format as PageFormat) })
+    ([format, { label }]): Command => ({ label: `Add section: ${label}`, isAvailable: always, run: (e) => e.addPage(format as PageFormat) })
   )
 ]
 

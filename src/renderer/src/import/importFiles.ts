@@ -62,7 +62,7 @@ export async function importFiles(session: DocumentSession, editor: Editor, file
     })
   }
   if (pages > 0) {
-    const added = `Added ${pages} ${pages === 1 ? 'page' : 'pages'}.`
+    const added = `Added ${pages} ${pages === 1 ? 'section' : 'sections'}.`
     session.tell(changes.size > 0 ? `${added} Not everything could be kept exactly: ${[...changes].join('; ')}.` : added)
   }
   if (images.length > 0) await importImages(editor, images, at)

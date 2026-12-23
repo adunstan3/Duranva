@@ -11,9 +11,9 @@ type Source = 'selection' | 'pages' | 'canvas'
 
 const formats: { value: ExportType; label: string; hint: string }[] = [
   { value: 'png', label: 'PNG', hint: 'A picture for documents, slides and email' },
-  { value: 'pdf', label: 'PDF', hint: 'Sharp at any size, with every page in one file' },
+  { value: 'pdf', label: 'PDF', hint: 'Sharp at any size, with every section in one file' },
   { value: 'svg', label: 'SVG', hint: 'Can be edited in other drawing programs' },
-  { value: 'pptx', label: 'PowerPoint', hint: 'A slide for each page, with shapes and text you can edit' }
+  { value: 'pptx', label: 'PowerPoint', hint: 'A slide for each section, with shapes and text you can edit' }
 ]
 const scales = [1, 2, 3, 4]
 
@@ -129,13 +129,13 @@ export function ExportDialog() {
       <div className="export-preview">
         {!first && <p>There&apos;s nothing to export yet.</p>}
         {first && preview && <img src={preview} alt="Preview" />}
-        {targets.length > 1 && <span>First of {targets.length} pages</span>}
+        {targets.length > 1 && <span>First of {targets.length} sections</span>}
       </div>
       <div className="export-options">
         <fieldset>
           <legend>What</legend>
           {selection.length > 0 && option('selection', 'Selection')}
-          {pages.length > 0 && option('pages', pages.length === 1 ? 'The page' : `All ${pages.length} pages`)}
+          {pages.length > 0 && option('pages', pages.length === 1 ? 'The section' : `All ${pages.length} sections`)}
           {option('canvas', 'Whole canvas')}
         </fieldset>
         <fieldset>

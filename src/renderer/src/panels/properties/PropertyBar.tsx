@@ -298,9 +298,9 @@ export function PropertyBar() {
             </Field>
           )}
           {front.kind === 'section' && elements.length === 1 && (
-            <Field label="Page size">
+            <Field label="Section size">
               <select
-                aria-label="Page size"
+                aria-label="Section size"
                 value={front.format}
                 onChange={(event) => {
                   const format = event.target.value as SceneElement['format']
@@ -308,7 +308,7 @@ export function PropertyBar() {
                   commit({ format, ...(size && { width: size.width, height: size.height }) })
                 }}
               >
-                <option value="free">Any size</option>
+                <option value="free">Custom</option>
                 {Object.entries(pageFormats).map(([format, { label }]) => (
                   <option key={format} value={format}>
                     {label}

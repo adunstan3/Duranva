@@ -5,7 +5,7 @@ import { draw } from './canvas'
 import { chooseFile, expect, firstPage, test } from './fixtures'
 
 test('exports pages as slides whose shapes can be edited, and reads them back', async ({ app, page, folder, launch }, testInfo) => {
-  await page.getByRole('button', { name: 'Page', exact: true }).click()
+  await page.getByRole('button', { name: 'Section', exact: true }).click()
   await page.getByRole('button', { name: 'Slide (16:9)' }).click()
   const add = async (tool: string, from: [number, number], to: [number, number], text = '') => {
     await page.locator('.canvas').press('Escape')

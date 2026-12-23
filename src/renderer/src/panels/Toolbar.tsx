@@ -20,7 +20,6 @@ const tools: { tool: Tool; label: string; icon: ReactNode }[] = [
   { tool: 'polygon', label: 'Polygon', icon: <path d="M8 4h8l5 8-5 8H8l-5-8z" /> },
   { tool: 'arrow', label: 'Arrow', icon: <path d="M4 20L20 4M11 4h9v9" /> },
   { tool: 'line', label: 'Line', icon: <path d="M4 20L20 4" /> },
-  { tool: 'section', label: 'Section', icon: <path d="M4 8h16v12H4zM4 4h7" /> },
   { tool: 'text', label: 'Text', icon: <path d="M5 7V5h14v2M12 5v14M9 19h6" /> },
   { tool: 'note', label: 'Sticky note', icon: <path d="M4 4h16v11l-5 5H4zM20 15h-5v5M8 9h8M8 13h4" /> },
   { tool: 'table', label: 'Table', icon: <path d="M3 5h18v14H3zM3 10h18M3 14.5h18M10 5v14" /> },
@@ -28,18 +27,29 @@ const tools: { tool: Tool; label: string; icon: ReactNode }[] = [
   { tool: 'highlighter', label: 'Highlighter', icon: <path d="M9 14l-2 5h5l2-2M9 14l7-10 5 4-7 9zM9 14l5 3M3 21h18" /> }
 ]
 
-function PageButton() {
-  const { editor } = useEditor()
+/** Sections of a standard size are added straight away. A custom one is drawn. */
+function SectionButton() {
+  const { editor, state } = useEditor()
   const { open, setOpen, root } = usePopover()
   return (
     <div className="popover-root" ref={root} onMouseDown={(event) => event.preventDefault()}>
-      <button type="button" aria-label="Page" title="Add a page or slide" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" aria-label="Section" title={'Add a section, such as a slide or a page' + keysHint('Section tool')} aria-pressed={state.tool === 'section'} aria-expanded={open} onClick={() => setOpen(!open)}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 3h8l4 4v14H6zM12 10v6M9 13h6" />
+          <path d="M4 8h16v12H4zM4 4h7" />
         </svg>
       </button>
       {open && (
-        <div className="popover page-menu" role="dialog" aria-label="Add a page">
+        <div className="popover page-menu" role="dialog" aria-label="Add a section">
+          <button
+            type="button"
+            title="Drag on the canvas to draw a section of any size"
+            onClick={() => {
+              setOpen(false)
+              editor.setTool('section')
+            }}
+          >
+            Custom
+          </button>
           {Object.entries(pageFormats).map(([format, { label }]) => (
             <button
               key={format}
@@ -83,7 +93,7 @@ export function Toolbar() {
         </button>
       ))}
       <span className="divider" />
-      <PageButton />
+      <SectionButton />
       <button
         type="button"
         aria-label="Image"

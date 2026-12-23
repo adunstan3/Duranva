@@ -47,7 +47,7 @@ export function MarkingDialog() {
         </>
       }
     >
-      <p>Shown at the top and bottom of every page, export and printout of this drawing.</p>
+      <p>Shown at the top and bottom of every section, export and printout of this drawing.</p>
       <div className="choices">
         {option('none', 'No marking')}
         {markings.map((m) => option(m.text, m.text, m.colour))}
