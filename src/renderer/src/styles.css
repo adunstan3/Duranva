@@ -2430,3 +2430,99 @@ input.document-name {
   margin: 8px 0 4px;
   resize: vertical;
 }
+
+/* Below messages and menus, which matter more. */
+.tutorial {
+  position: fixed;
+  z-index: 4;
+  bottom: 44px;
+  left: 50%;
+  width: 420px;
+  padding: 16px 18px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line), 0 8px 32px rgb(0 24 40 / 30%);
+  color: var(--text);
+  translate: -50% 0;
+}
+
+.tutorial.welcome {
+  top: 50%;
+  bottom: auto;
+  translate: -50% -50%;
+}
+
+.tutorial header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.tutorial h2 {
+  font-size: 18px;
+}
+
+.tutorial p {
+  margin: 8px 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.tutorial footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tutorial [role='status'] {
+  margin-right: auto;
+  color: var(--selection);
+  font-weight: 700;
+}
+
+.tutorial-count {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.tutorial button {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--fieldLine);
+}
+
+.tutorial button:hover {
+  background: var(--workspace);
+}
+
+.tutorial .primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
+.tutorial .primary:hover {
+  background: var(--primaryHover);
+}
+
+.tutorial-ring {
+  position: fixed;
+  z-index: 4;
+  border: 3px solid #f57c00;
+  border-radius: 10px;
+  pointer-events: none;
+  animation: tutorial-ring 1.4s ease-in-out infinite;
+}
+
+@keyframes tutorial-ring {
+  50% {
+    box-shadow: 0 0 0 7px rgb(245 124 0 / 28%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-ring {
+    animation: none;
+  }
+}

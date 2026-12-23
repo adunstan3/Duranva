@@ -8,6 +8,7 @@ import { pageFormats, type PageFormat } from '../scene/model'
 import { maximumColumns, maximumRows, type Cells } from '../text/table'
 import type { Editor, Tool } from './editor'
 import { changePreferences, getPreferences, type Preferences } from './preferences'
+import { goToStep } from '../tutorial/progress'
 
 export interface Command {
   readonly label: string
@@ -221,6 +222,7 @@ export const toolCommands: readonly Command[] = [
 const always = () => true
 
 export const helpCommands: readonly Command[] = [
+  { label: 'Tutorial', isAvailable: always, run: () => goToStep(0) },
   { label: 'Keyboard shortcuts…', isAvailable: always, run: (e) => e.openDialog('shortcuts') },
   { label: 'Report a problem…', isAvailable: always, run: (e, session) => void openFeedback(e).catch(session.report) }
 ]
