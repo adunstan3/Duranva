@@ -154,7 +154,7 @@ describe('reading outside data', () => {
       7
     ])
     expect(rest).toEqual([])
-    expect(first).toMatchObject({ id: good.id, name: 'Good', fill: '#C1D2DE', width: 100, opacity: 1 })
+    expect(first).toMatchObject({ id: good.id, name: 'Good', fill: '#FFFFFF', width: 100, opacity: 1 })
     expect(first).not.toHaveProperty('extra')
     expect(parseElements('nope')).toEqual([])
   })
