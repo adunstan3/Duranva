@@ -11,7 +11,8 @@ import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
 import { EquationDialog } from './equations/EquationDialog'
 import { ExportDialog } from './panels/ExportDialog'
 import { HomeScreen } from './panels/HomeScreen'
-import { SidePanel } from './panels/SidePanel'
+import { DataDialog } from './panels/DataDialog'
+import { SidePanel, type Panel } from './panels/SidePanel'
 import { loadOwnItems } from './library/ownItems'
 import { MarkingDialog } from './panels/MarkingDialog'
 import { MarkingStrip } from './panels/MarkingStrip'
@@ -71,6 +72,7 @@ function Workspace() {
   const { map } = usePreferences()
   const table = scene.elements[selection[0] ?? '']
   const [menu, setMenu] = useState<MenuPosition | null>(null)
+  const [panel, setPanel] = useState<Panel | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
 
   useEffect(() => connectClipboard(editor, session.report), [])
@@ -81,11 +83,11 @@ function Workspace() {
 
   return (
     <div className={state.location ? 'app' : 'app at-home'}>
-      <TopBar recorder={recorder} />
+      <TopBar recorder={recorder} panel={panel} onPanel={setPanel} />
       {state.location ? (
         <>
           <PropertyBar />
-          <SidePanel onMenu={setMenu} />
+          {panel && <SidePanel panel={panel} onClose={() => setPanel(null)} onMenu={setMenu} />}
           <main className="workspace" aria-label="Canvas">
             <MarkingStrip canChange />
             <div className="canvas-area">
@@ -105,6 +107,7 @@ function Workspace() {
       <RecordingNotice recorder={recorder} />
       {state.location && dialog === 'export' && <ExportDialog />}
       {state.location && dialog === 'marking' && <MarkingDialog />}
+      {state.location && dialog === 'data' && table && <DataDialog element={table} />}
       {state.location && dialog === 'scale' && <ScaleDialog />}
       {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}
       {state.location && dialog === 'versions' && <VersionsDialog />}

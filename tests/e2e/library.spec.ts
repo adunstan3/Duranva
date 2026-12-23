@@ -2,7 +2,7 @@ import { at, layer, shapes } from './canvas'
 import { expect, test } from './fixtures'
 
 test('adds, captions and searches for library symbols', async ({ page }, testInfo) => {
-  await page.getByRole('tab', { name: 'Library' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   const library = page.getByRole('complementary', { name: 'Library' })
   await library.getByRole('button', { name: 'Yagi' }).click()
   await expect(shapes(page)).toHaveCount(1)
@@ -19,7 +19,7 @@ test('adds, captions and searches for library symbols', async ({ page }, testInf
   await expect(shapes(page)).toHaveCount(2)
   await expect(page.getByRole('button', { name: 'Fill' })).toHaveCount(0)
 
-  await page.getByRole('tab', { name: 'Layers' }).click()
+  await page.getByRole('button', { name: 'Layers', exact: true }).click()
   await expect(layer(page, 'Jamming 1')).toBeVisible()
   await page.mouse.click(...(await at(page, 800, 550)))
   await page.mouse.click(...(await at(page, 300, 200)))
@@ -28,7 +28,7 @@ test('adds, captions and searches for library symbols', async ({ page }, testInf
 })
 
 test('favourites are kept at the top of the library', async ({ page }, testInfo) => {
-  await page.getByRole('tab', { name: 'Library' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   const favourites = page.locator('details', { has: page.locator('summary', { hasText: 'Favourites' }) })
   const yagi = favourites.getByRole('button', { name: 'Yagi' })
   await expect(favourites).toContainText('Right-click')
@@ -50,7 +50,7 @@ test('favourites are kept at the top of the library', async ({ page }, testInfo)
 
   await page.reload()
   await page.getByRole('button', { name: 'New drawing' }).click()
-  await page.getByRole('tab', { name: 'Library' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   await yagi.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Remove from favourites' }).click()
   await expect(yagi).toHaveCount(0)

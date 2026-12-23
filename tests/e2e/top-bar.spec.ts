@@ -28,7 +28,7 @@ test('the name is in the middle, and the menus, undo and redo are together', asy
     })
   await expect.poll(middle).toBeLessThan(1)
   const buttons = page.locator('.actions button')
-  await expect(buttons).toHaveText(['File', 'View', 'Tools', 'Help', '', ''])
+  await expect(buttons).toHaveText(['File', 'View', 'Layers', 'Library', 'Tools', 'Help', '', ''])
   await draw(page, 'Rectangle', [300, 200], [500, 300])
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.locator('.canvas [data-element-id]')).toHaveCount(0)

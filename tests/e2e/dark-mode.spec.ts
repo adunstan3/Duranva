@@ -12,7 +12,7 @@ test('dark mode is remembered and leaves the drawing as it is', async ({ app, pa
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   expect(await drawing()).toBe(before)
   await page.screenshot({ path: testInfo.outputPath('dark.png') })
-  await page.getByRole('tab', { name: 'Library' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   await page.getByRole('button', { name: 'Fill', exact: true }).click()
   await page.screenshot({ path: testInfo.outputPath('library.png') })
   await page.keyboard.press('Escape')

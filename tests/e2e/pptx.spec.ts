@@ -33,7 +33,7 @@ test('exports pages as slides whose shapes can be edited, and reads them back', 
   await page.getByRole('button', { name: 'Remove column 3' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
   await page.locator('.canvas').press('Escape')
-  await page.getByRole('tab', { name: 'Library' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   const canvas = page.locator('.canvas')
   for (const [name, x, y] of [['Antenna beam', 180, 440], ['Range rings', 380, 440], ['Jamming zone', 560, 440], ['Radio link', 700, 400], ['Yagi', 720, 470]] as const) {
     await page.getByRole('button', { name, exact: true }).dragTo(canvas, { targetPosition: { x, y } })
