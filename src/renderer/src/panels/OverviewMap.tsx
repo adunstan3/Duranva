@@ -35,7 +35,7 @@ export function OverviewMap() {
     <svg
       className="overview"
       role="img"
-      aria-label="Overview map"
+      aria-label="Minimap"
       {...size}
       viewBox={`${area.x} ${area.y} ${area.width} ${area.height}`}
       onMouseDown={(event) => event.preventDefault()}

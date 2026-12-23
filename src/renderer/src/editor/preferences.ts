@@ -6,10 +6,16 @@ export interface Pen {
   readonly strokeWidth: number
 }
 
+/** Commands that had another name before, so that their keys stay as the user set them. */
+const renamed: Record<string, string> = {
+  Present: 'Presentation mode',
+  'Show or hide the overview map': 'Show or hide the minimap'
+}
+
 /** How this person likes their workspace. Kept on their computer, not in the drawing. */
-interface Preferences {
+export interface Preferences {
   readonly showRulers: boolean
-  /** The overview map. */
+  /** The minimap. */
   readonly map: boolean
   readonly dark: boolean
   /** Changed keyboard shortcuts, by the name of the command. Empty for none. */
@@ -49,7 +55,11 @@ function load(): Preferences {
       showRulers: saved.showRulers === true,
       map: saved.map === true,
       dark: saved.dark === true,
-      shortcuts: Object.fromEntries(Object.entries(saved.shortcuts ?? {}).filter((entry) => typeof entry[1] === 'string')),
+      shortcuts: Object.fromEntries(
+        Object.entries(saved.shortcuts ?? {})
+          .filter((entry) => typeof entry[1] === 'string')
+          .map(([name, keys]) => [renamed[name] ?? name, keys])
+      ),
       words: Array.isArray(saved.words) ? saved.words.filter((word) => typeof word === 'string') : [],
       favourites: Array.isArray(saved.favourites) ? saved.favourites.filter((id) => typeof id === 'string') : [],
       sides: typeof saved.sides === 'number' && Number.isInteger(saved.sides) && saved.sides >= minimumSides && saved.sides <= maximumSides ? saved.sides : defaults.sides,

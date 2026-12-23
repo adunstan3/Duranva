@@ -575,30 +575,31 @@ button:focus-visible {
   color: var(--primaryText);
 }
 
-.zoom {
-  right: 16px;
-  bottom: 16px;
+.zoom-indicator {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: rgb(0 24 40 / 85%);
+  color: #fff;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  translate: -50% 0;
+  pointer-events: none;
+  animation: fade-away 1.4s forwards;
 }
 
-.zoom button {
-  display: grid;
-  min-width: 42px;
-  height: 42px;
-  place-items: center;
-}
+@keyframes fade-away {
+  0%,
+  75% {
+    opacity: 1;
+  }
 
-.zoom svg {
-  width: 24px;
-  height: 24px;
-  stroke-width: 2.2;
-}
-
-.zoom button[aria-pressed='true'] {
-  background: var(--workspace);
-}
-
-.zoom .zoom-level {
-  min-width: 56px;
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 .text-frame {
@@ -1511,6 +1512,15 @@ button:focus-visible {
   padding: 8px 10px;
 }
 
+.tools-menu .tick {
+  width: 14px;
+  margin-right: -14px;
+}
+
+.tools-menu .tick ~ kbd {
+  margin-left: auto;
+}
+
 .tools-menu kbd {
   opacity: 0.6;
   font: inherit;
@@ -2066,7 +2076,7 @@ button:focus-visible {
 .overview {
   position: absolute;
   right: 16px;
-  bottom: 74px;
+  bottom: 16px;
   /* A border would shift the picture from where clicks are measured. */
   outline: 1px solid var(--line);
   border-radius: 10px;

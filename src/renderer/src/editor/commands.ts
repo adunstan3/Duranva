@@ -4,7 +4,7 @@ import { selectedDrawing, turnIntoShapes } from '../import/toShapes'
 import { isLocked } from '../scene/tree'
 import { pageFormats, type PageFormat } from '../scene/model'
 import type { Editor, Tool } from './editor'
-import { changePreferences, getPreferences } from './preferences'
+import { changePreferences, getPreferences, type Preferences } from './preferences'
 
 export interface Command {
   readonly label: string
@@ -125,7 +125,6 @@ export const toolCommands: readonly Command[] = [
       if (!e.tidyUp()) session.tell('Nothing to tidy. Join shapes with arrows first, or select the ones to line up.')
     }
   },
-  { label: 'Present', shortcut: 'F5', isAvailable: () => true, run: (e) => e.openDialog('present') },
   { label: 'Add master section', isAvailable: () => true, run: (e) => e.addMaster() },
   { label: 'Map scale…', isAvailable: () => true, run: (e) => e.openDialog('scale') },
   { label: 'Add or update legend', isAvailable: hasLegendItems, run: (e) => e.addLegend() },
@@ -145,6 +144,38 @@ const always = () => true
 export const helpCommands: readonly Command[] = [
   { label: 'Keyboard shortcuts…', isAvailable: always, run: (e) => e.openDialog('shortcuts') },
   { label: 'Report a problem…', isAvailable: always, run: (e, session) => void openFeedback(e).catch(session.report) }
+]
+
+/** The View menu, with the names used there. `isOn` is for what can be shown or hidden. */
+export const viewCommands: readonly { name: string; isOn?: (preferences: Preferences) => boolean; command: Command }[] = [
+  {
+    name: 'Fit everything',
+    command: { label: 'Fit everything', shortcut: 'Shift+1', isAvailable: always, run: (e) => e.zoomToFit() }
+  },
+  {
+    name: 'Rulers',
+    isOn: ({ showRulers }) => showRulers,
+    command: {
+      label: 'Show or hide the rulers',
+      shortcut: 'Shift+R',
+      isAvailable: always,
+      run: () => changePreferences({ showRulers: !getPreferences().showRulers })
+    }
+  },
+  {
+    name: 'Minimap',
+    isOn: ({ map }) => map,
+    command: {
+      label: 'Show or hide the minimap',
+      shortcut: 'Shift+M',
+      isAvailable: always,
+      run: () => changePreferences({ map: !getPreferences().map })
+    }
+  },
+  {
+    name: 'Presentation mode',
+    command: { label: 'Presentation mode', shortcut: 'F5', isAvailable: always, run: (e) => e.openDialog('present') }
+  }
 ]
 
 const tool = (name: Tool, label: string, shortcut: string): Command => ({
@@ -167,19 +198,6 @@ export const generalCommands: readonly Command[] = [
   { label: 'Zoom in', shortcut: 'Ctrl+=', isAvailable: always, run: (e) => e.zoomBy(1.25) },
   { label: 'Zoom out', shortcut: 'Ctrl+-', isAvailable: always, run: (e) => e.zoomBy(0.8) },
   { label: 'Zoom to 100%', shortcut: 'Ctrl+0', isAvailable: always, run: (e) => e.resetZoom() },
-  { label: 'Fit everything', shortcut: 'Shift+1', isAvailable: always, run: (e) => e.zoomToFit() },
-  {
-    label: 'Show or hide the rulers',
-    shortcut: 'Shift+R',
-    isAvailable: always,
-    run: () => changePreferences({ showRulers: !getPreferences().showRulers })
-  },
-  {
-    label: 'Show or hide the overview map',
-    shortcut: 'Shift+M',
-    isAvailable: always,
-    run: () => changePreferences({ map: !getPreferences().map })
-  },
   tool('select', 'Select', 'V'),
   tool('hand', 'Pan', 'H'),
   tool('rectangle', 'Rectangle', 'R'),
@@ -199,7 +217,7 @@ export const generalCommands: readonly Command[] = [
   )
 ]
 
-export const allCommands: readonly Command[] = [...commandGroups.flat(), ...toolCommands, ...helpCommands, ...generalCommands]
+export const allCommands: readonly Command[] = [...commandGroups.flat(), ...toolCommands, ...viewCommands.map(({ command }) => command), ...helpCommands, ...generalCommands]
 
 const clipboardShortcuts = ['Ctrl+X', 'Ctrl+C', 'Ctrl+V']
 

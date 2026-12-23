@@ -9,6 +9,7 @@ import { FileMenu } from './FileMenu'
 import { HelpMenu } from './HelpMenu'
 import { RecordButton } from './RecordButton'
 import { ToolsMenu } from './ToolsMenu'
+import { ViewMenu } from './ViewMenu'
 
 const statusText: Record<SaveStatus, string> = {
   saved: 'Saved',
@@ -41,6 +42,7 @@ export function TopBar({ recorder }: { recorder: Recorder }) {
           {location && (
             <>
               <FileMenu />
+              <ViewMenu />
               <ToolsMenu />
             </>
           )}
