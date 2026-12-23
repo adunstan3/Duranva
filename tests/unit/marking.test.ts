@@ -113,6 +113,9 @@ it('puts custom classifications below only TOP SECRET, until they are moved', ()
 
   // The same words are the same classification.
   expect(withCustom(custom, { text: 'bravo', colour: '#111111' })).toHaveLength(2)
+  // Always in capitals, also when it was saved before that.
+  expect(withCustom([], { text: ' Company only ', colour: '#111111' })[0]!.text).toBe('COMPANY ONLY')
+  expect(parseCustomMarkings([{ text: 'Company only', colour: '#111111', after: 'CUI' }])[0]!.text).toBe('COMPANY ONLY')
   expect(withCustom(custom, { text: 'secret', colour: '#111111' })).toEqual(custom)
   expect(parseCustomMarkings(JSON.parse(JSON.stringify(custom)))).toEqual(custom)
   expect(parseCustomMarkings([null, { text: 'CUI', colour: '#111111' }, { text: 'A', colour: 'red' }, { text: 'B', colour: '#111111', after: 'x' }, { text: 'b', colour: '#111111' }])).toEqual([

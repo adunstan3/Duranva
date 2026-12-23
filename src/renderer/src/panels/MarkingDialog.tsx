@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useEditor } from '../editor/useEditor'
 import { changePreferences, usePreferences } from '../editor/preferences'
 import { customColour, isSameText, markingOf, markingsInOrder, providedMarking, withCustom } from '../scene/marking'
@@ -16,6 +16,17 @@ export function MarkingDialog() {
   const [choice, setChoice] = useState(marking && (state.markingRequest ? 'custom' : offered.find((m) => isSameText(m, marking))!.text))
   const [text, setText] = useState('')
   const [colour, setColour] = useState(customColour)
+  const input = useRef<HTMLInputElement>(null)
+  const caret = useRef<number | null>(null)
+  const type = ({ value, selectionStart }: HTMLInputElement) => {
+    caret.current = selectionStart
+    setText(value.toUpperCase())
+  }
+  // Changing what was typed would otherwise send the cursor to the end.
+  useLayoutEffect(() => {
+    if (caret.current !== null) input.current?.setSelectionRange(caret.current, caret.current)
+    caret.current = null
+  }, [text])
   const close = () => editor.openDialog(null)
   const isCustom = choice === 'custom'
   const typed = { text: text.trim(), colour }
@@ -70,11 +81,11 @@ export function MarkingDialog() {
       </div>
       {isCustom && (
         <div className="custom-marking">
-          <input type="text" autoFocus aria-label="Marking" placeholder="For example, COMPANY PROPRIETARY" maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
+          <input ref={input} type="text" autoFocus aria-label="Marking" placeholder="For example, COMPANY PROPRIETARY" maxLength={200} value={text} onChange={(event) => type(event.target)} />
           <input type="color" aria-label="Marking colour" value={colour} onChange={(event) => setColour(event.target.value.toUpperCase())} />
         </div>
       )}
-      {isCustom && <p className="hint">{isRefused ? `${text.trim().toUpperCase()} can't be chosen.` : "It's kept in the menu for your other drawings. Drag it there to change how high it is."}</p>}
+      {isCustom && <p className="hint">{isRefused ? `${text.trim()} can't be chosen.` : "It's kept in the menu for your other drawings. Drag it there to change how high it is."}</p>}
     </Dialog>
   )
 }
