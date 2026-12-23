@@ -13,7 +13,7 @@ test('every button in the top bar reacts to the mouse', async ({ page }, testInf
   await page.screenshot({ path: testInfo.outputPath('hover.png'), clip: { x: 1040, y: 0, width: 400, height: 60 } })
 
   await page.getByRole('button', { name: 'Tools', exact: true }).click()
-  const item = page.getByRole('menuitem', { name: 'Dark mode' })
+  const item = page.getByRole('menuitem', { name: 'Classification…' })
   const background = () => item.evaluate((button) => getComputedStyle(button).backgroundColor)
   const before = await background()
   await item.hover()
@@ -78,8 +78,8 @@ test('the top bar is the title bar', async ({ app, page }, testInfo) => {
     window.setTitleBarOverlay = (options) => window.setTitle(JSON.stringify(options))
   })
   const colours = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getTitle())
-  await page.getByRole('button', { name: 'Tools', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Dark mode' }).click()
+  await page.getByRole('button', { name: 'View', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Switch to dark mode' }).click()
   await expect.poll(colours).toBe(JSON.stringify({ color: '#03141F', symbolColor: '#FFFFFF', height: 32 }))
 
   // Everything still fits at the smallest size, clear of the window buttons.

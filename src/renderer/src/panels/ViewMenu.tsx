@@ -21,7 +21,7 @@ export function ViewMenu() {
             const checked = isOn?.(preferences)
             return (
               <button
-                key={name}
+                key={command.label}
                 type="button"
                 role={isOn ? 'menuitemcheckbox' : 'menuitem'}
                 aria-checked={checked}
@@ -31,7 +31,7 @@ export function ViewMenu() {
                 }}
               >
                 <span className="tick" aria-hidden="true">{checked ? '✓' : ''}</span>
-                <span>{name}</span>
+                <span>{typeof name === 'string' ? name : name(preferences)}</span>
                 {shortcutOf(command) && <kbd>{shortcutOf(command)}</kbd>}
               </button>
             )
