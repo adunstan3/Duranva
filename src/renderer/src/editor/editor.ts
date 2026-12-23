@@ -959,7 +959,7 @@ export class Editor {
   }
 
   private showBounds(bounds: Bounds | null): void {
-    this.set({ camera: bounds && this.state.view.width > 0 ? fitBounds(bounds, this.state.view) : defaultCamera })
+    this.set({ camera: bounds && this.state.view.width > 0 ? fitBounds(bounds, this.state.view) : { ...defaultCamera } })
   }
 
   private viewCentre(): Point {

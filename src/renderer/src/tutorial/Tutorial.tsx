@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 import { elementsInOrder } from '../scene/model'
-import { steps } from './steps'
+import { steps, type Progress } from './steps'
 import { endTutorial, goToStep, useTutorialStep } from './progress'
 
 const gap = 4
@@ -33,11 +33,49 @@ function Ring({ target }: { target: string }) {
   return <div ref={ring} className="tutorial-ring" />
 }
 
+function StepCard({ number }: { number: number }) {
+  const { scene, camera } = useEditor().state
+  const now: Progress = { elements: elementsInOrder(scene), camera, marking: scene.settings.marking }
+  const [before] = useState(now)
+  const step = steps[number - 1]!
+  const isLast = number === steps.length
+  return (
+    <>
+      {step.target && <Ring target={step.target} />}
+      <section className="tutorial" role="dialog" aria-label="Tutorial">
+        <header>
+          <h2>{step.title}</h2>
+          <span className="tutorial-count">
+            {number} of {steps.length}
+          </span>
+        </header>
+        <p>{step.text}</p>
+        <footer>
+          {step.isDone?.(now, before) && <span role="status">✓ Done</span>}
+          {!isLast && (
+            <button type="button" onClick={endTutorial}>
+              Skip
+            </button>
+          )}
+          {number > 1 && (
+            <button type="button" onClick={() => goToStep(number - 1)}>
+              Back
+            </button>
+          )}
+          <button type="button" className="primary" onClick={() => (isLast ? endTutorial() : goToStep(number + 1))}>
+            {isLast ? 'Finish' : 'Next'}
+          </button>
+        </footer>
+      </section>
+    </>
+  )
+}
+
 /** Walks through the basics. Nothing is blocked, so each thing can be tried straight away. */
 export function Tutorial() {
   const current = useTutorialStep()
   const { session, state: document } = useSession()
-  const { scene, dialog } = useEditor().state
+  const { dialog } = useEditor().state
   if (current === null || dialog === 'present') return null
 
   if (current === 0) {
@@ -67,38 +105,5 @@ export function Tutorial() {
   }
 
   // The rest is about an open drawing. It carries on when there is one again.
-  const step = steps[current - 1]
-  if (!step || !document.location) return null
-  const isLast = current === steps.length
-  const isDone = step.isDone?.(elementsInOrder(scene))
-  return (
-    <>
-      {step.target && <Ring key={current} target={step.target} />}
-      <section className="tutorial" role="dialog" aria-label="Tutorial">
-        <header>
-          <h2>{step.title}</h2>
-          <span className="tutorial-count">
-            {current} of {steps.length}
-          </span>
-        </header>
-        <p>{step.text}</p>
-        <footer>
-          {isDone && <span role="status">✓ Done</span>}
-          {!isLast && (
-            <button type="button" onClick={endTutorial}>
-              Skip
-            </button>
-          )}
-          {current > 1 && (
-            <button type="button" onClick={() => goToStep(current - 1)}>
-              Back
-            </button>
-          )}
-          <button type="button" className="primary" onClick={() => (isLast ? endTutorial() : goToStep(current + 1))}>
-            {isLast ? 'Finish' : 'Next'}
-          </button>
-        </footer>
-      </section>
-    </>
-  )
+  return document.location && current <= steps.length && <StepCard key={current} number={current} />
 }
