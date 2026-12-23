@@ -28,6 +28,8 @@ export interface LayerSet {
 }
 
 export interface Settings {
+  /** The name of the template this is. Null for an ordinary drawing. */
+  readonly template: string | null
   readonly layerSets: readonly LayerSet[]
   /** Turns lengths on the canvas into real distances. */
   readonly scale: MapScale | null
@@ -35,7 +37,7 @@ export interface Settings {
   readonly marking: Marking | null
 }
 
-export const defaultSettings: Settings = { marking: null, scale: null, layerSets: [] }
+export const defaultSettings: Settings = { marking: null, scale: null, layerSets: [], template: null }
 
 /** The usual markings and their standard colours. */
 export const markings: readonly Marking[] = [
@@ -65,7 +67,7 @@ function parseLayerSets(input: unknown): LayerSet[] {
 
 /** Rebuilds settings from a file, dropping anything that makes no sense. */
 export function parseSettings(input: unknown): Settings {
-  const { marking, scale, layerSets } = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
+  const { marking, scale, layerSets, template } = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
   const { perPixel, unit } = (scale ?? {}) as Record<string, unknown>
   const isScaled = typeof perPixel === 'number' && Number.isFinite(perPixel) && perPixel > 0 && typeof unit === 'string' && Object.hasOwn(distanceUnits, unit)
   const { text, colour } = (marking ?? {}) as Record<string, unknown>
@@ -73,7 +75,8 @@ export function parseSettings(input: unknown): Settings {
   return {
     marking: isMarked ? { text: text.slice(0, longestMarking), colour } : null,
     scale: isScaled ? { perPixel, unit: unit as DistanceUnit } : null,
-    layerSets: parseLayerSets(layerSets)
+    layerSets: parseLayerSets(layerSets),
+    template: typeof template === 'string' && template.trim() ? template.slice(0, 100) : null
   }
 }
 

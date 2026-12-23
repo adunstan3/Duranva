@@ -1,20 +1,16 @@
-import { useMemo, useRef } from 'react'
-import { ShapeView } from '../canvas/ShapeView'
+import { useRef } from 'react'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
-import { pictureTarget } from '../export/targets'
+import { elementsInOrder } from '../scene/model'
 import { addPack, packOwnItems, removeOwnItem, useOwnItems, type OwnItem } from '../library/ownItems'
-import { sceneFromElements } from '../scene/validate'
 import { symbolType } from './symbolType'
+import { Thumbnail } from './Thumbnail'
 
 export const ownPrefix = 'own/'
 
 function OwnTile({ item }: { item: OwnItem }) {
   const { editor } = useEditor()
   const { session } = useSession()
-  const target = useMemo(() => pictureTarget(sceneFromElements(item.elements), item.name), [item])
-  if (!target) return null
-  const { x, y, width, height } = target.bounds
   return (
     <div className="own-tile">
       <button
@@ -27,13 +23,9 @@ function OwnTile({ item }: { item: OwnItem }) {
           event.dataTransfer.effectAllowed = 'copy'
           event.dataTransfer.setData(symbolType, ownPrefix + item.id)
         }}
-        onClick={() => editor.addCopies(item.elements)}
+        onClick={() => editor.addCopies(elementsInOrder(item.scene))}
       >
-        <svg viewBox={`${x} ${y} ${width} ${height}`} aria-hidden="true">
-          {target.elements.map((element) => (
-            <ShapeView key={element.id} element={element} />
-          ))}
-        </svg>
+        <Thumbnail scene={item.scene} />
         <span>{item.name}</span>
       </button>
       <button
@@ -55,8 +47,9 @@ export function OwnLibrary({ matches }: { matches: (text: string) => boolean }) 
   const { session } = useSession()
   const items = useOwnItems()
   const picker = useRef<HTMLInputElement>(null)
-  const shown = items.filter((item) => matches(`${item.name} my own library`))
-  if (shown.length === 0 && items.length > 0) return null
+  const shown = items.filter((item) => !item.isTemplate && matches(`${item.name} my own library`))
+  const isEmpty = !items.some((item) => !item.isTemplate)
+  if (shown.length === 0 && !isEmpty) return null
 
   const share = async () => {
     const result = await window.duranva.exportFiles('drvapack', [{ name: 'Duranva library', data: await packOwnItems() }])
@@ -67,7 +60,7 @@ export function OwnLibrary({ matches }: { matches: (text: string) => boolean }) 
   return (
     <details open>
       <summary>My library</summary>
-      {items.length === 0 && <p className="hint">Select something on the canvas and save it here to use again.</p>}
+      {isEmpty && <p className="hint">Select something on the canvas and save it here to use again.</p>}
       <div className="own-tiles">
         {shown.map((item) => (
           <OwnTile key={item.id} item={item} />

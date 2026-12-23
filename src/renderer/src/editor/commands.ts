@@ -92,6 +92,11 @@ export const toolCommands: readonly Command[] = [
   { label: 'Add master page', isAvailable: () => true, run: (e) => e.addMaster() },
   { label: 'Map scale…', isAvailable: () => true, run: (e) => e.openDialog('scale') },
   { label: 'Add or update legend', isAvailable: hasLegendItems, run: (e) => e.addLegend() },
+  {
+    label: 'Save as template…',
+    isAvailable: (e) => e.getState().scene.order.length > 0,
+    run: (e) => e.openDialog('save-template')
+  },
   { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') }
 ]
 

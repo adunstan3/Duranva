@@ -2,7 +2,7 @@ import { unzipSync, zipSync } from 'fflate'
 import { useSyncExternalStore } from 'react'
 import { decodeDrawing, encodeDrawing } from '../document/drva'
 import { createElement } from '../scene/defaults'
-import { elementsInOrder, type ElementId, type Scene, type SceneElement } from '../scene/model'
+import { elementsInOrder, type ElementId, type Scene } from '../scene/model'
 import { sceneFromElements } from '../scene/validate'
 import { outermost, withDescendants } from '../scene/tree'
 
@@ -10,7 +10,9 @@ import { outermost, withDescendants } from '../scene/tree'
 export interface OwnItem {
   readonly id: string
   readonly name: string
-  readonly elements: readonly SceneElement[]
+  readonly scene: Scene
+  /** Templates start new drawings. Everything else is added to one. */
+  readonly isTemplate: boolean
 }
 
 let items: readonly OwnItem[] = []
@@ -24,9 +26,9 @@ function set(next: readonly OwnItem[]): void {
 function read(id: string, data: Uint8Array): OwnItem | null {
   try {
     const scene = decodeDrawing(data)
-    const elements = elementsInOrder(scene)
-    const main = elements.findLast((e) => e.parent === null)
-    return main ? { id, name: main.name, elements } : null
+    const { template } = scene.settings
+    const main = elementsInOrder(scene).findLast((e) => e.parent === null)
+    return main ? { id, name: template ?? main.name, scene, isTemplate: template !== null } : null
   } catch {
     return null
   }
