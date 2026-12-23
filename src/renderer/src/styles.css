@@ -729,6 +729,11 @@ button:focus-visible {
   opacity: 0.75;
 }
 
+/* Small light words on a dark background need more contrast. */
+[data-theme='dark'] .caption {
+  opacity: 0.92;
+}
+
 .properties button[aria-pressed='true'] {
   background: var(--primary);
   color: var(--primaryText);

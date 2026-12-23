@@ -20,8 +20,11 @@ test('dark mode is remembered and leaves the drawing as it is', async ({ app, pa
     expect(new Set(starts).size).toBe(1)
     await page.getByRole('menuitem', { name: `Switch to ${mode} mode` }).click()
   }
+  const label = page.locator('.properties .caption').first()
+  await expect(label).toHaveCSS('opacity', '0.75')
   await switchTo('dark', 'light')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(label).toHaveCSS('opacity', '0.92')
   await switchTo('light', 'dark')
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark')
   await switchTo('dark', 'light')
