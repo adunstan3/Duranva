@@ -5,7 +5,7 @@ test('tidies a messy diagram in one click', async ({ page }, testInfo) => {
   const places = [[180, 330], [330, 180], [420, 440], [560, 120], [600, 300], [800, 390]] as const
   for (const [i, [x, y]] of places.entries()) {
     await page.locator('.canvas').press('Escape')
-    await draw(page, i === 4 ? 'Diamond' : 'Rectangle', [x, y], [x + 110, y + 60])
+    await draw(page, i === 4 ? 'Polygon' : 'Rectangle', [x, y], [x + 110, y + 60])
     await page.keyboard.press('Enter')
     await page.keyboard.type(`Node ${i + 1}`)
     await page.keyboard.press('Escape')

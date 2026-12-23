@@ -479,7 +479,7 @@ function shapeFor(
   if (preset === 'diamond') return { kind: 'diamond', label: 'Diamond', extra: {} }
   if (polygons[preset]) return { kind: 'polygon', label: 'Polygon', extra: { sides: polygons[preset] } }
   const star = /^star(\d+)$/.exec(preset)
-  if (star) return { kind: 'polygon', label: 'Star', extra: { sides: Number(star[1]), starDepth: 0.5 } }
+  if (star) return { kind: 'polygon', label: 'Star', extra: { sides: Number(star[1]), starDepth: 0.5, standsFlat: Number(star[1]) % 2 === 1 } }
   if (preset === 'roundRect') {
     const amount = Number(/val (\d+)/.exec(find(adjustments, 'gd')?.getAttribute('fmla') ?? '')?.[1] ?? 16_667) / 100_000
     return { kind: 'rectangle', label: 'Rectangle', extra: { cornerRadius: Math.min(at.width, at.height) * scale * amount } }

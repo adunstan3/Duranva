@@ -7,14 +7,14 @@ const layerNames = (page: Page) => page.locator('.layer-name').allTextContents()
 async function drawThree(page: Page): Promise<void> {
   await draw(page, 'Rectangle', [100, 100], [200, 200])
   await draw(page, 'Ellipse', [250, 100], [350, 200])
-  await draw(page, 'Triangle', [500, 100], [600, 200])
+  await draw(page, 'Polygon', [500, 100], [600, 200])
 }
 
 test('groups, names, moves and ungroups', async ({ page }, testInfo) => {
   await drawThree(page)
   await drag(page, [80, 80], [360, 220])
   await page.keyboard.press('Control+g')
-  await expect.poll(() => layerNames(page)).toEqual(['Triangle 1', 'Group 1', 'Ellipse 1', 'Rectangle 1'])
+  await expect.poll(() => layerNames(page)).toEqual(['Polygon 1', 'Group 1', 'Ellipse 1', 'Rectangle 1'])
 
   await layer(page, 'Group 1').dblclick()
   await page.getByLabel('Layer name').fill('Radar site')
@@ -36,7 +36,7 @@ test('groups, names, moves and ungroups', async ({ page }, testInfo) => {
 
   await page.locator('.layer-name', { hasText: 'Radar site' }).click()
   await page.keyboard.press('Control+Shift+g')
-  await expect.poll(() => layerNames(page)).toEqual(['Triangle 1', 'Ellipse 1', 'Rectangle 1'])
+  await expect.poll(() => layerNames(page)).toEqual(['Polygon 1', 'Ellipse 1', 'Rectangle 1'])
 })
 
 test('locks and hides', async ({ page }) => {
@@ -60,11 +60,11 @@ test('reorders by dragging layers and with the right-click menu', async ({ page 
   await drawThree(page)
   const names = page.locator('.layer-name')
   await names.nth(2).dragTo(names.nth(0), { targetPosition: { x: 20, y: 2 } })
-  await expect.poll(() => layerNames(page)).toEqual(['Rectangle 1', 'Triangle 1', 'Ellipse 1'])
+  await expect.poll(() => layerNames(page)).toEqual(['Rectangle 1', 'Polygon 1', 'Ellipse 1'])
 
   await page.mouse.click(...(await at(page, 150, 150)), { button: 'right' })
   await page.getByRole('menuitem', { name: 'Send to back' }).click()
-  await expect.poll(() => layerNames(page)).toEqual(['Triangle 1', 'Ellipse 1', 'Rectangle 1'])
+  await expect.poll(() => layerNames(page)).toEqual(['Polygon 1', 'Ellipse 1', 'Rectangle 1'])
   await expect(page.getByRole('menu')).toHaveCount(0)
 })
 

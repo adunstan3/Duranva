@@ -21,6 +21,7 @@ import {
   type Point
 } from '../scene/geometry'
 import { createElement } from '../scene/defaults'
+import { regularProportion } from '../scene/outline'
 import { elementsInOrder, type ElementId, type ElementKind, type SceneElement } from '../scene/model'
 import { masterContents } from '../scene/masters'
 import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
@@ -49,6 +50,14 @@ const snapReach = 6
 /** How far, in screen pixels, a stroke may differ from what was drawn. */
 const penDetail = 0.6
 const clickSize = { width: 160, height: 120 }
+
+/** The box for a new shape. Holding Shift makes it a square, or a polygon whose sides are all as long. */
+function drawnBounds(kind: string, from: Point, to: Point, isRegular: boolean, sides: number): Bounds {
+  const box = boundsFromDrag(from, to, isRegular)
+  if (!isRegular || kind !== 'polygon') return box
+  const height = box.width * regularProportion(sides)
+  return { ...box, height, y: to.y < from.y ? from.y - height : from.y }
+}
 const textWidth = 240
 
 const contains = (outer: Bounds, inner: Bounds) =>
@@ -105,6 +114,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const [renaming, setRenaming] = useState<ElementId | null>(null)
   const [guides, setGuides] = useState<readonly Guide[]>([])
   const preferences = usePreferences()
+  const { sides } = preferences
   const { showRulers } = preferences
   const [stroke, setStroke] = useState<SceneElement | null>(null)
   const [drawnArrow, setDrawnArrow] = useState<SceneElement | null>(null)
@@ -309,7 +319,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         break
       }
       case 'create':
-        setDragBox({ bounds: boundsFromDrag(from, to, event.shiftKey), kind: current.kind })
+        setDragBox({ bounds: drawnBounds(current.kind, from, to, event.shiftKey, sides), kind: current.kind })
         break
       case 'move': {
         const shapes = current.elements.filter((e) => e.kind !== 'arrow')
@@ -392,17 +402,23 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       }
     } else if (current.type === 'create') {
       const from = toCanvas(camera, current.start)
-      const drawn = boundsFromDrag(from, toCanvas(camera, screenPoint(event)), event.shiftKey)
+      const drawn = drawnBounds(current.kind, from, toCanvas(camera, screenPoint(event)), event.shiftKey, sides)
       if (current.kind === 'text') {
         if (current.dragging) editor.startNewText(drawn, Math.max(40, drawn.width))
         else editor.startNewText(from, textWidth)
       } else {
-        const size = current.kind === 'table' ? { width: 420, height: 120 } : clickSize
+        const size =
+          current.kind === 'table'
+            ? { width: 420, height: 120 }
+            : current.kind === 'polygon'
+              ? { width: 140, height: 140 * regularProportion(sides) }
+              : clickSize
         editor.addShape(
           current.kind,
           current.dragging
             ? { ...drawn, width: Math.max(minimumSize, drawn.width), height: Math.max(minimumSize, drawn.height) }
-            : { x: from.x - size.width / 2, y: from.y - size.height / 2, ...size }
+            : { x: from.x - size.width / 2, y: from.y - size.height / 2, ...size },
+          current.kind === 'polygon' ? { sides } : {}
         )
         editor.setTool('select')
         // An empty note or table is no use, so typing starts straight away.
@@ -427,7 +443,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const cursor = panning ? 'grabbing' : tool === 'hand' || spaceHeld ? 'grab' : tool === 'select' ? 'default' : 'crosshair'
   const selected = drawablesIn(scene, state.selection).filter((e) => !isHidden(scene, e.id))
   const outline = dragBox?.kind === 'marquee' || dragBox?.kind === 'text' ? dragBox.bounds : null
-  const drawing = dragBox && dragBox.kind !== 'marquee' && !outline ? createElement(dragBox.kind, dragBox.bounds) : null
+  const drawing = dragBox && dragBox.kind !== 'marquee' && !outline ? { ...createElement(dragBox.kind, dragBox.bounds), sides } : null
 
   function onContextMenu(event: ReactMouseEvent): void {
     event.preventDefault()

@@ -134,6 +134,32 @@ test('an empty text box leaves nothing behind', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
 })
 
+test('one polygon tool draws shapes with any number of sides, flat side down', async ({ page }, testInfo) => {
+  const corners = () =>
+    shapes(page).last().locator('polygon').evaluate((e: SVGPolygonElement) => Array.from(e.points, ({ x, y }) => ({ x, y })))
+  await expect(page.getByRole('button', { name: /Triangle|Diamond/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Polygon' }).click()
+  await page.getByRole('button', { name: 'More sides' }).click()
+  await page.getByRole('button', { name: 'More sides' }).click()
+  await page.screenshot({ path: testInfo.outputPath('tool.png') })
+  await page.keyboard.down('Shift')
+  await drag(page, [100, 100], [300, 300])
+  await page.keyboard.up('Shift')
+  expect(await corners()).toHaveLength(8)
+  await expectBox(shapes(page).last().locator('polygon'), { x: 100, y: 100, width: 200, height: 200 })
+  expect((await corners()).filter(({ y }) => Math.abs(y - 300) < 0.01)).toHaveLength(2)
+
+  // The next one has as many, and it can still be changed.
+  await draw(page, 'Polygon', [400, 100], [600, 300])
+  expect(await corners()).toHaveLength(8)
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Fewer sides' }).click()
+  await expect.poll(async () => (await corners()).length).toBe(4)
+  expect((await corners()).filter(({ x, y }) => x === 400 && Math.abs(y - 300) < 0.01)).toHaveLength(1)
+  await page.getByRole('button', { name: 'Fewer sides' }).click()
+  await expect(page.getByRole('button', { name: 'Fewer sides' })).toBeDisabled()
+  await page.screenshot({ path: testInfo.outputPath('sides.png') })
+})
+
 test('draws a 13-sided shape and turns it into a star', async ({ page }, testInfo) => {
   await draw(page, 'Polygon', [100, 100], [300, 300])
   const sides = page.getByRole('spinbutton', { name: 'Sides' })

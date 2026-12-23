@@ -3,7 +3,7 @@ import { getAsset } from '../document/assets'
 import { boundsOfPoints, centreOf, rotatePoint, type Bounds, type Point } from '../scene/geometry'
 import { formatDistance, labelled } from '../scene/labels'
 import type { ArrowHead, SceneElement } from '../scene/model'
-import { cornersOf, scaledOutline } from '../scene/outline'
+import { cornersOf, scaledOutline, simplestKind } from '../scene/outline'
 import { readableOn, type MapScale } from '../scene/settings'
 import { layoutTable } from '../text/table'
 import { layoutText } from '../text/layout'
@@ -297,19 +297,20 @@ class SlideWriter {
       return
     }
 
-    const presets: Partial<Record<typeof kind, string>> = { ellipse: 'ellipse', triangle: 'triangle', diamond: 'diamond', note: 'foldedCorner' }
-    const preset = presets[kind]
+    const presets: Partial<Record<SceneElement['kind'], string>> = { ellipse: 'ellipse', triangle: 'triangle', diamond: 'diamond', note: 'foldedCorner' }
+    const shape = simplestKind(element)
+    const preset = presets[shape]
     const corners = cornersOf(element)
     const geometry = preset
       ? `<a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>`
       : kind === 'freeform'
         ? this.outline([{ d: scaledOutline(element), isFilled: true }], element)
-        : kind === 'polygon'
+        : shape === 'polygon'
           ? this.outline([{ d: `M${corners.map((p) => `${p.x} ${p.y}`).join('L')}Z`, isFilled: true }], element)
           : this.box(kind === 'rectangle' ? element.cornerRadius : 0, width, height)
     const anchor = ({ top: 't', middle: 'ctr', bottom: 'b' } as const)[element.verticalAlign]
     const padding = kind === 'note' ? Math.min(12, width / 4, height / 4) : Math.min(8, width / 8)
-    const [across, down] = kind === 'polygon' ? [width * 0.146 + padding, height * 0.146] : [padding, kind === 'note' ? padding : 0]
+    const [across, down] = shape === 'polygon' ? [width * 0.146 + padding, height * 0.146] : [padding, kind === 'note' ? padding : 0]
     const words = text && kind !== 'section' ? this.text(text, element, anchor, [across, down, across, down]) : ''
     this.shape(name, this.place(element, rotation) + geometry + fillOf(fill, opacity) + this.line(element), words)
   }

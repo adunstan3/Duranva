@@ -17,8 +17,6 @@ const tools: { tool: Tool; label: string; icon: ReactNode }[] = [
   },
   { tool: 'rectangle', label: 'Rectangle', icon: <rect x="3" y="5" width="18" height="14" rx="1" /> },
   { tool: 'ellipse', label: 'Ellipse', icon: <ellipse cx="12" cy="12" rx="9" ry="8" /> },
-  { tool: 'triangle', label: 'Triangle', icon: <path d="M12 4l9 16H3z" /> },
-  { tool: 'diamond', label: 'Diamond', icon: <path d="M12 3l9 9-9 9-9-9z" /> },
   { tool: 'polygon', label: 'Polygon', icon: <path d="M8 4h8l5 8-5 8H8l-5-8z" /> },
   { tool: 'arrow', label: 'Arrow', icon: <path d="M4 20L20 4M11 4h9v9" /> },
   { tool: 'line', label: 'Line', icon: <path d="M4 20L20 4" /> },

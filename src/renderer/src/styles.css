@@ -655,6 +655,42 @@ button:focus-visible {
   font-size: 12px;
 }
 
+.sides {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.sides button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+}
+
+.sides button:hover:enabled {
+  background: var(--workspace);
+}
+
+.sides button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.properties .sides input {
+  width: 44px;
+  height: 32px;
+  text-align: center;
+  appearance: textfield;
+}
+
+.sides input::-webkit-inner-spin-button {
+  display: none;
+}
+
 .divider {
   width: 1px;
   height: 24px;

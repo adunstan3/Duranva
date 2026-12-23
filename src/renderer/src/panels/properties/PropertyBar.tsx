@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react'
 import { isPenTool } from '../../canvas/pen'
+import { changePreferences, usePreferences } from '../../editor/preferences'
 import { useEditor } from '../../editor/useEditor'
 import { pageFormats, type ArrowHead, type ArrowRoute, type LinkType, type ElementPatch, type ElementStyle, type SceneElement } from '../../scene/model'
 import { canRecolour } from '../../library/library'
 import { resetCrop } from '../../images/crop'
 import { linkStyles } from '../../arrows/links'
-import { maximumRings, maximumSides, maximumStarDepth, minimumSides } from '../../scene/outline'
+import { maximumRings, maximumStarDepth } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
 import { Toolbar } from '../Toolbar'
 import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
 import { LiveInput } from './LiveInput'
 import { PenProperties } from './PenProperties'
+import { SidesField } from './SidesField'
 
 const icon = (path: string) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -45,6 +47,7 @@ const backToTyping = () => requestAnimationFrame(() => document.querySelector<HT
 export function PropertyBar() {
   const { editor, state } = useEditor()
   const { editing } = state
+  const { sides } = usePreferences()
   const elements = editing ? [editing.element] : editor.selectedElements()
   const front = elements.at(-1)
   if (!front || state.tool !== 'select') {
@@ -55,6 +58,12 @@ export function PropertyBar() {
           <>
             <span className="divider" />
             <PenProperties tool={state.tool} />
+          </>
+        )}
+        {state.tool === 'polygon' && (
+          <>
+            <span className="divider" />
+            <SidesField sides={sides} onChange={(next) => changePreferences({ sides: next })} />
           </>
         )}
       </div>
@@ -75,7 +84,7 @@ export function PropertyBar() {
 
   const numberField = (
     label: string,
-    key: 'strokeWidth' | 'cornerRadius' | 'fontSize' | 'sides' | 'rotation' | 'beamwidth' | 'rings',
+    key: 'strokeWidth' | 'cornerRadius' | 'fontSize' | 'rotation' | 'beamwidth' | 'rings',
     minimum: number,
     maximum: number
   ) => (
@@ -89,7 +98,7 @@ export function PropertyBar() {
         value={String(Math.round(shown[key] * 10) / 10)}
         onCommit={(text) => {
           const value = parseNumber(text, minimum, maximum)
-          if (value !== null) commit({ [key]: key === 'sides' || key === 'rings' ? Math.round(value) : value })
+          if (value !== null) commit({ [key]: key === 'rings' ? Math.round(value) : value })
         }}
       />
     </label>
@@ -137,6 +146,12 @@ export function PropertyBar() {
         {icon('M15 5l-7 7 7 7')}
       </button>
       <span className="divider" />
+      {shown.kind === 'polygon' && (
+        <>
+          <SidesField sides={shown.sides} onChange={(next) => commit({ sides: next })} />
+          <span className="divider" />
+        </>
+      )}
       {hasColours && (
         <>
           {hasShapes && (
@@ -226,7 +241,6 @@ export function PropertyBar() {
       )}
       {elements.some((e) => e.kind === 'polygon') && (
         <>
-          {numberField('Sides', 'sides', minimumSides, maximumSides)}
           <label className="field" title="Star: pulls every second corner inwards">
             <span className="caption">Star</span>
             <LiveInput

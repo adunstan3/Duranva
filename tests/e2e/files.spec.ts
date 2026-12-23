@@ -43,7 +43,7 @@ test('cancelling a save keeps the draft', async ({ app, page }) => {
 })
 
 test('recovers an unsaved drawing after a crash', async ({ app, page, launch }) => {
-  await draw(page, 'Diamond', [100, 100], [300, 200])
+  await draw(page, 'Polygon', [100, 100], [300, 200])
   await expect(status(page)).toHaveText('Saved')
   await kill(app)
 
@@ -53,7 +53,7 @@ test('recovers an unsaved drawing after a crash', async ({ app, page, launch }) 
 })
 
 test('saves the last change when the window is closed straight away', async ({ app, page, launch }) => {
-  await draw(page, 'Triangle', [100, 100], [300, 200])
+  await draw(page, 'Polygon', [100, 100], [300, 200])
   const closed = app.waitForEvent('close')
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
   await closed
