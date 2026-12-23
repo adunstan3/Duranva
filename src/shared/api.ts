@@ -83,6 +83,9 @@ export interface DuranvaApi {
   /** Fills the screen while presenting. */
   setFullScreen(on: boolean): Promise<void>
 
+  /** A picture of what the window shows, as a PNG. */
+  captureWindow(): Promise<Uint8Array<ArrayBuffer>>
+
   listLibrary(): Promise<LibraryFile[]>
   saveLibraryItem(item: LibraryFile): Promise<void>
   removeLibraryItem(id: string): Promise<void>
@@ -125,6 +128,7 @@ export const channels = {
   exportPdf: 'export:pdf',
   print: 'export:print',
   setFullScreen: 'window:full-screen',
+  captureWindow: 'window:capture',
   listLibrary: 'library:list',
   saveLibraryItem: 'library:save',
   removeLibraryItem: 'library:remove',
