@@ -105,6 +105,7 @@ export function PropertyBar() {
         aria-label={label}
         min={minimum}
         max={maximum}
+        className={key === 'rotation' ? 'wide' : undefined}
         value={String(Math.round(shown[key] * 10) / 10)}
         onCommit={(text) => {
           const value = parseNumber(text, minimum, maximum)

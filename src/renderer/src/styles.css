@@ -692,6 +692,11 @@ button:focus-visible {
   width: 56px;
 }
 
+/* Room for an angle such as 347.2 beside the arrows. */
+.properties input[type='number'].wide {
+  width: 76px;
+}
+
 .field {
   display: flex;
   flex-direction: column;
