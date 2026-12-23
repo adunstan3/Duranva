@@ -1,12 +1,19 @@
 import type { DuranvaApi, FileInfo, SaveRequest, SaveResult } from '../../../shared/api'
 import { fileMark, markedName } from '../../../shared/fileNames'
+import type { Answer, DrawingInfo } from '../../../shared/sharing'
 import type { Editor } from '../editor/editor'
 import { emptyScene, type Scene } from '../scene/model'
 import { defaultSettings } from '../scene/settings'
+import { refusalIn } from '../scene/marking'
+import { getServer } from './server'
 import { decodeDrawing, encodeDrawing, UnreadableFileError } from './drva'
 
-/** Where the open drawing is kept: in a file, or as a draft until the user picks one. */
-type Location = { readonly file: FileInfo } | { readonly draftId: string }
+/** Where the open drawing is kept: in a file, on the server, or as a draft until the user picks one. */
+type Location = { readonly file: FileInfo } | { readonly draftId: string } | { readonly shared: DrawingInfo }
+
+/** Null for a draft, which has no name yet. */
+export const locationName = (location: Location | null): string | null =>
+  !location ? null : 'file' in location ? location.file.name : 'shared' in location ? location.shared.name : null
 
 export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'failed'
 
@@ -21,6 +28,8 @@ export interface SessionState {
 
 const autosaveDelay = 1500
 const messageTime = 6000
+/** Before trying again when the server can't be reached. */
+const retryDelay = 5000
 
 const markOf = ({ settings }: Scene) => fileMark(settings.marking?.text)
 
@@ -108,12 +117,33 @@ export class DocumentSession {
           return this.markFailed(String(error))
         }
       }
+      if ('shared' in location) return this.saveShared(location.shared, scene, data, overwriteChanges, status === 'failed')
       const { path, name } = location.file
       return this.handleSave(await this.write({ path, suggestedName: name, data, overwriteChanges }), scene)
     })
   }
 
-  /** Asks where to save, then keeps the drawing there from now on. */
+  private async saveShared({ id, revision }: DrawingInfo, scene: Scene, data: Uint8Array, overwriteChanges: boolean, hadFailed: boolean): Promise<boolean> {
+    const answer = await this.api.server.saveDrawing(id, data, overwriteChanges ? null : revision).catch((error): Answer<DrawingInfo> => ({ ok: false, ...failed(error), status: 0 }))
+    if (answer.ok) {
+      // The reason it failed before is gone.
+      if (hadFailed) this.set({ error: null })
+      return this.markSaved(scene, { shared: answer.value })
+    }
+    if (answer.status === 409) {
+      this.set({ status: 'conflict' })
+      return false
+    }
+    this.markFailed(answer.message)
+    // It's often only a moment without a connection.
+    if (answer.status === 0) this.timer = setTimeout(() => void this.flush(), retryDelay)
+    return false
+  }
+
+  /**
+   * Asks where to save, then keeps the drawing there from now on. A shared drawing stays on the
+   * server, and the file is a copy, unless the changes couldn't be saved there.
+   */
   saveAs(name = 'Untitled'): Promise<boolean> {
     this.editor.finishEditing()
     return this.enqueue(async () => {
@@ -121,8 +151,12 @@ export class DocumentSession {
       if (!location) return false
       const { scene } = this.editor.getState()
       const mark = markOf(scene)
-      const suggestedName = markedName('file' in location ? location.file.name : name, mark)
+      const suggestedName = markedName(locationName(location) ?? name, mark)
       const result = await this.write({ path: null, suggestedName, mark, data: encodeDrawing(scene) })
+      if ('shared' in location && result.status === 'saved' && this.state.status !== 'conflict' && this.state.status !== 'failed') {
+        this.tell(`A copy is now in the file “${result.file.name}”. This is still the shared drawing.`)
+        return true
+      }
       const saved = this.handleSave(result, scene)
       if (saved && 'draftId' in location) await this.api.removeDraft(location.draftId, false)
       return saved
@@ -135,6 +169,14 @@ export class DocumentSession {
     const { location } = this.state
     if (location && 'draftId' in location) return void (await this.saveAs(name.replace(/[\\/:*?"<>|]/g, '-')))
     if (!(await this.flush())) return
+    if (location && 'shared' in location) {
+      const answer = await this.api.server.renameDrawing(location.shared.id, name)
+      if (!answer.ok) return this.set({ error: `This drawing couldn't be renamed. ${answer.message}` })
+      const { location: now } = this.state
+      // Saving can have gone on in the meantime.
+      if (now && 'shared' in now) this.set({ location: { shared: { ...now.shared, name: answer.value.name } } })
+      return
+    }
     await this.enqueue(async () => {
       const { location } = this.state
       if (!location || !('file' in location)) return
@@ -150,7 +192,7 @@ export class DocumentSession {
     if (location && 'draftId' in location) return this.saveAs()
     if (!(await this.flush())) return false
     // The classification may have changed since the file got its name.
-    if (location) {
+    if (location && 'file' in location) {
       const { name } = location.file
       const marked = markedName(name, markOf(this.editor.getState().scene))
       if (marked !== name) {
@@ -236,6 +278,27 @@ export class DocumentSession {
     else this.set({ error: "That draft couldn't be opened." })
   }
 
+  async openShared(id: string): Promise<void> {
+    if (!(await this.leave())) return
+    const answer = await this.api.server.readDrawing(id)
+    if (answer.ok) this.load(answer.value.data, { shared: answer.value.info })
+    else this.set({ error: `That drawing couldn't be opened. ${answer.message}` })
+  }
+
+  /** Puts a copy on the server and opens that. Returns why it couldn't, if so. */
+  async upload(name: string, folder: string | null, accepted: readonly string[]): Promise<string | null> {
+    if (!(await this.leave())) return "Your latest changes couldn't be saved on this computer first."
+    const { scene } = this.editor.getState()
+    // Checked before anything is sent.
+    const refusal = refusalIn(scene, accepted)
+    if (refusal) return refusal
+    const data = encodeDrawing(scene)
+    const answer = await this.api.server.createDrawing(name, data, folder)
+    if (!answer.ok) return answer.message
+    this.load(data, { shared: answer.value })
+    return null
+  }
+
   private load(data: Uint8Array, location: Location): void {
     try {
       this.show(location, decodeDrawing(data))
@@ -250,7 +313,13 @@ export class DocumentSession {
     this.savedScene = scene
     this.lastSeen = scene
     this.set({ location, status: 'saved', error: null })
-    this.editor.load(scene)
+    const server = getServer()
+    const isShared = location !== null && 'shared' in location
+    this.editor.load(scene, {
+      isReadOnly: isShared && location.shared.role === 'viewer',
+      // Without a list nothing new is allowed, because the server would refuse it anyway.
+      accepted: isShared ? (server.status === 'signed-in' ? server.accepted : []) : null
+    })
   }
 
   /** Called as the window closes. Throws if the latest changes aren't safe. */

@@ -10,13 +10,15 @@
   "scripts": {
     "postinstall": "install-electron",
     "dev": "electron-vite dev",
-    "build": "electron-vite build",
+    "build": "electron-vite build && npm run build:server",
+    "build:server": "vite build -c server/vite.config.mts --logLevel warn",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "eslint .",
     "test:e2e": "npm run build && playwright test",
     "test:unit": "vitest run --dir tests/unit",
-    "server": "vite build -c server/vite.config.mts --logLevel warn && node dist/local-server/main.mjs",
+    "demo": "npm run build && node scripts/demo.mjs",
+    "server": "npm run build:server && node dist/local-server/main.mjs",
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {

@@ -1,6 +1,8 @@
 import logo from '@branding/duranva-logo-white.svg'
 import type { SaveStatus } from '../document/session'
+import { useServer } from '../document/server'
 import { useSession } from '../document/useSession'
+import { useEditor } from '../editor/useEditor'
 import type { Recorder } from '../recording/recorder'
 import { DocumentName } from './DocumentName'
 import { FileMenu } from './FileMenu'
@@ -20,6 +22,9 @@ const statusText: Record<SaveStatus, string> = {
 export function TopBar({ recorder }: { recorder: Recorder }) {
   const { session, state: document } = useSession()
   const { location, status } = document
+  const { editor, state } = useEditor()
+  const { isReadOnly } = state.limits
+  const server = useServer()
 
   return (
     <header className="top-bar">
@@ -46,7 +51,12 @@ export function TopBar({ recorder }: { recorder: Recorder }) {
       </div>
       <DocumentName />
       <div className="bar-end">
-        {location && <span role="status">{statusText[status]}</span>}
+        {location && <span role="status">{isReadOnly ? 'View only' : statusText[status]}</span>}
+        {location && server.status !== 'none' && (
+          <button type="button" className="share-button" onClick={() => editor.openDialog('share')}>
+            Share
+          </button>
+        )}
         <RecordButton recorder={recorder} />
       </div>
     </header>

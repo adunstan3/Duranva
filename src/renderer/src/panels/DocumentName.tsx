@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { locationName } from '../document/session'
 import { useSession } from '../document/useSession'
 
 /** The name in the middle of the top bar. Double-clicking it renames the file. */
@@ -7,7 +8,8 @@ export function DocumentName() {
   const [renaming, setRenaming] = useState(false)
   const { location } = state
   if (!location) return null
-  const name = 'file' in location ? location.file.name : 'Untitled draft'
+  const name = locationName(location) ?? 'Untitled draft'
+  if ('shared' in location && location.shared.role === 'viewer') return <b className="document-name">{name}</b>
   if (!renaming) {
     return (
       <b className="document-name" title="Double-click to rename" onDoubleClick={() => setRenaming(true)}>

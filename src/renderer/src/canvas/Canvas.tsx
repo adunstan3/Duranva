@@ -738,13 +738,13 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         <ArrowOverlay
           arrow={shown(selected[0]!)}
           camera={camera}
-          locked={isLocked(scene, selected[0]!.id)}
+          locked={state.limits.isReadOnly || isLocked(scene, selected[0]!.id)}
         />
       ) : tool === 'select' && !editing && (
         <SelectionOverlay
           elements={selected.map(shown)}
           camera={camera}
-          locked={selected.some((e) => isLocked(scene, e.id))}
+          locked={state.limits.isReadOnly || selected.some((e) => isLocked(scene, e.id))}
         />
       )}
       {outline && <rect className="marquee" {...toScreen(camera, outline)} />}

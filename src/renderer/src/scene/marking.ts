@@ -92,9 +92,33 @@ export const markableSections = (scene: Scene): SceneElement[] =>
 export const sectionsAbove = (scene: Scene, marking: Marking, custom: readonly CustomMarking[] = []): SceneElement[] =>
   markableSections(scene).filter((e) => e.marking && isHigher(e.marking, marking, custom))
 
-/** The first classification above CUI, or of the user's own, that a change brings into a drawing. */
-export function sensitiveAdded(before: Scene, after: Scene): Marking | null {
-  const used = (scene: Scene) => [scene.settings.marking, ...markableSections(scene).map((e) => e.marking)].filter((m) => m !== null)
+/** The first classification that a change brings into a drawing, out of those that need attention. */
+export function markingAdded(before: Scene, after: Scene, needsAttention: (marking: Marking) => boolean): Marking | null {
+  const used = (scene: Scene) => [scene.settings.marking, ...Object.values(scene.elements).map((e) => e.marking)].filter((m) => m !== null)
   const known = used(before)
-  return used(after).find((m) => isSensitive(m) && !known.some((other) => isSameText(m, other))) ?? null
+  return used(after).find((m) => needsAttention(m) && !known.some((other) => isSameText(m, other))) ?? null
+}
+
+/** Whether a server takes it. The user's own order says nothing here, because everyone can choose theirs. */
+export const isAccepted = (marking: Marking, accepted: readonly string[]) => accepted.includes(keyOf(marking.text))
+
+/** Why a server wouldn't take a drawing, if any part of it has a classification that isn't on the list. */
+export function refusalIn({ elements, settings }: Scene, accepted: readonly string[]): string | null {
+  const refusal = (marking: Marking | null, place: string) =>
+    !marking
+      ? `${place} has no classification. Choose one first.`
+      : isAccepted(marking, accepted)
+        ? null
+        : `${place} is marked ${marking.text}. This server only accepts ${accepted.join(' and ')}.`
+  // Every element, not only sections, in case the file was made by something else than the app.
+  const inElements = (all: readonly SceneElement[], place: (name: string) => string) =>
+    all.reduce<string | null>((found, { marking, name }) => found ?? (marking && refusal(marking, place(name))), null)
+  // A drawing that was lowered can still hold how it was before.
+  const inVersions = () =>
+    settings.versions.reduce<string | null>(
+      (found, { name, settings, elements }) =>
+        found ?? refusal(settings.marking, `The saved version “${name}”`) ?? inElements(elements, (element) => `“${element}” in the saved version “${name}”`),
+      null
+    )
+  return refusal(settings.marking, 'This drawing') ?? inElements(Object.values(elements), (name) => `“${name}”`) ?? inVersions()
 }
