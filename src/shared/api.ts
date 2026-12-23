@@ -116,6 +116,9 @@ export interface DuranvaApi {
   installUpdate(): Promise<void>
   /** The same, from an installer the user picks. */
   installUpdateFile(): Promise<void>
+  /** The version that was used before this one, if it's possible to go back to it. */
+  getPreviousVersion(): Promise<string | null>
+  installPreviousVersion(): Promise<void>
 
   /** The file that Windows asked the app to open, if there is one waiting. */
   takeRequestedFile(): Promise<string | null>
@@ -154,6 +157,8 @@ export const channels = {
   checkForUpdates: 'updates:check',
   installUpdate: 'updates:install',
   installUpdateFile: 'updates:install-file',
+  getPreviousVersion: 'updates:previous',
+  installPreviousVersion: 'updates:install-previous',
   takeRequestedFile: 'files:take-requested',
   fileRequested: 'files:requested',
   closing: 'window:closing',

@@ -35,6 +35,8 @@ const api: DuranvaApi = {
   checkForUpdates: (quietly) => ipcRenderer.invoke(channels.checkForUpdates, quietly),
   installUpdate: () => ipcRenderer.invoke(channels.installUpdate),
   installUpdateFile: () => ipcRenderer.invoke(channels.installUpdateFile),
+  getPreviousVersion: () => ipcRenderer.invoke(channels.getPreviousVersion),
+  installPreviousVersion: () => ipcRenderer.invoke(channels.installPreviousVersion),
   takeRequestedFile: () => ipcRenderer.invoke(channels.takeRequestedFile),
   onFileRequested: (listener) => void ipcRenderer.on(channels.fileRequested, () => listener()),
   onClosing: (save) =>
