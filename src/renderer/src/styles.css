@@ -24,11 +24,10 @@ h2 {
 
 .top-bar {
   grid-column: 1 / -1;
-  display: flex;
+  display: grid;
+  /* Equal sides keep the name in the middle of the window, for as long as there's room. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
-  gap: 12px;
-  /* Windows draws its own buttons at the right end. */
-  padding: 0 calc(100vw - env(titlebar-area-width, calc(100vw - 138px)) + 8px) 0 16px;
   background: var(--topBar);
   color: var(--topBarText);
 }
@@ -46,6 +45,46 @@ dialog,
 .context-menu,
 .presenter {
   -webkit-app-region: no-drag;
+}
+
+.bar-start,
+.bar-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bar-start {
+  padding: 0 12px 0 16px;
+}
+
+.bar-end {
+  grid-column: 3;
+  /* Windows draws its own buttons at the right end. */
+  padding: 0 calc(100vw - env(titlebar-area-width, calc(100vw - 138px)) + 8px) 0 10px;
+}
+
+.bar-end [role='status'] {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.top-bar .icon-button {
+  display: grid;
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+}
+
+.icon-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .top-bar h1 {
@@ -116,11 +155,6 @@ dialog,
 .help {
   display: flex;
   gap: 8px;
-}
-
-.help .popover {
-  right: 0;
-  left: auto;
 }
 
 .version {
@@ -819,22 +853,9 @@ button:focus-visible {
 }
 
 .document-name {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-  margin: 0 auto;
-  white-space: nowrap;
-}
-
-.document-name b {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.document-name [role='status'] {
-  font-size: 12px;
-  opacity: 0.7;
+  white-space: nowrap;
 }
 
 .home {

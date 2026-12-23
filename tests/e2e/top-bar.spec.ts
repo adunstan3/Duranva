@@ -20,6 +20,25 @@ test('every button in the top bar reacts to the mouse', async ({ page }, testInf
   await expect.poll(background).not.toBe(before)
 })
 
+test('the name is in the middle, and the menus, undo and redo are together', async ({ page }, testInfo) => {
+  const middle = () =>
+    page.locator('.document-name').evaluate((name) => {
+      const { left, right } = name.getBoundingClientRect()
+      return Math.abs((left + right) / 2 - innerWidth / 2)
+    })
+  await expect.poll(middle).toBeLessThan(1)
+  const buttons = page.locator('.actions button')
+  await expect(buttons).toHaveText(['File', 'Tools', 'Help', '', ''])
+  await draw(page, 'Rectangle', [300, 200], [500, 300])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('.canvas [data-element-id]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Redo' }).click()
+  await expect(page.locator('.canvas [data-element-id]')).toHaveCount(1)
+  expect(await middle()).toBeLessThan(1)
+  await page.getByRole('button', { name: 'Help' }).click()
+  await page.screenshot({ path: testInfo.outputPath('bar.png') })
+})
+
 test('the top bar is the title bar', async ({ app, page }, testInfo) => {
   const region = (selector: string) =>
     page.locator(selector).first().evaluate((element) => getComputedStyle(element).getPropertyValue('-webkit-app-region'))
@@ -40,7 +59,7 @@ test('the top bar is the title bar', async ({ app, page }, testInfo) => {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1000, 600))
   await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(1000)
   await page.screenshot({ path: testInfo.outputPath('small.png') })
-  const box = (await page.locator('.help > button').boundingBox())!
+  const box = (await page.locator('.record').boundingBox())!
   expect(box.x + box.width).toBeLessThanOrEqual(1000 - 138)
 })
 

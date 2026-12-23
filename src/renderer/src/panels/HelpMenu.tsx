@@ -49,14 +49,14 @@ export function HelpMenu() {
 
   return (
     <div className="popover-root help" ref={root}>
+      <button type="button" aria-expanded={open} onClick={() => toggle(false)}>
+        Help
+      </button>
       {state.status === 'available' && (
         <button type="button" className="has-update" title="Version and updates" onClick={() => toggle(true)}>
           Update to v{state.version}
         </button>
       )}
-      <button type="button" aria-expanded={open} onClick={() => toggle(false)}>
-        Help
-      </button>
       {open && (
         <div className="popover tools-menu" role="dialog" aria-label="Help">
           {helpCommands.map((command) => (
