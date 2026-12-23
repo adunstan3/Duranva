@@ -8,6 +8,8 @@ export interface Pen {
 /** How this person likes their workspace. Kept on their computer, not in the drawing. */
 interface Preferences {
   readonly rulers: boolean
+  /** The overview map. */
+  readonly map: boolean
   readonly dark: boolean
   readonly pen: Pen
   readonly highlighter: Pen
@@ -16,6 +18,7 @@ interface Preferences {
 const key = 'duranva.preferences'
 const defaults: Preferences = {
   rulers: true,
+  map: false,
   dark: false,
   pen: { stroke: '#D32F2F', strokeWidth: 4 },
   highlighter: { stroke: '#FBC02D', strokeWidth: 24 }
@@ -31,6 +34,7 @@ function load(): Preferences {
     const saved = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
     return {
       rulers: typeof saved.rulers === 'boolean' ? saved.rulers : defaults.rulers,
+      map: saved.map === true,
       dark: saved.dark === true,
       pen: isPen(saved.pen) ? saved.pen : defaults.pen,
       highlighter: isPen(saved.highlighter) ? saved.highlighter : defaults.highlighter

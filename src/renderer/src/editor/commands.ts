@@ -161,6 +161,12 @@ export const generalCommands: readonly Command[] = [
     isAvailable: always,
     run: () => changePreferences({ rulers: !getPreferences().rulers })
   },
+  {
+    label: 'Show or hide the overview map',
+    shortcut: 'Shift+M',
+    isAvailable: always,
+    run: () => changePreferences({ map: !getPreferences().map })
+  },
   tool('select', 'Select', 'V'),
   tool('hand', 'Pan', 'H'),
   tool('rectangle', 'Rectangle', 'R'),

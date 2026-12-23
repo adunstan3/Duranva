@@ -873,6 +873,12 @@ export class Editor {
     this.showBounds(unionBounds(visibleElements(this.state.scene).map(boundsOf)))
   }
 
+  /** Moves the view so that a point on the canvas is in its middle. */
+  centreOn({ x, y }: Point): void {
+    const { camera, view } = this.state
+    this.set({ camera: { ...camera, x: x - view.width / camera.zoom / 2, y: y - view.height / camera.zoom / 2 } })
+  }
+
   /** Selects something and brings it into view, unless it's there already. */
   reveal(id: ElementId): void {
     const { scene, camera, view } = this.state

@@ -1806,3 +1806,23 @@ button:focus-visible {
   background: var(--field);
   color: var(--text);
 }
+
+.overview {
+  position: absolute;
+  right: 16px;
+  bottom: 74px;
+  /* A border would shift the picture from where clicks are measured. */
+  outline: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+  box-shadow: 0 2px 12px rgb(0 24 40 / 18%);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.overview-view {
+  fill: var(--selection);
+  fill-opacity: 0.12;
+  stroke: var(--selection);
+  stroke-width: 2;
+}
