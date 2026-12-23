@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'reac
 import { MarkingBands } from '../canvas/MarkingBands'
 import { ShapeView } from '../canvas/ShapeView'
 import { useEditor } from '../editor/useEditor'
-import { pagesIn, pageTargets, pictureTarget } from '../export/targets'
+import { pagesIn } from '../scene/masters'
+import { pageTargets, pictureTarget } from '../export/targets'
 import { ancestorsOf } from '../scene/tree'
 
 const controlsTime = 2500

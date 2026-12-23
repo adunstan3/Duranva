@@ -35,6 +35,7 @@ import {
   type Arrangement,
   type DropPosition
 } from '../scene/tree'
+import { createMaster, pagesIn } from '../scene/masters'
 import type { LayerSet, Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
@@ -238,6 +239,31 @@ export class Editor {
     this.showBounds(unionBounds(pages)!)
   }
 
+  /** Adds a master to the left of the pages. Pages of the same size that have no master start using it. */
+  addMaster(): void {
+    const { scene } = this.state
+    const pages = pagesIn(scene)
+    const [first] = pages
+    const page = first ?? { ...pageFormats.slide, format: 'slide' as const }
+    const sections = unionBounds(elementsInOrder(scene).filter((e) => e.kind === 'section'))
+    const at = sections
+      ? { x: Math.round(sections.x - page.width - pageGap), y: Math.round(first?.y ?? sections.y) }
+      : this.nextPagePosition()
+    const elements = createMaster(this.nextName('master'), page, at).map((e) => ({ ...e, ...completePatch(e, {}) }))
+    const [master] = elements
+    const added = elements.map((element, i): Operation => ({ type: 'add', element, index: scene.order.length + i }))
+    const users = pages.filter((e) => !e.master && e.width === page.width && e.height === page.height)
+    const used = users.map((e): Operation => ({ type: 'update', id: e.id, patch: { master: master!.id } }))
+    this.commit([...added, ...used], [master!.id])
+    this.showBounds(unionBounds([master!, ...pages.slice(0, 1)]))
+    this.setTool('select')
+  }
+
+  /** Changes whether a section is a master. */
+  setMaster(id: ElementId, isMaster: boolean): void {
+    this.commit([{ type: 'update', id, patch: { isMaster, master: null } }])
+  }
+
   addPage(format: PageFormat): void {
     const { scene } = this.state
     const { name, width, height } = pageFormats[format]
@@ -245,7 +271,9 @@ export class Editor {
     const position = elementsInOrder(scene).some((e) => e.kind === 'section')
       ? this.nextPagePosition()
       : { x: Math.round(centre.x - width / 2), y: Math.round(centre.y - height / 2) }
-    const page = { ...createElement('section', { ...position, width, height }, this.nextName(name)), format }
+    // New pages match the others.
+    const master = pagesIn(scene).findLast((e) => e.width === width && e.height === height)?.master ?? null
+    const page = { ...createElement('section', { ...position, width, height }, this.nextName(name)), format, master }
     this.insertSection(page)
     this.showBounds(page)
   }

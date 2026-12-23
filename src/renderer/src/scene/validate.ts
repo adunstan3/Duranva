@@ -49,7 +49,7 @@ function isField(value: unknown): boolean {
 
 /** Checks one value from outside against the type of its default. */
 function isValid(key: string, value: unknown, fallback: unknown): boolean {
-  if (key === 'parent' || key === 'layerSet') return value === null || typeof value === 'string'
+  if (key === 'parent' || key === 'layerSet' || key === 'master') return value === null || typeof value === 'string'
   if (key === 'asset') return value === null || isAssetId(value)
   if (key === 'crop') {
     if (!isPoint(value)) return false

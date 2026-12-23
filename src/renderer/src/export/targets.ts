@@ -1,6 +1,7 @@
 import { boundsOf, boundsOfPoints, centreOf, rotatePoint, unionBounds, type Bounds } from '../scene/geometry'
 import type { ElementId, Scene, SceneElement } from '../scene/model'
-import { isHidden, movablesIn, visibleElements } from '../scene/tree'
+import { mastersIn, pagesIn, withMasters } from '../scene/masters'
+import { isHidden, movablesIn, withDescendants } from '../scene/tree'
 import { bandHeight, type MapScale, type Marking } from '../scene/settings'
 import { labelled } from '../scene/labels'
 import { layoutText } from '../text/layout'
@@ -41,12 +42,8 @@ export function visualBounds(plain: SceneElement, scale: MapScale | null = null)
 
 function pageTarget(scene: Scene, section: SceneElement): ExportTarget {
   const { x, y, width, height, name } = section
-  const elements = movablesIn(scene, [section.id]).filter((e) => !isHidden(scene, e.id))
+  const elements = withMasters(scene, movablesIn(scene, [section.id]).filter((e) => !isHidden(scene, e.id)))
   return { name, bounds: { x, y, width, height }, elements, ...scene.settings }
-}
-
-export function pagesIn(scene: Scene): SceneElement[] {
-  return visibleElements(scene).filter((e) => e.kind === 'section')
 }
 
 export function pageTargets(scene: Scene, ids?: readonly ElementId[]): ExportTarget[] {
@@ -56,8 +53,11 @@ export function pageTargets(scene: Scene, ids?: readonly ElementId[]): ExportTar
 }
 
 /** A single picture of the given elements, or of the whole canvas. */
-export function pictureTarget(scene: Scene, name: string, ids: readonly ElementId[] = scene.order): ExportTarget | null {
-  const elements = movablesIn(scene, ids).filter((e) => !isHidden(scene, e.id))
+export function pictureTarget(scene: Scene, name: string, ids?: readonly ElementId[]): ExportTarget | null {
+  // Masters are only for editing, so a picture of everything leaves them out.
+  const masters = new Set(ids ? [] : withDescendants(scene, mastersIn(scene).map((e) => e.id)))
+  const wanted = movablesIn(scene, ids ?? scene.order).filter((e) => !isHidden(scene, e.id) && !masters.has(e.id))
+  const elements = withMasters(scene, wanted)
   const bounds = unionBounds(elements.map((e) => visualBounds(e, scene.settings.scale)))
   if (!bounds) return null
   // Whole pixels keep edges sharp.

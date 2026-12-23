@@ -118,6 +118,10 @@ export interface SceneElement extends ElementStyle {
   readonly crop: Bounds
   /** The fixed size of a page or slide. A `free` section can be any size. */
   readonly format: PageFormat | 'free'
+  /** Whether this section is a master, whose contents appear on the pages that use it. */
+  readonly isMaster: boolean
+  /** The master a page uses. Ignored if that section is gone or is no longer a master. */
+  readonly master: ElementId | null
   /** An arrow's start, bends and end. Empty for everything else. */
   readonly points: readonly Point[]
   /** The line an arrow is drawn along, worked out from its points, route and attachments. */

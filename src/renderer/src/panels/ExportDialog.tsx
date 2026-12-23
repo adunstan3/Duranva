@@ -3,7 +3,8 @@ import type { ExportType } from '../../../shared/api'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 import { renderPages, renderPng, renderSvg } from '../export/render'
-import { pagesIn, pageTargets, pictureTarget, type ExportTarget } from '../export/targets'
+import { pagesIn } from '../scene/masters'
+import { pageTargets, pictureTarget, type ExportTarget } from '../export/targets'
 
 type Source = 'selection' | 'pages' | 'canvas'
 

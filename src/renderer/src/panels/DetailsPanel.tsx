@@ -1,5 +1,6 @@
 import { useEditor } from '../editor/useEditor'
 import { canMeasure, formatDistance, lengthOf } from '../scene/labels'
+import { mastersIn } from '../scene/masters'
 import type { DataField, SceneElement } from '../scene/model'
 import { LiveInput } from './properties/LiveInput'
 
@@ -39,6 +40,46 @@ function DataFields({ element }: { element: SceneElement }) {
           <input type="checkbox" checked={showData} onChange={(event) => editor.styleSelection({ showData: event.target.checked })} />
           Show on the drawing
         </label>
+      )}
+    </section>
+  )
+}
+
+/** Which master a page uses, or what a master can do. */
+function PageFields({ page }: { page: SceneElement }) {
+  const { editor, state } = useEditor()
+  const masters = mastersIn(state.scene)
+  const current = masters.some((e) => e.id === page.master) ? page.master! : ''
+  return (
+    <section aria-label="Page">
+      <h3>Master page</h3>
+      {!page.isMaster && masters.length > 0 && (
+        <label className="stacked">
+          This page uses
+          <select value={current} onChange={(event) => editor.styleSelection({ master: event.target.value || null })}>
+            <option value="">No master</option>
+            {masters.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!page.isMaster && masters.length === 0 && (
+        <button type="button" className="wide-button" onClick={() => editor.addMaster()}>
+          Add a master page
+        </button>
+      )}
+      <label className="check">
+        <input type="checkbox" checked={page.isMaster} onChange={(event) => editor.setMaster(page.id, event.target.checked)} />
+        This is a master page
+      </label>
+      {page.isMaster && (
+        <p className="hint">
+          What you put here appears behind every page that uses it. Write {'{page}'}, {'{pages}'} or {'{title}'} to fill in
+          the page number, the number of pages or the page&apos;s name. Masters aren&apos;t exported.
+        </p>
       )}
     </section>
   )
@@ -85,6 +126,7 @@ export function DetailsPanel() {
           </button>
         </section>
       )}
+      {element.kind === 'section' && <PageFields page={element} />}
       <DataFields key={element.id} element={element} />
     </aside>
   )
