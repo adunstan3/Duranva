@@ -1374,6 +1374,42 @@ button:focus-visible {
   font: inherit;
 }
 
+.equation-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.dialog .equation-pieces button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 6px;
+}
+
+.dialog .equation-field {
+  width: 100%;
+  font: 15px/1.5 Consolas, monospace;
+  resize: vertical;
+}
+
+.equation-preview {
+  display: grid;
+  min-height: 130px;
+  margin-top: 10px;
+  padding: 16px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.equation-preview svg {
+  max-width: 100%;
+  max-height: 240px;
+  overflow: visible;
+  fill: currentColor;
+}
+
 .whats-new {
   display: grid;
   gap: 6px;

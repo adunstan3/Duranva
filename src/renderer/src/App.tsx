@@ -9,6 +9,7 @@ import { Editor } from './editor/editor'
 import { usePreferences } from './editor/preferences'
 import { EditorContext, useEditor } from './editor/useEditor'
 import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
+import { EquationDialog } from './equations/EquationDialog'
 import { ExportDialog } from './panels/ExportDialog'
 import { HomeScreen } from './panels/HomeScreen'
 import { SidePanel } from './panels/SidePanel'
@@ -115,6 +116,7 @@ function Workspace() {
       {state.location && dialog === 'versions' && <VersionsDialog />}
       {state.location && dialog === 'search' && <SearchDialog />}
       {state.location && dialog === 'table' && table?.kind === 'table' && <TableDialog table={table} />}
+      {state.location && dialog === 'equation' && <EquationDialog element={table?.equation ? table : null} />}
       {dialog === 'shortcuts' && <ShortcutsDialog />}
       {state.location && dialog === 'present' && <Presenter />}
       <UpdateDialog />

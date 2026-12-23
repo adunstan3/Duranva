@@ -7,7 +7,8 @@ const ends = ['route', 'link', 'startHead', 'endHead'] as const
 type StyleKey = keyof ElementStyle
 
 /** The parts of a style that make sense for an element. */
-function keysFor({ kind }: SceneElement): StyleKey[] {
+function keysFor({ kind, equation }: SceneElement): StyleKey[] {
+  if (equation) return ['fill', 'opacity']
   switch (kind) {
     case 'group':
       return []

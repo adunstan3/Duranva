@@ -125,6 +125,8 @@ export interface SceneElement extends ElementStyle {
    * commands, in fractions of the element's width and height. Empty means the whole box.
    */
   readonly outline: string
+  /** The LaTeX that a freeform's outline was made from, so that it can be edited. Empty for everything else. */
+  readonly equation: string
   /** The part of the picture that's shown, as fractions of its full size. */
   readonly crop: Bounds
   /** The fixed size of a page or slide. A `free` section can be any size. */

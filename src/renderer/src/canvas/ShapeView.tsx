@@ -182,6 +182,15 @@ function Outline({ element }: { element: SceneElement }) {
     }
     case 'freeform': {
       const edge = scaledOutline(element)
+      if (element.equation) {
+        return (
+          <>
+            {/* Some parts overlap, such as the pieces of a tall bracket. The gaps between letters can be clicked too. */}
+            <path {...common} strokeLinejoin="round" fillRule="nonzero" d={edge} />
+            <rect className="hit-area" data-export="skip" fill="transparent" x={x} y={y} width={w} height={h} />
+          </>
+        )
+      }
       if (!isOpenLine(element)) return <path {...common} strokeLinejoin="round" fillRule="evenodd" d={edge} />
       const isFilled = element.fill !== 'transparent'
       return (
