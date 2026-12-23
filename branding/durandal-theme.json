@@ -1,0 +1,28 @@
+{
+  "name": "Durandal",
+  "source": "https://www.durandal.us/",
+  "palette": [
+    { "name": "Durandal Blue", "hex": "#084A79", "origin": "site" },
+    { "name": "Highlight Blue", "hex": "#146696", "origin": "site, sampled from the logo gradient" },
+    { "name": "Deep Navy", "hex": "#052136", "origin": "site, sampled from the hero background" },
+    { "name": "Midnight", "hex": "#001828", "origin": "site, sampled from the hero background" },
+    { "name": "Black", "hex": "#000000", "origin": "site" },
+    { "name": "Light Grey", "hex": "#EAEAEE", "origin": "site" },
+    { "name": "White", "hex": "#FFFFFF", "origin": "site" },
+    { "name": "Blue 75", "hex": "#46779B", "origin": "derived tint of Durandal Blue" },
+    { "name": "Blue 50", "hex": "#84A5BC", "origin": "derived tint of Durandal Blue" },
+    { "name": "Blue 25", "hex": "#C1D2DE", "origin": "derived tint of Durandal Blue" }
+  ],
+  "ui": {
+    "topBar": "#052136",
+    "topBarText": "#FFFFFF",
+    "primary": "#084A79",
+    "primaryHover": "#146696",
+    "primaryText": "#FFFFFF",
+    "selection": "#146696",
+    "workspace": "#EAEAEE",
+    "panel": "#FFFFFF",
+    "text": "#001828"
+  },
+  "fonts": { "heading": "Space Grotesk", "body": "Raleway", "canvasDefault": "Calibri", "canvasFallback": "Carlito" }
+}
