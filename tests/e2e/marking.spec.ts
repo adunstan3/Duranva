@@ -53,5 +53,5 @@ test('puts the strips above and below a picture of the selection', async ({ app,
     return [at(3), at(image.height / 2), at(image.height - 4)]
   }, [...picture])
   const green = [0, 0x7a, 0x33]
-  expect(colours).toEqual([green, [255, 255, 255], green])
+  expect(colours).toEqual([green, [0xc1, 0xd2, 0xde], green])
 })

@@ -51,7 +51,7 @@ it('resizes and recolours without touching its contents', () => {
   editor.commitPreview()
   editor.styleSelection({ fill: '#FF0000' })
   expect(homeOf('Ellipse 1')).toBe('Section 1')
-  expect(find('Rectangle 1')).toMatchObject({ x: 50, width: 100, fill: '#FFFFFF' })
+  expect(find('Rectangle 1')).toMatchObject({ x: 50, width: 100, fill: '#C1D2DE' })
 })
 
 it('adds pages side by side, and copies them whole', () => {

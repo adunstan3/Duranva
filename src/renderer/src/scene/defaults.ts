@@ -31,8 +31,8 @@ const shapeStyle: ElementStyle = {
   endHead: 'none'
 }
 
-/** Shapes drawn by hand start plain. Symbols, coverage and arrows keep the Durandal colours. */
-const plainStyle: ElementStyle = { ...shapeStyle, fill: '#FFFFFF', stroke: '#000000', strokeWidth: 1 }
+/** Shapes drawn by hand have no border until they're given one. */
+const drawnStyle: ElementStyle = { ...shapeStyle, strokeWidth: 0 }
 
 const textStyle: ElementStyle = {
   ...shapeStyle,
@@ -58,11 +58,11 @@ const arrowStyle: ElementStyle = {
 const noteStyle: ElementStyle = { ...shapeStyle, fill: '#FFE98A', strokeWidth: 0, fontSize: 16, align: 'left', verticalAlign: 'top' }
 
 const styles: Partial<Record<ElementKind, ElementStyle>> = {
-  rectangle: plainStyle,
-  ellipse: plainStyle,
-  triangle: plainStyle,
-  diamond: plainStyle,
-  polygon: plainStyle,
+  rectangle: drawnStyle,
+  ellipse: drawnStyle,
+  triangle: drawnStyle,
+  diamond: drawnStyle,
+  polygon: drawnStyle,
   text: textStyle,
   arrow: arrowStyle,
   image: imageStyle,
