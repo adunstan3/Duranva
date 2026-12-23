@@ -33,11 +33,26 @@ test('styles shapes, and undoes each change in one step', async ({ page }) => {
   await page.mouse.move(slider.x + slider.width / 2, slider.y + slider.height / 2, { steps: 8 })
   await page.mouse.up()
   expect(Number(await group.getAttribute('opacity'))).toBeCloseTo(0.5, 1)
-  const undo = page.getByRole('button', { name: 'Undo' })
-  await undo.click()
+  await page.keyboard.press('Control+z')
   await expect(group).toHaveAttribute('opacity', '1')
-  await undo.click()
+  await page.keyboard.press('Control+z')
   await expect(rect).toHaveAttribute('rx', '0')
+
+  // Undoing works from the setting that was just changed, but not while a value is being typed.
+  const style = page.getByLabel('Border style')
+  await style.focus()
+  await style.selectOption('dashed')
+  await expect(rect).toHaveAttribute('stroke-dasharray', /./)
+  await expect(style).toBeFocused()
+  await page.keyboard.press('Control+z')
+  await expect(style).toHaveValue('solid')
+  await page.keyboard.press('Control+Shift+z')
+  await expect(style).toHaveValue('dashed')
+  const corners = page.getByRole('spinbutton', { name: 'Corners' })
+  await corners.focus()
+  await page.keyboard.type('7')
+  await page.keyboard.press('Control+z')
+  await expect(style).toHaveValue('dashed')
 })
 
 test('remembers saved colours', async ({ page }) => {
@@ -135,7 +150,8 @@ test('an empty text box leaves nothing behind', async ({ page }) => {
   await page.mouse.click(...(await at(page, 500, 400)))
   await expect(page.getByLabel('Edit text')).toHaveCount(0)
   await expect(shapes(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  await page.keyboard.press('Control+Shift+z')
+  await expect(shapes(page)).toHaveCount(0)
 })
 
 test('one polygon tool draws shapes with any number of sides, flat side down', async ({ page }, testInfo) => {

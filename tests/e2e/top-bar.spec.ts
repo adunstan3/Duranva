@@ -20,7 +20,7 @@ test('every button in the top bar reacts to the mouse', async ({ page }, testInf
   await expect.poll(background).not.toBe(before)
 })
 
-test('the name is in the middle, and undo and redo are with the tools', async ({ page }, testInfo) => {
+test('the name is in the middle, and the tools start at the left', async ({ page }, testInfo) => {
   const middle = () =>
     page.locator('.document-name').evaluate((name) => {
       const { left, right } = name.getBoundingClientRect()
@@ -29,7 +29,7 @@ test('the name is in the middle, and undo and redo are with the tools', async ({
   await expect.poll(middle).toBeLessThan(1)
   await expect(page.locator('.bar-start .actions button')).toHaveText(['File', 'View', 'Layers', 'Library', 'Tools', 'Help'])
   const names = () => page.locator('.properties button').evaluateAll((all) => all.slice(0, 5).map((button) => button.getAttribute('aria-label')))
-  expect(await names()).toEqual(['Select', 'Pan', 'Undo', 'Redo', 'Rectangle'])
+  expect(await names()).toEqual(['Select', 'Pan', 'Rectangle', 'Ellipse', 'Polygon'])
   await page.screenshot({ path: testInfo.outputPath('tools.png') })
   // The logo is inside the dark bar, and the white bar starts at the edge of the window.
   const [logo, menus, tools] = await Promise.all(
@@ -39,12 +39,11 @@ test('the name is in the middle, and undo and redo are with the tools', async ({
   expect(tools).toMatchObject({ x: 0, y: menus!.height })
   expect((await page.getByRole('button', { name: 'Select', exact: true }).boundingBox())!.x).toBeLessThan(20)
   await draw(page, 'Rectangle', [300, 200], [500, 300])
-  // They stay at the left while something is selected.
-  expect((await names()).slice(0, 3)).toEqual(['Undo', 'Redo', 'Back to the tools'])
+  expect((await names())[0]).toBe('Back to the tools')
   await page.screenshot({ path: testInfo.outputPath('selected.png') })
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.keyboard.press('Control+z')
   await expect(page.locator('.canvas [data-element-id]')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Redo' }).click()
+  await page.keyboard.press('Control+Shift+z')
   await expect(page.locator('.canvas [data-element-id]')).toHaveCount(1)
   expect(await middle()).toBeLessThan(1)
   await page.getByRole('button', { name: 'Help' }).click()

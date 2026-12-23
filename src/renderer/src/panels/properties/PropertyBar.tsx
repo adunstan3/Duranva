@@ -8,7 +8,6 @@ import { linkStyles } from '../../arrows/links'
 import { maximumRings, maximumStarDepth } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
 import { Toolbar } from '../Toolbar'
-import { UndoButtons } from '../UndoButtons'
 import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
 import { Field } from './Field'
@@ -144,7 +143,6 @@ export function PropertyBar() {
         else if (!relatedTarget.closest('.properties, .text-editor')) editor.finishEditing()
       }}
     >
-      <UndoButtons />
       <button
         type="button"
         aria-label="Back to the tools"
