@@ -3,6 +3,7 @@ import { mkdir, open, readdir, readFile, rename, rm, stat } from 'node:fs/promis
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { app, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { channels, type DraftInfo, type FileInfo, type OpenResult, type SaveRequest, type SaveResult } from '../shared/api'
+import { markedName } from '../shared/fileNames'
 
 const extension = '.drva'
 const filters = [{ name: 'Duranva drawing', extensions: ['drva'] }]
@@ -41,6 +42,18 @@ const describe = async (path: string): Promise<FileInfo> => ({
   name: basename(path, extname(path)),
   modified: (await stat(path)).mtimeMs
 })
+
+/** Adds the classification to a chosen name that lacks it, without ever replacing another file. */
+export async function markedPath(path: string, mark: string | null | undefined): Promise<string> {
+  const ending = extname(path)
+  const name = basename(path, ending)
+  const marked = markedName(name, mark ?? null)
+  if (marked === name) return path
+  for (let i = 1; ; i++) {
+    const next = join(dirname(path), `${marked}${i > 1 ? ` (${i})` : ''}${ending}`)
+    if (!(await stat(next).then(() => true, () => false))) return next
+  }
+}
 
 /** What stops Windows from using this name for a file, if anything. */
 function nameProblem(name: string): string | null {
@@ -149,7 +162,7 @@ export function registerFileHandlers(getWindow: () => BrowserWindow): void {
       })
       if (choice.canceled || !choice.filePath) return { status: 'cancelled' }
       path = choice.filePath.toLowerCase().endsWith(extension) ? choice.filePath : choice.filePath + extension
-      path = resolve(path)
+      path = await markedPath(resolve(path), request.mark)
     } else {
       const expected = known.get(path)
       if (expected === undefined) return { status: 'failed', message: 'Choose where to save this file first.' }

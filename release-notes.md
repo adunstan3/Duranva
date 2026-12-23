@@ -9,3 +9,4 @@
 - A new page or slide goes on empty space, instead of on top of what you already have.
 - Names in the menus and on buttons no longer end in dots.
 - Polygons and triangles catch where their sides are all the same length, instead of at 1:1.
+- Files saved or exported from a classified drawing have the classification in their name.

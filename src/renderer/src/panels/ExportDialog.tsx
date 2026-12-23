@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ExportType } from '../../../shared/api'
+import { fileMark, markedName } from '../../../shared/fileNames'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 import { renderPptx } from '../export/pptx'
@@ -69,8 +70,9 @@ export function ExportDialog() {
     }
   }, [first, isClear])
 
+  const mark = fileMark(scene.settings.marking?.text)
   const nameOf = ({ name }: ExportTarget) =>
-    name === documentName ? name : `${documentName} - ${name}`
+    markedName(name === documentName ? name : `${documentName} - ${name}`, mark)
 
   async function run(task: () => Promise<{ status: string; message?: string; path?: string }>, done: string) {
     setBusy(true)
@@ -92,12 +94,12 @@ export function ExportDialog() {
   const save = () =>
     run(async () => {
       if (format === 'pdf') {
-        const name = targets.length === 1 ? nameOf(first!) : documentName
-        return window.duranva.exportPdf(name, await renderPages(targets, 'pdf'))
+        const name = targets.length === 1 ? nameOf(first!) : markedName(documentName, mark)
+        return window.duranva.exportPdf(name, await renderPages(targets, 'pdf'), mark)
       }
       if (format === 'pptx') {
-        const name = targets.length === 1 ? nameOf(first!) : documentName
-        return window.duranva.exportFiles(format, [{ name, data: await renderPptx(targets, rasteriser) }])
+        const name = targets.length === 1 ? nameOf(first!) : markedName(documentName, mark)
+        return window.duranva.exportFiles(format, [{ name, data: await renderPptx(targets, rasteriser) }], mark)
       }
       const files = []
       for (const target of targets) {
@@ -107,7 +109,7 @@ export function ExportDialog() {
             : new TextEncoder().encode(await renderSvg(target, isClear))
         files.push({ name: nameOf(target), data })
       }
-      return window.duranva.exportFiles(format, files)
+      return window.duranva.exportFiles(format, files, mark)
     }, 'Exported to')
 
   const print = () =>

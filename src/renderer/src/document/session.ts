@@ -1,4 +1,5 @@
 import type { DuranvaApi, FileInfo, SaveRequest, SaveResult } from '../../../shared/api'
+import { fileMark, markedName } from '../../../shared/fileNames'
 import type { Editor } from '../editor/editor'
 import { emptyScene, type Scene } from '../scene/model'
 import { defaultSettings } from '../scene/settings'
@@ -20,6 +21,8 @@ export interface SessionState {
 
 const autosaveDelay = 1500
 const messageTime = 6000
+
+const markOf = ({ settings }: Scene) => fileMark(settings.marking?.text)
 
 const failed = (error: unknown) => ({ status: 'failed' as const, message: String(error) })
 
@@ -117,15 +120,16 @@ export class DocumentSession {
       const { location } = this.state
       if (!location) return false
       const { scene } = this.editor.getState()
-      const suggestedName = 'file' in location ? location.file.name : name
-      const result = await this.write({ path: null, suggestedName, data: encodeDrawing(scene) })
+      const mark = markOf(scene)
+      const suggestedName = markedName('file' in location ? location.file.name : name, mark)
+      const result = await this.write({ path: null, suggestedName, mark, data: encodeDrawing(scene) })
       const saved = this.handleSave(result, scene)
       if (saved && 'draftId' in location) await this.api.removeDraft(location.draftId, false)
       return saved
     })
   }
 
-  /** Renames the file. A draft has no file yet, so that asks where to save it. */
+  /** Renames the file, keeping its classification in the name. A draft has no file yet, so that asks where to save it. */
   async rename(name: string): Promise<void> {
     if (!name) return
     const { location } = this.state
@@ -134,16 +138,32 @@ export class DocumentSession {
     await this.enqueue(async () => {
       const { location } = this.state
       if (!location || !('file' in location)) return
-      const result = await this.api.renameFile(location.file.path, name).catch(failed)
+      const result = await this.api.renameFile(location.file.path, markedName(name, markOf(this.editor.getState().scene))).catch(failed)
       if (result.status === 'saved') this.set({ location: { file: result.file } })
       else if (result.status === 'failed') this.set({ error: `This file couldn't be renamed. ${result.message}` })
     })
   }
 
-  save(): Promise<boolean> {
+  async save(): Promise<boolean> {
     this.editor.finishEditing()
     const { location } = this.state
-    return location && 'draftId' in location ? this.saveAs() : this.flush()
+    if (location && 'draftId' in location) return this.saveAs()
+    if (!(await this.flush())) return false
+    // The classification may have changed since the file got its name.
+    if (location) {
+      const { name } = location.file
+      const marked = markedName(name, markOf(this.editor.getState().scene))
+      if (marked !== name) {
+        await this.rename(name)
+        if (this.fileName === marked) this.tell(`The file is now called “${marked}”, to match its classification.`)
+      }
+    }
+    return true
+  }
+
+  private get fileName(): string | null {
+    const { location } = this.state
+    return location && 'file' in location ? location.file.name : null
   }
 
   private write(request: SaveRequest): Promise<SaveResult> {

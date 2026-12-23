@@ -27,6 +27,8 @@ export interface SaveRequest {
   /** Null asks the user where to save. */
   readonly path: string | null
   readonly suggestedName: string
+  /** The classification that has to be in the name of a new file. */
+  readonly mark?: string | null
   readonly data: Uint8Array
   readonly overwriteChanges?: boolean
 }
@@ -82,9 +84,12 @@ export interface DuranvaApi {
   /** Moves a draft to the Recycle Bin, or deletes it once it has been saved as a file. */
   removeDraft(id: string, recycle: boolean): Promise<void>
 
-  /** Asks where to save one file, or for a folder to put several in. */
-  exportFiles(type: ExportType, files: readonly ExportFile[]): Promise<ExportResult>
-  exportPdf(name: string, html: string): Promise<ExportResult>
+  /**
+   * Asks where to save one file, or for a folder to put several in. If the name that's chosen lacks
+   * the classification in `mark`, that's added.
+   */
+  exportFiles(type: ExportType, files: readonly ExportFile[], mark?: string | null): Promise<ExportResult>
+  exportPdf(name: string, html: string, mark?: string | null): Promise<ExportResult>
   /** Opens the Windows print dialog. */
   print(html: string, landscape: boolean): Promise<ExportResult>
 
