@@ -18,8 +18,9 @@
 - **Rulers:** rulers along the edges of the workspace.
 - **Export:** from a selection, a section or an individual slide. PNG is the priority, then PDF, then SVG if time allows.
 - **Printing:** send a page or slide straight to a printer through the Windows print dialog.
-- **Canva import:** bring existing Canva drawings into Duranva, keeping them as editable as possible.
-- **Screen recording:** a button in the top bar that records the app window to a video file, so beta testers can show bugs. It records only Duranva, shows clearly when it's on, and never sends anything by itself.
+- [x] **Canva import:** bring existing Canva drawings into Duranva, keeping them as editable as possible.
+- [x] **Screen recording:** a button in the top bar that records the app window to a video file, so beta testers can show bugs. It records only Duranva, shows clearly when it's on, and never sends anything by itself.
+- [x] **Many-sided shapes:** polygons and stars with any number of sides from 3 to 100, such as 13.
 - **Library:** milsymbol military symbols, free icons for cars, planes and soldiers, a large custom antenna set, and terrain icons.
 - **Updates:** on launch, checks the releases in the private Duranva repo using a bundled read-only token, with a manual update file as the offline fallback. The app is for internal company use and its source is delivered with it, so a separate releases-only repo isn't needed. The token must be limited to reading this one repo, and is added at build time rather than committed.
 - **Future:** collaborative editing server, with stable IDs designed in now.
@@ -32,7 +33,7 @@ To approve an idea, put an `x` in its box, like this: `[x]`. Approved ideas come
 
 - [x] ★ **1. Coverage shapes:** antenna beams, range rings and jamming zones with adjustable range, beamwidth and direction.
 - [x] ★ **2. Link lines:** arrow styles for radio, radar, wired and jammed links, labelled with details such as frequency or band.
-- [ ] **3. Map backgrounds:** import a map image, set its scale, then measure real distances and size range rings to match.
+- [x] **3. Map backgrounds:** import a map image, set its scale, then measure real distances and size range rings to match.
 - [x] **4. Object data:** attach fields such as frequency, power or callsign to an object, and optionally show them as labels.
 - [x] **5. Automatic legend:** build a key from the symbols used on the page.
 - [ ] **6. Frequency chart:** a spectrum bar showing which bands each system uses, with overlaps highlighted.
