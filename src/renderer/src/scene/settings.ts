@@ -50,6 +50,9 @@ export const markings: readonly Marking[] = [
   { text: 'TOP SECRET', colour: '#FF8C00' }
 ]
 
+/** Shown among the others, but it can't be chosen. */
+export const isUnavailable = (marking: Marking) => marking.text === 'TOP SECRET'
+
 export const defaultSettings: Settings = { marking: markings[0]!, scale: null, layerSets: [], template: null, versions: [] }
 
 export const isColour = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)

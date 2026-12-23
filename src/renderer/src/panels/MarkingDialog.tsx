@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useEditor } from '../editor/useEditor'
-import { markings, readableOn } from '../scene/settings'
+import { isUnavailable, markings, readableOn } from '../scene/settings'
 import { Dialog } from './Dialog'
 
 export function MarkingDialog() {
@@ -19,9 +19,9 @@ export function MarkingDialog() {
     close()
   }
 
-  const option = (value: string, label: string, background?: string) => (
+  const option = (value: string, label: string, background?: string, disabled = false) => (
     <label key={value}>
-      <input type="radio" name="marking" checked={choice === value} onChange={() => setChoice(value)} />
+      <input type="radio" name="marking" checked={choice === value} disabled={disabled} onChange={() => setChoice(value)} />
       {background ? (
         <span className="marking-sample" style={{ background, color: readableOn(background) }}>
           {label}
@@ -50,7 +50,7 @@ export function MarkingDialog() {
       <p>Shown at the top and bottom of the canvas, and of every section, export and printout of this drawing.</p>
       {!marking && <p>This drawing has no classification yet. Choose one.</p>}
       <div className="choices">
-        {markings.map((m) => option(m.text, m.text, m.colour))}
+        {markings.map((m) => option(m.text, m.text, m.colour, isUnavailable(m)))}
         {option('custom', 'Something else')}
       </div>
       {isCustom && (

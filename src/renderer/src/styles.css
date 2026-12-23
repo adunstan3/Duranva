@@ -399,7 +399,7 @@ button:focus-visible {
   padding: 0 10px;
 }
 
-.context-menu button:hover {
+.context-menu button:hover:enabled {
   background: var(--workspace);
 }
 
@@ -1628,6 +1628,12 @@ input.document-name {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+:disabled > .marking-sample,
+:disabled + .marking-sample {
+  filter: grayscale(1);
+  opacity: 0.4;
 }
 
 .marking-sample {

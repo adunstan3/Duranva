@@ -4,3 +4,4 @@
 - The logo is smaller, inside the blue bar.
 - The File menu has a Home choice. Clicking the logo still goes there too.
 - Undo and redo have no buttons any more. Use Ctrl+Z and Ctrl+Shift+Z.
+- Top Secret is greyed out in the list of classifications.

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useEditor } from '../editor/useEditor'
-import { markings, readableOn } from '../scene/settings'
+import { isUnavailable, markings, readableOn } from '../scene/settings'
 import { MenuAt, type MenuPosition } from './ContextMenu'
 
 /** Changes the classification straight away. */
@@ -17,7 +17,7 @@ function MarkingMenu({ position, onClose }: { position: MenuPosition; onClose: (
     <MenuAt position={position} height={(markings.length + 1) * 32 + 21} onClose={onClose}>
       <div role="group" aria-label="Classification">
         {markings.map((m) => (
-          <button key={m.text} type="button" role="menuitemradio" aria-checked={isCurrent(m)} onClick={choose(() => editor.changeSettings({ marking: m }))}>
+          <button key={m.text} type="button" role="menuitemradio" aria-checked={isCurrent(m)} disabled={isUnavailable(m)} onClick={choose(() => editor.changeSettings({ marking: m }))}>
             <span className="tick" aria-hidden="true">{isCurrent(m) ? '✓' : ''}</span>
             <span className="marking-sample" style={{ background: m.colour, color: readableOn(m.colour) }}>
               {m.text}
