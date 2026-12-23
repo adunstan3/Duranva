@@ -287,7 +287,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       case 'resize': {
         // Pictures keep their proportions from the corners unless Shift is held. Shapes do the opposite.
         const { elements, handle } = current
-        const isPicture = elements.length === 1 && (elements[0]!.kind === 'symbol' || (elements[0]!.kind === 'image' && handle.length === 2))
+        const isPicture = elements.length === 1 && (elements[0]!.kind === 'symbol' || elements[0]!.kind === 'coverage' || (elements[0]!.kind === 'image' && handle.length === 2))
         const keepAspect = event.shiftKey !== isPicture
         const isTurned = elements.length === 1 && elements[0]!.rotation !== 0
         const snapped =

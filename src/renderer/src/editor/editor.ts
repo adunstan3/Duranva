@@ -17,6 +17,7 @@ import {
 import {
   ancestorsOf,
   arrangeOperations,
+  behindOperations,
   drawablesIn,
   groupOperations,
   isHidden,
@@ -37,6 +38,7 @@ import {
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
 import { symbolArt, symbolName } from '../library/library'
+import { presets, type Preset } from '../library/presets'
 import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { completePatches, solveArrow } from '../arrows/solve'
@@ -274,6 +276,8 @@ export class Editor {
 
   /** Adds a library symbol, in the middle of the view unless it was dropped somewhere. */
   addSymbol(symbol: string, centre: Point = toCanvas(this.state.camera, this.viewCentre())): void {
+    const preset = presets[symbol]
+    if (preset) return this.addPreset(preset, symbolName(symbol), centre)
     const art = symbolArt(symbol)
     if (!art) return
     const [, , artWidth, artHeight] = art.viewBox
@@ -282,6 +286,24 @@ export class Editor {
     const bounds = { x: centre.x - width / 2, y: centre.y - height / 2, width, height }
     this.insert({ ...createElement('symbol', bounds, this.nextName(symbolName(symbol))), symbol })
     this.setTool('select')
+  }
+
+  private addPreset({ kind, width, height, patch }: Preset, label: string, centre: Point): void {
+    const bounds = { x: centre.x - width / 2, y: centre.y - height / 2, width, height }
+    const created = { ...createElement(kind, bounds, this.nextName(label)), ...patch }
+    const element = kind === 'arrow' ? { ...created, ...solveArrow(created, () => undefined) } : created
+    this.insert(element)
+    if (kind === 'coverage') this.amend((scene) => behindOperations(scene, element.id))
+    this.setTool('select')
+  }
+
+  /** Adds to the latest step, so that undoing it takes everything back at once. */
+  private amend(more: (scene: Scene) => Operation[]): void {
+    const operations = more(this.state.scene)
+    const { scene, inverses } = applyOperations(this.state.scene, operations)
+    const step = this.undoStack.pop()!
+    this.undoStack.push({ undo: [...inverses, ...step.undo], redo: [...step.redo, ...operations] })
+    this.set({ scene })
   }
 
   private insert(...elements: readonly SceneElement[]): void {
@@ -304,6 +326,12 @@ export class Editor {
   }
 
   /** Changes how the selection looks. A preview is shown but isn't recorded. */
+  /** Makes a change that depends on each selected element, as one step. */
+  changeSelection(change: (element: SceneElement) => ElementPatch): void {
+    this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, change(e)])))
+    this.commitPreview()
+  }
+
   styleSelection(patch: ElementPatch, previewOnly = false): void {
     this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, patch])))
     if (!previewOnly) this.commitPreview()

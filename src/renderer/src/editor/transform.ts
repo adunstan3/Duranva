@@ -64,6 +64,12 @@ export function resizePatches(
     }
     keepAspect = true
   }
+  if (only?.kind === 'coverage') {
+    // The antenna stays where it is while its range follows the pointer.
+    const grown = resizeBounds(bounds, handle, { x: delta.x * 2, y: delta.y * 2 }, true)
+    const centre = centreOf(bounds)
+    return { [only.id]: { ...grown, x: centre.x - grown.width / 2, y: centre.y - grown.height / 2 } }
+  }
   // Stretching a turned shape one way would skew it, so those keep their proportions.
   if (!only && elements.some((e) => e.rotation !== 0)) keepAspect = true
   const next = resizeBounds(bounds, handle, delta, keepAspect)

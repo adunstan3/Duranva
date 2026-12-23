@@ -1100,3 +1100,12 @@ button:focus-visible {
   width: 100%;
   min-height: 36px;
 }
+
+.properties select {
+  max-width: 104px;
+  text-overflow: ellipsis;
+}
+
+.properties select[aria-label='Font'] {
+  max-width: 124px;
+}

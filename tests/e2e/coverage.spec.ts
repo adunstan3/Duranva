@@ -1,0 +1,42 @@
+import { shapes } from './canvas'
+import { expect, test } from './fixtures'
+
+test('adds coverage and link lines, and adjusts them', async ({ page }, testInfo) => {
+  await page.getByRole('tab', { name: 'Library' }).click()
+  const library = page.getByRole('complementary', { name: 'Library' })
+  const bar = page.getByRole('toolbar', { name: 'Properties' })
+  const canvas = page.locator('.canvas')
+  const add = (name: string, x: number, y: number) =>
+    library.getByRole('button', { name, exact: true }).dragTo(canvas, { targetPosition: { x, y } })
+  await add('Antenna beam', 300, 400)
+  await bar.getByLabel('Range').fill('250')
+  await bar.getByLabel('Range').press('Enter')
+  await bar.getByLabel('Direction').fill('45')
+  await bar.getByLabel('Direction').press('Enter')
+  await bar.getByLabel('Beam °').fill('40')
+  await bar.getByLabel('Beam °').press('Enter')
+  await bar.getByLabel('Rings').fill('3')
+  await bar.getByLabel('Rings').press('Enter')
+  await expect(page.getByTestId('selection-box')).toHaveAttribute('width', '500')
+  await page.keyboard.press('F2')
+  await page.keyboard.type('5.8 GHz')
+  await page.keyboard.press('Escape')
+
+  await add('Jamming zone', 700, 350)
+  await add('Radio link', 300, 80)
+  await page.keyboard.press('F2')
+  await page.keyboard.type('144 MHz')
+  await page.keyboard.press('Escape')
+  await page.screenshot({ path: testInfo.outputPath('link.png') })
+  // Arrows have the most settings, and all of them have to fit.
+  const right = await bar.getByRole('button', { name: 'Align right' }).boundingBox()
+  expect(right!.x + right!.width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth))
+  await add('Radar beam line', 300, 140)
+  await add('Wired link', 700, 80)
+  await add('Jammed link', 700, 140)
+  await expect(shapes(page)).toHaveCount(6)
+  await page.getByLabel('Link type').selectOption('radar')
+  await page.keyboard.press('Control+z')
+  await page.mouse.click(1200, 600)
+  await page.screenshot({ path: testInfo.outputPath('coverage.png') })
+})

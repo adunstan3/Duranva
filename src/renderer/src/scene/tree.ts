@@ -208,6 +208,12 @@ export function rehomeOperations(scene: Scene, ids: readonly ElementId[]): Opera
   })
 }
 
+/** Moves something behind its siblings, but never behind a section. */
+export function behindOperations(scene: Scene, id: ElementId): Operation[] {
+  if (scene.elements[id]!.parent !== null) return arrangeOperations(scene, [id], 'back')
+  return [{ type: 'reorder', id, index: newSectionIndex(scene) }]
+}
+
 export type Arrangement = 'front' | 'forward' | 'backward' | 'back'
 
 /** Changes depth among siblings, so grouped elements stay in their group. */

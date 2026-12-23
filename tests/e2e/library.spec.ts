@@ -15,7 +15,7 @@ test('adds, captions and searches for library symbols', async ({ page }, testInf
   await library.getByLabel('Search the library').fill('jamming')
   await library.getByLabel('Side').selectOption('H')
   await library.getByLabel('Unit size').selectOption('-E')
-  await library.getByRole('button', { name: 'Jamming' }).dragTo(page.locator('.canvas'), { targetPosition: { x: 300, y: 200 } })
+  await library.getByRole('button', { name: 'Jamming', exact: true }).dragTo(page.locator('.canvas'), { targetPosition: { x: 300, y: 200 } })
   await expect(shapes(page)).toHaveCount(2)
   await expect(page.getByRole('button', { name: 'Fill' })).toHaveCount(0)
 

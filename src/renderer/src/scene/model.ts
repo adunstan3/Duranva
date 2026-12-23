@@ -27,13 +27,16 @@ export const arrowHeads = ['none', 'triangle', 'open', 'circle', 'bar'] as const
 export type ArrowHead = (typeof arrowHeads)[number]
 export const arrowRoutes = ['straight', 'elbow', 'curved'] as const
 export type ArrowRoute = (typeof arrowRoutes)[number]
+export const linkTypes = ['plain', 'radio', 'radar', 'wired', 'jammed'] as const
+export type LinkType = (typeof linkTypes)[number]
 
 /**
  * A `text` element is a box whose height always follows its text. A `group` has no position or
  * style of its own: those belong to the elements inside it. A `section` is a named area that carries
- * its contents. A `freeform` is any other shape, drawn from its outline. Sections are never inside anything else. Pages and slides are sections of a fixed size.
+ * its contents. `coverage` is what an antenna in the middle of its box reaches, pointing up before
+ * it's rotated. A `freeform` is any other shape, drawn from its outline. Sections are never inside anything else. Pages and slides are sections of a fixed size.
  */
-export const elementKinds = [...shapeKinds, 'freeform', 'text', 'image', 'symbol', 'arrow', 'group', 'section'] as const
+export const elementKinds = [...shapeKinds, 'freeform', 'text', 'image', 'symbol', 'coverage', 'arrow', 'group', 'section'] as const
 export type ElementKind = (typeof elementKinds)[number]
 
 export interface ElementStyle {
@@ -48,6 +51,12 @@ export interface ElementStyle {
   readonly sides: number
   /** From 0 for a plain polygon to 0.95 for a thin-armed star. */
   readonly starDepth: number
+  /** The angle that coverage spans, in degrees. 360 is all the way round. */
+  readonly beamwidth: number
+  /** How many evenly spaced ranges coverage shows. */
+  readonly rings: number
+  /** How coverage is filled in. */
+  readonly pattern: 'plain' | 'hatched'
   /** From 0 to 1. */
   readonly opacity: number
   readonly fontFamily: string
@@ -60,6 +69,8 @@ export interface ElementStyle {
   readonly verticalAlign: 'top' | 'middle' | 'bottom'
   // These are only for arrows.
   readonly route: ArrowRoute
+  /** What kind of connection the arrow stands for, which changes how its line looks. */
+  readonly link: LinkType
   readonly startHead: ArrowHead
   readonly endHead: ArrowHead
 }

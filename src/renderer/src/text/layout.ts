@@ -77,7 +77,8 @@ export function wrapText(text: string, maxWidth: number, width: (text: string) =
 }
 
 /** The part of a shape that text is wrapped inside. */
-function textRegion({ kind, x, y, width, height, path }: SceneElement): Bounds {
+function textRegion(element: SceneElement): Bounds {
+  const { kind, x, y, width, height, path } = element
   if (kind === 'text') return { x, y, width, height }
   const inset = (left: number, top: number, w: number, h: number): Bounds => {
     const padding = Math.min(8, (width * w) / 4)
@@ -107,6 +108,11 @@ function textRegion({ kind, x, y, width, height, path }: SceneElement): Bounds {
     case 'symbol': {
       const room = Math.max(width, captionWidth)
       return { x: x + (width - room) / 2, y: y + height + 4, width: room, height: 0 }
+    }
+    case 'coverage': {
+      // Halfway along the beam, or just under the antenna when it covers all directions.
+      const room = Math.max(1, width * 0.45)
+      return { x: x + (width - room) / 2, y: element.beamwidth === 360 ? y + height / 2 + 8 : y + height * 0.25, width: room, height: 0 }
     }
     case 'section':
     case 'group':

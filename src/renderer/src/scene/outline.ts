@@ -4,6 +4,7 @@ import type { SceneElement } from './model'
 export const minimumSides = 3
 export const maximumSides = 100
 export const maximumStarDepth = 0.95
+export const maximumRings = 20
 
 const ellipseSteps = 64
 
@@ -20,6 +21,12 @@ function uprightOutline(element: SceneElement): Point[] {
       return { x: x + (width * (1 + Math.cos(angle))) / 2, y: y + (height * (1 + Math.sin(angle))) / 2 }
     })
   }
+  if (kind === 'coverage') {
+    const { beamwidth } = element
+    const steps = Math.max(2, Math.ceil((ellipseSteps * beamwidth) / 360))
+    const edge = Array.from({ length: steps + 1 }, (_, i) => coveragePoint(element, (i / steps - 0.5) * beamwidth))
+    return beamwidth === 360 ? edge.slice(1) : [centreOf(element), ...edge]
+  }
   const corners = cornersOf(element)
   if (corners.length > 0) return corners
   return [
@@ -28,6 +35,32 @@ function uprightOutline(element: SceneElement): Point[] {
     { x: x + width, y: y + height },
     { x, y: y + height }
   ]
+}
+
+/** A point on the edge of coverage, by its direction in degrees clockwise from straight up. */
+function coveragePoint(element: SceneElement, degrees: number, range = 1): Point {
+  const { x, y } = centreOf(element)
+  const angle = (degrees * Math.PI) / 180
+  return {
+    x: x + (Math.sin(angle) * range * element.width) / 2,
+    y: y - (Math.cos(angle) * range * element.height) / 2
+  }
+}
+
+/** The edge of coverage as an SVG path, and the shorter ranges inside it. */
+export function coveragePaths(element: SceneElement): { edge: string; rings: string } {
+  const { width, height, beamwidth, rings } = element
+  const centre = centreOf(element)
+  const arc = (range: number) => {
+    const size = `${(width * range) / 2} ${(height * range) / 2} 0`
+    const [from, middle, to] = [-0.5, 0, 0.5].map((part) => coveragePoint(element, part * beamwidth, range)) as [Point, Point, Point]
+    // Two halves, because a single arc can't go all the way round.
+    return `M${from.x} ${from.y}A${size} 0 1 ${middle.x} ${middle.y}A${size} 0 1 ${to.x} ${to.y}`
+  }
+  return {
+    edge: arc(1) + (beamwidth === 360 ? 'Z' : `L${centre.x} ${centre.y}Z`),
+    rings: Array.from({ length: rings - 1 }, (_, i) => arc((i + 1) / rings)).join('')
+  }
 }
 
 /** Stretches an outline of fractions over the element's box. */

@@ -1,8 +1,8 @@
 import { createElement } from './defaults'
 import { solveArrow } from '../arrows/solve'
 import { isAssetId } from '../document/assets'
-import { applyOperations, arrowHeads, arrowRoutes, elementKinds, pageFormats, type Bounds, type ElementId, type Scene, type SceneElement } from './model'
-import { maximumSides, maximumStarDepth, minimumSides } from './outline'
+import { applyOperations, arrowHeads, arrowRoutes, elementKinds, linkTypes, pageFormats, type Bounds, type ElementId, type Scene, type SceneElement } from './model'
+import { maximumRings, maximumSides, maximumStarDepth, minimumSides } from './outline'
 import { isContainer, restructure } from './tree'
 
 const choices: Record<string, readonly string[]> = {
@@ -10,7 +10,9 @@ const choices: Record<string, readonly string[]> = {
   align: ['left', 'center', 'right'],
   verticalAlign: ['top', 'middle', 'bottom'],
   format: ['free', ...Object.keys(pageFormats)],
+  pattern: ['plain', 'hatched'],
   route: arrowRoutes,
+  link: linkTypes,
   startHead: arrowHeads,
   endHead: arrowHeads
 }
@@ -22,11 +24,14 @@ const ranges: Record<string, readonly [minimum: number, maximum: number]> = {
   cornerRadius: [0, Infinity],
   sides: [minimumSides, maximumSides],
   starDepth: [0, maximumStarDepth],
+  beamwidth: [1, 360],
+  rings: [1, maximumRings],
   opacity: [0, 1],
   rotation: [0, 360],
   fontSize: [1, Infinity]
 }
 
+const wholeNumbers = ['sides', 'rings']
 const maximumPoints = 1000
 const outlinePattern = /^(?:M[-\d. e]+(?:[MLCQ][-\d. e]+|Z)*)?$/
 
@@ -58,7 +63,7 @@ function isValid(key: string, value: unknown, fallback: unknown): boolean {
   if (typeof value !== typeof fallback) return false
   if (typeof value === 'number') {
     const [minimum, maximum] = ranges[key] ?? [-Infinity, Infinity]
-    return Number.isFinite(value) && value >= minimum && value <= maximum && (key !== 'sides' || Number.isInteger(value))
+    return Number.isFinite(value) && value >= minimum && value <= maximum && (!wholeNumbers.includes(key) || Number.isInteger(value))
   }
   if (choices[key]) return choices[key].includes(value as string)
   if (colourKeys.includes(key)) return value === 'transparent' || /^#[0-9a-f]{6}$/i.test(value as string)

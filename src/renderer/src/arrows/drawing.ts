@@ -1,4 +1,5 @@
 import type { Point } from '../scene/geometry'
+import { drawLink } from './links'
 import type { ArrowHead, SceneElement } from '../scene/model'
 
 const cornerRadius = 8
@@ -85,7 +86,7 @@ export interface ArrowDrawing {
 }
 
 /** Heads are drawn as ordinary shapes rather than SVG markers, which other programs often ignore. */
-export function drawArrow({ path, route, startHead, endHead, strokeWidth }: SceneElement): ArrowDrawing {
+export function drawArrow({ path, route, link, startHead, endHead, strokeWidth }: SceneElement): ArrowDrawing {
   const total = lengthOf(path)
   const size = Math.min(6 + strokeWidth * 3.5, Math.max(strokeWidth, total * 0.45))
   // The line stops inside a solid head, so its square end never pokes out past the tip.
@@ -99,5 +100,6 @@ export function drawArrow({ path, route, startHead, endHead, strokeWidth }: Scen
     drawHead(endHead, back[0]!, trimStart(back, size)[0]!, size)
   ].filter((head) => head !== null)
   const rounded = route === 'elbow'
-  return { line: lineThrough(line, rounded), hitArea: lineThrough(path, rounded), heads }
+  const strokes = drawLink(link, line, strokeWidth)
+  return { line: strokes.map((stroke) => lineThrough(stroke, rounded && link === 'plain')).join(''), hitArea: lineThrough(path, rounded), heads }
 }
