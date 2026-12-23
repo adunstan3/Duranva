@@ -68,6 +68,12 @@ function contains(outline: readonly Point[], point: Point): boolean {
   return inside
 }
 
+/** Keeps an end on the edge of a shape that became another kind. The middle of a side stays the middle of that side. */
+export function attachmentOnNewShape(attachment: Attachment, before: SceneElement, after: SceneElement): Attachment {
+  const side = anchorsOf(before).findIndex((anchor) => distance(anchor, attachedPoint(before, attachment)) < 0.5)
+  return attachmentAt(after, anchorsOf(after)[side] ?? closestOnOutline(outlineOf(after), attachedPoint(after, attachment)))
+}
+
 export interface Snap {
   readonly target: SceneElement
   readonly point: Point

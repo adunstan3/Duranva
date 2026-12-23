@@ -20,6 +20,7 @@
 - **Printing:** send a page or slide straight to a printer through the Windows print dialog.
 - [x] **Canva import:** bring existing Canva drawings into Duranva, keeping them as editable as possible.
 - [x] **Screen recording:** a button in the top bar that records the app window to a video file, so beta testers can show bugs. It records only Duranva, shows clearly when it's on, and never sends anything by itself.
+- [x] **Changing shapes:** turn a shape into another kind, such as a rectangle into a circle, keeping its size, look, words and arrows.
 - [x] **Many-sided shapes:** polygons and stars with any number of sides from 3 to 100, such as 13.
 - [x] **Tutorial:** opens the first time the app starts and walks through the basics, with each thing to try on a blank drawing. Afterwards it's in the Help menu.
 - **Library:** milsymbol military symbols, free icons for cars, planes and soldiers, a large custom antenna set, and terrain icons.

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { at, drag, draw, shapes } from './canvas'
+import { at, drag, draw, layer, shapes } from './canvas'
 import { expect, test } from './fixtures'
 
 const arrowLine = (page: Page) => page.locator('.canvas [data-element-id] .hit-area').last()
@@ -160,4 +160,51 @@ test('the arrow menus show what each choice looks like', async ({ page }, testIn
   await page.keyboard.press('Enter')
   await expect(start).toHaveValue('triangle')
   await expect(page.locator('.canvas [data-element-id]')).toHaveCount(1)
+})
+
+test('a shape becomes another one, with its words and arrows', async ({ page }, testInfo) => {
+  await draw(page, 'Rectangle', [300, 200], [420, 320])
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Radar')
+  await page.keyboard.press('Escape')
+  await draw(page, 'Rectangle', [600, 400], [720, 460])
+  await page.getByRole('button', { name: 'Arrow', exact: true }).click()
+  // To the corner, which a circle doesn't have.
+  await drag(page, [660, 400], [421, 321])
+  await expect.poll(async () => (await ends(page))[1]).toEqual([420, 320])
+
+  await page.mouse.click(...(await at(page, 320, 220)))
+  const first = shapes(page).first()
+  const shape = page.getByLabel('Shape', { exact: true })
+  await expect(shape).toHaveValue('rectangle')
+  await shape.selectOption('ellipse')
+  await expect(first.locator('ellipse')).toHaveAttribute('fill', '#C1D2DE')
+  await expect(first.locator('tspan')).toHaveText('Radar')
+  await expect(layer(page, 'Ellipse 1')).toBeVisible()
+  await expect(layer(page, 'Rectangle 1')).toHaveCount(0)
+  // The arrow moves to the edge of the circle, 60 from its middle.
+  const reach = async () => {
+    const [x, y] = (await ends(page))[1]!
+    return Math.hypot(x! - 360, y! - 260)
+  }
+  await expect.poll(async () => Math.abs((await reach()) - 60)).toBeLessThan(2)
+  await page.screenshot({ path: testInfo.outputPath('circle.png') })
+
+  await page.keyboard.press('Control+z')
+  await expect(shape).toHaveValue('rectangle')
+  await expect(first.locator('rect')).toHaveCount(1)
+  await expect.poll(async () => (await ends(page))[1]).toEqual([420, 320])
+
+  // Several at once. The polygon has sides to change, and an arrow has no shape to choose.
+  await page.mouse.click(...(await at(page, 320, 220)))
+  await page.keyboard.down('Shift')
+  await page.mouse.click(...(await at(page, 620, 440)))
+  await page.keyboard.up('Shift')
+  await shape.selectOption('polygon')
+  await expect(layer(page, 'Polygon 1')).toBeVisible()
+  await expect(layer(page, 'Polygon 2')).toBeVisible()
+  await expect(page.getByLabel('Sides', { exact: true })).toHaveValue('6')
+  await layer(page, 'Arrow 1').click()
+  await expect(page.getByLabel('Route', { exact: true })).toBeVisible()
+  await expect(shape).toHaveCount(0)
 })
