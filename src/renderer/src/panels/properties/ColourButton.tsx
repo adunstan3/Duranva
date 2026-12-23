@@ -1,7 +1,9 @@
 import type { CSSProperties } from 'react'
 import { themePalette } from '../../theme'
+import { useSession } from '../../document/useSession'
 import { usePopover } from '../usePopover'
 import { LiveInput } from './LiveInput'
+import { pickColour } from './pickColour'
 import { forgetColour, isHex, saveColour, useSavedColours } from './savedColours'
 
 const standard = [
@@ -32,6 +34,7 @@ interface Props {
 
 export function ColourButton({ label, value, allowNone, onPreview, onCommit }: Props) {
   const { open, setOpen, root } = usePopover()
+  const { session } = useSession()
   const saved = useSavedColours()
   const hex = isHex(value) ? value : '#FFFFFF'
 
@@ -66,6 +69,21 @@ export function ColourButton({ label, value, allowNone, onPreview, onCommit }: P
           {swatches(standard)}
           {saved.length > 0 && <h3>My colours</h3>}
           {saved.length > 0 && swatches(saved.map((colour) => ({ name: colour, hex: colour })), forgetColour)}
+          <button
+            type="button"
+            className="pick-colour"
+            onClick={() => {
+              setOpen(false)
+              // The picture of the window is taken once this panel is out of the way.
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                  pickColour().then((colour) => colour && onCommit(colour), session.report)
+                })
+              )
+            }}
+          >
+            Pick from the drawing
+          </button>
           <div className="custom-colour">
             <LiveInput
               type="color"

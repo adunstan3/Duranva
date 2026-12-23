@@ -120,6 +120,7 @@ else {
       // Going full screen would show the hidden window that tests use.
       if (!headless) window.setFullScreen(on)
     })
+    ipcMain.handle(channels.captureWindow, async () => (await window.webContents.capturePage()).toPNG())
     registerFileHandlers(() => window)
     registerExportHandlers(() => window)
     registerLibraryHandlers()
