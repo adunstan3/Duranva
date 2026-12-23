@@ -44,7 +44,11 @@ const arrowStyle: ElementStyle = {
   endHead: 'triangle'
 }
 
-const styles: Partial<Record<ElementKind, ElementStyle>> = { text: textStyle, arrow: arrowStyle, image: imageStyle, section: sectionStyle,
+const styles: Partial<Record<ElementKind, ElementStyle>> = {
+  text: textStyle,
+  arrow: arrowStyle,
+  image: imageStyle,
+  section: sectionStyle,
   symbol: { ...shapeStyle, verticalAlign: 'top' }
 }
 
@@ -65,6 +69,7 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     text: '',
     format: 'free',
     symbol: '',
+    outline: '',
     asset: null,
     crop: { x: 0, y: 0, width: 1, height: 1 },
     points,

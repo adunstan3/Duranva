@@ -31,9 +31,9 @@ export type ArrowRoute = (typeof arrowRoutes)[number]
 /**
  * A `text` element is a box whose height always follows its text. A `group` has no position or
  * style of its own: those belong to the elements inside it. A `section` is a named area that carries
- * its contents. Sections are never inside anything else. Pages and slides are sections of a fixed size.
+ * its contents. A `freeform` is any other shape, drawn from its outline. Sections are never inside anything else. Pages and slides are sections of a fixed size.
  */
-export const elementKinds = [...shapeKinds, 'text', 'image', 'symbol', 'arrow', 'group', 'section'] as const
+export const elementKinds = [...shapeKinds, 'freeform', 'text', 'image', 'symbol', 'arrow', 'group', 'section'] as const
 export type ElementKind = (typeof elementKinds)[number]
 
 export interface ElementStyle {
@@ -83,6 +83,11 @@ export interface SceneElement extends ElementStyle {
   readonly symbol: string
   /** The picture an image shows, stored alongside the drawing. */
   readonly asset: string | null
+  /**
+   * The edge of a freeform, or of the part of an image that shows. An SVG path of M, L, C, Q and Z
+   * commands, in fractions of the element's width and height. Empty means the whole box.
+   */
+  readonly outline: string
   /** The part of the picture that's shown, as fractions of its full size. */
   readonly crop: Bounds
   /** The fixed size of a page or slide. A `free` section can be any size. */

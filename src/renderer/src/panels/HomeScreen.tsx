@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { DraftInfo, FileInfo } from '../../../shared/api'
 import { useSession } from '../document/useSession'
+import { ImportButton } from './ImportButton'
 
 const formatDate = (time: number) =>
   new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -20,6 +21,7 @@ export function HomeScreen() {
         <button type="button" onClick={() => void session.open()}>
           Open a file…
         </button>
+        <ImportButton />
       </div>
 
       {files && files.drafts.length > 0 && (

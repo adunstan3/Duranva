@@ -28,6 +28,7 @@ const ranges: Record<string, readonly [minimum: number, maximum: number]> = {
 }
 
 const maximumPoints = 1000
+const outlinePattern = /^(?:M[-\d. e]+(?:[MLCQ][-\d. e]+|Z)*)?$/
 
 function isPoint(value: unknown): boolean {
   const { x, y } = (value ?? {}) as Record<string, unknown>
@@ -51,6 +52,7 @@ function isValid(key: string, value: unknown, fallback: unknown): boolean {
     const isArrow = (fallback as unknown[]).length > 0
     return isArrow && Array.isArray(value) && value.length >= 2 && value.length <= maximumPoints && value.every(isPoint)
   }
+  if (key === 'outline') return typeof value === 'string' && outlinePattern.test(value)
   // Always worked out again from the points.
   if (key === 'path') return false
   if (typeof value !== typeof fallback) return false
