@@ -31,11 +31,13 @@ test('the name is in the middle, and undo and redo are with the tools', async ({
   const names = () => page.locator('.properties button').evaluateAll((all) => all.slice(0, 5).map((button) => button.getAttribute('aria-label')))
   expect(await names()).toEqual(['Select', 'Pan', 'Undo', 'Redo', 'Rectangle'])
   await page.screenshot({ path: testInfo.outputPath('tools.png') })
-  // The logo stands beside both bars.
+  // The logo is inside the dark bar, and the white bar starts at the edge of the window.
   const [logo, menus, tools] = await Promise.all(
     ['.top-bar h1', '.top-bar', '.properties'].map(async (part) => (await page.locator(part).boundingBox())!)
   )
-  expect(logo).toMatchObject({ x: 0, y: 0, height: menus!.height + tools!.height })
+  expect(logo!.y + logo!.height).toBeLessThanOrEqual(menus!.height)
+  expect(tools).toMatchObject({ x: 0, y: menus!.height })
+  expect((await page.getByRole('button', { name: 'Select', exact: true }).boundingBox())!.x).toBeLessThan(20)
   await draw(page, 'Rectangle', [300, 200], [500, 300])
   // They stay at the left while something is selected.
   expect((await names()).slice(0, 3)).toEqual(['Undo', 'Redo', 'Back to the tools'])
