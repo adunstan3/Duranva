@@ -9,6 +9,9 @@ const shapeStyle: ElementStyle = {
   cornerRadius: 0,
   sides: 6,
   starDepth: 0,
+  beamwidth: 360,
+  rings: 1,
+  pattern: 'plain',
   opacity: 1,
   fontFamily: 'Calibri',
   fontSize: 20,
@@ -19,6 +22,7 @@ const shapeStyle: ElementStyle = {
   align: 'center',
   verticalAlign: 'middle',
   route: 'straight',
+  link: 'plain',
   startHead: 'none',
   endHead: 'none'
 }

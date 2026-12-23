@@ -5,7 +5,7 @@ import { SymbolArt } from '../library/SymbolArt'
 import { fullImageBounds } from '../images/crop'
 import { centreOf } from '../scene/geometry'
 import type { SceneElement } from '../scene/model'
-import { cornersOf, scaledOutline } from '../scene/outline'
+import { cornersOf, coveragePaths, scaledOutline } from '../scene/outline'
 import { fontStack } from '../text/fonts'
 import { layoutText } from '../text/layout'
 
@@ -100,6 +100,28 @@ function Outline({ element }: { element: SceneElement }) {
       )
     case 'ellipse':
       return <ellipse {...common} cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} />
+    case 'coverage': {
+      const { edge, rings } = coveragePaths(element)
+      const isFilled = element.fill !== 'transparent'
+      const centre = centreOf(element)
+      const spacing = 14
+      return (
+        <>
+          {isFilled && <path d={edge} fill={element.fill} fillOpacity={0.35} />}
+          {element.pattern === 'hatched' && (
+            <>
+              <pattern id={`hatch-${element.id}`} patternUnits="userSpaceOnUse" width={spacing} height={spacing} patternTransform="rotate(45)">
+                <path d={`M0 0V${spacing}`} stroke={element.stroke} strokeWidth={3} />
+              </pattern>
+              <path d={edge} fill={`url(#hatch-${element.id})`} />
+            </>
+          )}
+          <path {...common} fill="none" strokeLinejoin="round" d={edge + rings} />
+          <path className="hit-area" data-export="skip" d={edge} fill="transparent" />
+          <circle cx={centre.x} cy={centre.y} r={Math.max(3, element.strokeWidth * 1.5)} fill={element.stroke} />
+        </>
+      )
+    }
     case 'freeform':
       return <path {...common} strokeLinejoin="round" fillRule="evenodd" d={scaledOutline(element)} />
     case 'triangle':
@@ -115,9 +137,12 @@ function Outline({ element }: { element: SceneElement }) {
 function Text({ element }: { element: SceneElement }) {
   const { box, lines, lineHeight, baseline } = layoutText(element)
   const { align } = element
+  // Labels on coverage stay level whichever way it points.
+  const level = element.kind === 'coverage' && element.rotation !== 0
   const x = align === 'left' ? box.x : align === 'center' ? box.x + box.width / 2 : box.x + box.width
   return (
     <text
+      transform={level ? `rotate(${-element.rotation} ${box.x + box.width / 2} ${box.y + box.height / 2})` : undefined}
       fill={element.textColor}
       fontFamily={fontStack(element.fontFamily)}
       fontSize={element.fontSize}

@@ -16,7 +16,7 @@ export interface SymbolItem {
   readonly art: string
 }
 
-export const categories = ['Antennas', 'Radio and radar', 'Vehicles and aircraft', 'People', 'Terrain', 'Buildings', 'General'] as const
+export const categories = ['Coverage and links', 'Antennas', 'Radio and radar', 'Vehicles and aircraft', 'People', 'Terrain', 'Buildings', 'General'] as const
 export type Category = (typeof categories)[number]
 
 /** Lines only. */

@@ -2,9 +2,10 @@ import { antennaItems } from './antennas'
 import { fillColour, strokeColour, type SymbolItem } from './drawing'
 import { drawnItems } from './drawings'
 import { iconItems } from './icons'
+import { presetItems } from './presets'
 import { isMilitary, militaryArt, militaryName, type Art } from './military'
 
-export const libraryItems: readonly SymbolItem[] = [...antennaItems, ...drawnItems, ...iconItems]
+export const libraryItems: readonly SymbolItem[] = [...presetItems, ...antennaItems, ...drawnItems, ...iconItems]
 
 const byId = new Map(libraryItems.map((item) => [item.id, item]))
 const cache = new Map<string, Art | null>()

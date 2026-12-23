@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { useEditor } from '../../editor/useEditor'
-import { pageFormats, type ArrowHead, type ArrowRoute, type ElementPatch, type ElementStyle, type SceneElement } from '../../scene/model'
+import { pageFormats, type ArrowHead, type ArrowRoute, type LinkType, type ElementPatch, type ElementStyle, type SceneElement } from '../../scene/model'
 import { canRecolour } from '../../library/library'
 import { resetCrop } from '../../images/crop'
-import { maximumSides, maximumStarDepth, minimumSides } from '../../scene/outline'
+import { linkStyles } from '../../arrows/links'
+import { maximumRings, maximumSides, maximumStarDepth, minimumSides } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
 import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
@@ -60,7 +61,7 @@ export function PropertyBar() {
 
   const numberField = (
     label: string,
-    key: 'strokeWidth' | 'cornerRadius' | 'fontSize' | 'sides' | 'rotation',
+    key: 'strokeWidth' | 'cornerRadius' | 'fontSize' | 'sides' | 'rotation' | 'beamwidth' | 'rings',
     minimum: number,
     maximum: number
   ) => (
@@ -74,7 +75,7 @@ export function PropertyBar() {
         value={String(Math.round(shown[key] * 10) / 10)}
         onCommit={(text) => {
           const value = parseNumber(text, minimum, maximum)
-          if (value !== null) commit({ [key]: key === 'sides' ? Math.round(value) : value })
+          if (value !== null) commit({ [key]: key === 'sides' || key === 'rings' ? Math.round(value) : value })
         }}
       />
     </label>
@@ -130,12 +131,59 @@ export function PropertyBar() {
       )}
       {elements.some((e) => e.kind === 'arrow') && (
         <>
+          <select
+            aria-label="Link type"
+            title="What kind of link this is"
+            value={shown.link}
+            onChange={(event) => {
+              const link = event.target.value as LinkType
+              commit({ link, ...linkStyles[link].style })
+            }}
+          >
+            {Object.entries(linkStyles).map(([value, { name }]) => (
+              <option key={value} value={value}>
+                {name}
+              </option>
+            ))}
+          </select>
           {choice('Start', 'startHead', headNames)}
           {choice('Route', 'route', routeNames)}
           {choice('End', 'endHead', headNames)}
         </>
       )}
       {elements.some((e) => e.kind === 'rectangle' || e.kind === 'image') && numberField('Corners', 'cornerRadius', 0, 1000)}
+      {elements.every((e) => e.kind === 'coverage') && (
+        <>
+          <label className="field" title="How far it reaches from the antenna">
+            <span className="caption">Range</span>
+            <LiveInput
+              type="number"
+              aria-label="Range"
+              min={1}
+              value={String(Math.round(shown.width / 2))}
+              onCommit={(text) => {
+                const range = parseNumber(text, 1, 1_000_000)
+                if (range === null) return
+                editor.changeSelection((e) => ({
+                  x: e.x + e.width / 2 - range,
+                  y: e.y + e.height / 2 - range,
+                  width: range * 2,
+                  height: range * 2
+                }))
+              }}
+            />
+          </label>
+          {numberField('Beam °', 'beamwidth', 1, 360)}
+          {numberField('Rings', 'rings', 1, maximumRings)}
+          <button
+            type="button"
+            aria-pressed={shown.pattern === 'hatched'}
+            onClick={() => commit({ pattern: shown.pattern === 'hatched' ? 'plain' : 'hatched' })}
+          >
+            Hatched
+          </button>
+        </>
+      )}
       {elements.some((e) => e.kind === 'polygon') && (
         <>
           {numberField('Sides', 'sides', minimumSides, maximumSides)}
@@ -165,7 +213,7 @@ export function PropertyBar() {
           onCommit={(value) => commit({ opacity: Number(value) / 100 })}
         />
       </label>
-      {hasShapes && elements.every((e) => e.kind !== 'section') && numberField('Rotation', 'rotation', 0, 359.9)}
+      {hasShapes && elements.every((e) => e.kind !== 'section') && numberField(elements.every((e) => e.kind === 'coverage') ? 'Direction' : 'Rotation', 'rotation', 0, 359.9)}
       {front.kind === 'image' && elements.length === 1 && (
         <>
           <button type="button" aria-pressed={state.cropping === front.id} onClick={() => editor.toggleCropping(front.id)}>
@@ -229,7 +277,7 @@ export function PropertyBar() {
           {icon}
         </button>
       ))}
-      {elements.some((e) => e.kind !== 'text' && e.kind !== 'arrow' && e.kind !== 'section' && e.kind !== 'symbol') && (
+      {elements.some((e) => e.kind !== 'text' && e.kind !== 'arrow' && e.kind !== 'section' && e.kind !== 'symbol' && e.kind !== 'coverage') && (
         <select
           aria-label="Vertical position"
           value={shown.verticalAlign}
