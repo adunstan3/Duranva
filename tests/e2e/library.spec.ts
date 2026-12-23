@@ -26,3 +26,33 @@ test('adds, captions and searches for library symbols', async ({ page }, testInf
   await expect(layer(page, 'Jamming 1')).toHaveAttribute('aria-pressed', 'true')
   await page.screenshot({ path: testInfo.outputPath('symbols.png') })
 })
+
+test('favourites are kept at the top of the library', async ({ page }, testInfo) => {
+  await page.getByRole('tab', { name: 'Library' }).click()
+  const favourites = page.locator('details', { has: page.locator('summary', { hasText: 'Favourites' }) })
+  const yagi = favourites.getByRole('button', { name: 'Yagi' })
+  await expect(favourites).toContainText('Right-click')
+  await page.getByRole('button', { name: 'Yagi' }).click({ button: 'right' })
+  await page.screenshot({ path: testInfo.outputPath('menu.png') })
+  await page.getByRole('menuitem', { name: 'Add to favourites' }).click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await yagi.click()
+  await expect(shapes(page)).toHaveCount(1)
+
+  // Something the user saved can be one too.
+  await page.getByRole('button', { name: 'Save selection…' }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill('Mast')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Mast', exact: true }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Add to favourites' }).click()
+  await expect(favourites.getByRole('button', { name: 'Mast', exact: true })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('favourites.png') })
+
+  await page.reload()
+  await page.getByRole('button', { name: 'New drawing' }).click()
+  await page.getByRole('tab', { name: 'Library' }).click()
+  await yagi.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Remove from favourites' }).click()
+  await expect(yagi).toHaveCount(0)
+  await expect(favourites.getByRole('button', { name: 'Mast', exact: true })).toBeVisible()
+})

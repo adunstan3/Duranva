@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { shortcutOf, commandGroups, type Command } from '../editor/commands'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
@@ -11,9 +11,16 @@ export interface MenuPosition {
 const width = 230
 const rowHeight = 32
 
-export function ContextMenu({ position, onClose }: { position: MenuPosition; onClose: () => void }) {
-  const { editor } = useEditor()
-  const { session } = useSession()
+interface MenuProps {
+  position: MenuPosition
+  /** Used to keep the menu inside the window. */
+  height: number
+  onClose: () => void
+  children: ReactNode
+}
+
+/** A menu at the mouse that closes on Escape or a click elsewhere. */
+export function MenuAt({ position, height, onClose, children }: MenuProps) {
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -34,11 +41,6 @@ export function ContextMenu({ position, onClose }: { position: MenuPosition; onC
     }
   }, [onClose])
 
-  const groups = commandGroups
-    .map((group) => (group as readonly Command[]).filter((command) => command.isAvailable(editor)))
-    .filter((group) => group.length > 0)
-  const height = groups.flat().length * rowHeight + groups.length * 9 + 12
-
   return (
     <div
       ref={root}
@@ -51,6 +53,21 @@ export function ContextMenu({ position, onClose }: { position: MenuPosition; onC
         top: Math.max(8, Math.min(position.y, window.innerHeight - height - 8))
       }}
     >
+      {children}
+    </div>
+  )
+}
+
+export function ContextMenu({ position, onClose }: { position: MenuPosition; onClose: () => void }) {
+  const { editor } = useEditor()
+  const { session } = useSession()
+  const groups = commandGroups
+    .map((group) => (group as readonly Command[]).filter((command) => command.isAvailable(editor)))
+    .filter((group) => group.length > 0)
+  const height = groups.flat().length * rowHeight + groups.length * 9 + 12
+
+  return (
+    <MenuAt position={position} height={height} onClose={onClose}>
       {groups.map((group) => (
         <div key={group[0]!.label} role="group">
           {group.map((command) => (
@@ -69,6 +86,6 @@ export function ContextMenu({ position, onClose }: { position: MenuPosition; onC
           ))}
         </div>
       ))}
-    </div>
+    </MenuAt>
   )
 }
