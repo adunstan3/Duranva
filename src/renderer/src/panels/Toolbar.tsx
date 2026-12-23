@@ -12,8 +12,9 @@ const tools: { tool: Tool; label: string; shortcut: string; icon: ReactNode }[] 
   },
   { tool: 'rectangle', label: 'Rectangle', shortcut: 'R', icon: <rect x="3" y="5" width="18" height="14" rx="1" /> },
   { tool: 'ellipse', label: 'Ellipse', shortcut: 'O', icon: <ellipse cx="12" cy="12" rx="9" ry="8" /> },
-  { tool: 'triangle', label: 'Triangle', shortcut: 'T', icon: <path d="M12 4l9 16H3z" /> },
-  { tool: 'diamond', label: 'Diamond', shortcut: 'D', icon: <path d="M12 3l9 9-9 9-9-9z" /> }
+  { tool: 'triangle', label: 'Triangle', shortcut: 'Y', icon: <path d="M12 4l9 16H3z" /> },
+  { tool: 'diamond', label: 'Diamond', shortcut: 'D', icon: <path d="M12 3l9 9-9 9-9-9z" /> },
+  { tool: 'text', label: 'Text', shortcut: 'T', icon: <path d="M5 7V5h14v2M12 5v14M9 19h6" /> }
 ]
 
 export function Toolbar() {

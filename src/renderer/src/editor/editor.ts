@@ -1,20 +1,21 @@
+import { createElement } from '../scene/defaults'
 import { unionBounds, type Bounds, type Point } from '../scene/geometry'
 import {
   applyOperations,
   elementsInOrder,
   emptyScene,
   type ElementId,
+  type ElementKind,
   type ElementPatch,
   type Operation,
   type Scene,
-  type SceneElement,
-  type ShapeKind
+  type SceneElement
 } from '../scene/model'
+import { completePatch } from '../text/layout'
 import { fitBounds, zoomAt, type Camera, type Size } from './camera'
+import { movePatches, type Patches } from './transform'
 
-export type Tool = 'select' | 'hand' | ShapeKind
-
-export type Patches = Readonly<Record<ElementId, ElementPatch>>
+export type Tool = 'select' | 'hand' | ElementKind
 
 export interface EditorState {
   readonly scene: Scene
@@ -23,6 +24,8 @@ export interface EditorState {
   readonly camera: Camera
   /** Changes shown during a drag. They join the scene and history only when committed. */
   readonly preview: Patches
+  /** The element whose text is being typed. A new text box joins the scene once it has text. */
+  readonly editing: { readonly element: SceneElement; readonly isNew: boolean } | null
   readonly canUndo: boolean
   readonly canRedo: boolean
 }
@@ -32,7 +35,6 @@ interface HistoryEntry {
   readonly redo: readonly Operation[]
 }
 
-const defaultStyle = { fill: '#C1D2DE', stroke: '#084A79', strokeWidth: 2, opacity: 1 }
 const defaultCamera: Camera = { x: 0, y: 0, zoom: 1 }
 
 /** Holds the open document and everything the interface needs to show it. */
@@ -43,6 +45,7 @@ export class Editor {
     tool: 'select',
     camera: defaultCamera,
     preview: {},
+    editing: null,
     canUndo: false,
     canRedo: false
   }
@@ -103,21 +106,71 @@ export class Editor {
   }
 
   commitPreview(): void {
-    this.commit(Object.entries(this.state.preview).map(([id, patch]) => ({ type: 'update', id, patch })))
+    const { preview, scene } = this.state
+    const operations = Object.entries(preview)
+      .filter(([id, patch]) => {
+        const element = scene.elements[id]
+        return element && Object.entries(patch).some(([key, value]) => element[key as keyof ElementPatch] !== value)
+      })
+      .map(([id, patch]) => ({ type: 'update' as const, id, patch }))
+    this.commit(operations)
   }
 
-  addShape(kind: ShapeKind, bounds: Bounds): void {
-    const { scene } = this.state
+  addShape(kind: ElementKind, bounds: Bounds): void {
+    this.insert(createElement(kind, bounds, this.nextName(kind)))
+  }
+
+  private insert(element: SceneElement): void {
+    this.commit([{ type: 'add', element, index: this.state.scene.order.length }], [element.id])
+  }
+
+  private nextName(kind: ElementKind): string {
     const label = kind.charAt(0).toUpperCase() + kind.slice(1)
-    const numbers = elementsInOrder(scene).map((e) => Number(e.name.match(new RegExp(`^${label} (\\d+)$`))?.[1] ?? 0))
-    const element: SceneElement = {
-      id: crypto.randomUUID(),
-      kind,
-      name: `${label} ${Math.max(0, ...numbers) + 1}`,
-      ...bounds,
-      ...defaultStyle
+    const pattern = new RegExp(`^${label} (\\d+)$`)
+    const numbers = elementsInOrder(this.state.scene).map((e) => Number(e.name.match(pattern)?.[1] ?? 0))
+    return `${label} ${Math.max(0, ...numbers) + 1}`
+  }
+
+  /** Changes how the selection looks. A preview is shown but isn't recorded. */
+  styleSelection(patch: ElementPatch, previewOnly = false): void {
+    this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, completePatch(e, patch)])))
+    if (!previewOnly) this.commitPreview()
+  }
+
+  // Text
+
+  startEditing(id: ElementId): void {
+    const element = this.state.scene.elements[id]
+    if (element) this.set({ editing: { element, isNew: false }, selection: [id], tool: 'select' })
+  }
+
+  startNewText(position: Point, width: number): void {
+    const element = createElement('text', { ...position, width, height: 0 }, this.nextName('text'))
+    const sized = { ...element, ...completePatch(element, {}) }
+    this.set({ editing: { element: sized, isNew: true }, selection: [], tool: 'select' })
+  }
+
+  setEditingText(text: string): void {
+    const { editing } = this.state
+    if (!editing) return
+    const { element } = editing
+    this.set({ editing: { ...editing, element: { ...element, ...completePatch(element, { text }) } } })
+  }
+
+  finishEditing(): void {
+    const { editing, scene } = this.state
+    if (!editing) return
+    this.set({ editing: null })
+    const { element, isNew } = editing
+    const isEmptyBox = element.kind === 'text' && element.text.trim() === ''
+    if (isNew) {
+      if (!isEmptyBox) this.insert(element)
+    } else if (isEmptyBox) {
+      this.commit([{ type: 'remove', id: element.id }], [])
+    } else if (element.text !== scene.elements[element.id]?.text) {
+      const { id, text, height } = element
+      this.commit([{ type: 'update', id, patch: { text, height } }])
     }
-    this.commit([{ type: 'add', element, index: scene.order.length }], [element.id])
   }
 
   deleteSelection(): void {
@@ -185,8 +238,4 @@ export class Editor {
   private viewCentre(): Point {
     return { x: this.view.width / 2, y: this.view.height / 2 }
   }
-}
-
-export function movePatches(elements: readonly SceneElement[], delta: Point): Patches {
-  return Object.fromEntries(elements.map((e) => [e.id, { x: e.x + delta.x, y: e.y + delta.y }]))
 }

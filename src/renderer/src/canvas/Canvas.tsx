@@ -1,30 +1,33 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { toCanvas, toScreen } from '../editor/camera'
-import { movePatches } from '../editor/editor'
+import { movePatches, resizePatches } from '../editor/transform'
 import { useEditor } from '../editor/useEditor'
 import {
   boundsFromDrag,
   boundsIntersect,
-  mapBounds,
   minimumSize,
-  resizeBounds,
   unionBounds,
   type Bounds,
   type Handle,
   type Point
 } from '../scene/geometry'
-import { elementsInOrder, type ElementId, type SceneElement, type ShapeKind } from '../scene/model'
+import { createElement } from '../scene/defaults'
+import { elementsInOrder, type ElementId, type ElementKind, type SceneElement } from '../scene/model'
 import { SelectionOverlay } from './SelectionOverlay'
 import { ShapeView } from './ShapeView'
+import { TextEditor } from './TextEditor'
 import { useShortcuts } from './useShortcuts'
 
 /** Movements shorter than this, in screen pixels, count as a click. */
 const dragThreshold = 3
 const clickSize = { width: 160, height: 120 }
+const textWidth = 240
+
+const elementIdOf = (target: Element) => target.closest<SVGElement>('[data-element-id]')?.dataset.elementId
 
 type Gesture = { pointerId: number; start: Point; last: Point; dragging: boolean } & (
   | { type: 'pan' }
-  | { type: 'create'; kind: ShapeKind }
+  | { type: 'create'; kind: ElementKind }
   | { type: 'move'; elements: readonly SceneElement[]; clicked: ElementId | null }
   | { type: 'resize'; elements: readonly SceneElement[]; bounds: Bounds; handle: Handle }
   | { type: 'marquee'; initial: readonly ElementId[] }
@@ -43,10 +46,10 @@ function gridStyle(camera: { x: number; y: number; zoom: number }) {
 
 export function Canvas() {
   const { editor, state } = useEditor()
-  const { scene, camera, tool, preview } = state
+  const { scene, camera, tool, preview, editing } = state
   const svg = useRef<SVGSVGElement>(null)
   const gesture = useRef<Gesture | null>(null)
-  const [dragBox, setDragBox] = useState<{ bounds: Bounds; kind: ShapeKind | 'marquee' } | null>(null)
+  const [dragBox, setDragBox] = useState<{ bounds: Bounds; kind: ElementKind | 'marquee' } | null>(null)
   const [panning, setPanning] = useState(false)
 
   function cancelGesture(): void {
@@ -97,14 +100,16 @@ export function Canvas() {
 
   function onPointerDown(event: ReactPointerEvent<SVGSVGElement>): void {
     if (gesture.current || (event.button !== 0 && event.button !== 1)) return
+    // Taking focus finishes any text editing, so read the state after it.
     svg.current!.focus({ preventScroll: true })
+    const { tool, selection } = editor.getState()
     svg.current!.setPointerCapture(event.pointerId)
 
     const start = screenPoint(event)
     const base = { pointerId: event.pointerId, start, last: start, dragging: false }
     const target = event.target as SVGElement
     const handle = target.dataset.handle as Handle | undefined
-    const id = target.dataset.elementId
+    const id = elementIdOf(target)
 
     if (event.button === 1 || tool === 'hand' || spaceHeld) {
       gesture.current = { ...base, type: 'pan' }
@@ -115,14 +120,14 @@ export function Canvas() {
       const elements = editor.selectedElements()
       gesture.current = { ...base, type: 'resize', elements, bounds: unionBounds(elements)!, handle }
     } else if (id) {
-      const wasSelected = state.selection.includes(id)
+      const wasSelected = selection.includes(id)
       if (event.shiftKey) editor.toggleSelected(id)
       else if (!wasSelected) editor.select([id])
       // Clicking one of several selected shapes picks just that one, unless it turns into a drag.
       const clicked = wasSelected && !event.shiftKey ? id : null
       gesture.current = { ...base, type: 'move', elements: editor.selectedElements(), clicked }
     } else {
-      const initial = state.selection
+      const initial = selection
       if (!event.shiftKey) editor.select([])
       gesture.current = { ...base, type: 'marquee', initial }
     }
@@ -150,10 +155,7 @@ export function Canvas() {
         editor.setPreview(movePatches(current.elements, delta))
         break
       case 'resize': {
-        const next = resizeBounds(current.bounds, current.handle, delta, event.shiftKey)
-        editor.setPreview(
-          Object.fromEntries(current.elements.map((e) => [e.id, mapBounds(e, current.bounds, next)]))
-        )
+        editor.setPreview(resizePatches(current.elements, current.bounds, current.handle, delta, event.shiftKey))
         break
       }
       case 'marquee': {
@@ -177,13 +179,18 @@ export function Canvas() {
     if (current.type === 'create') {
       const from = toCanvas(camera, current.start)
       const drawn = boundsFromDrag(from, toCanvas(camera, screenPoint(event)), event.shiftKey)
-      editor.addShape(
-        current.kind,
-        current.dragging
-          ? { ...drawn, width: Math.max(minimumSize, drawn.width), height: Math.max(minimumSize, drawn.height) }
-          : { x: from.x - clickSize.width / 2, y: from.y - clickSize.height / 2, ...clickSize }
-      )
-      editor.setTool('select')
+      if (current.kind === 'text') {
+        if (current.dragging) editor.startNewText(drawn, Math.max(40, drawn.width))
+        else editor.startNewText(from, textWidth)
+      } else {
+        editor.addShape(
+          current.kind,
+          current.dragging
+            ? { ...drawn, width: Math.max(minimumSize, drawn.width), height: Math.max(minimumSize, drawn.height) }
+            : { x: from.x - clickSize.width / 2, y: from.y - clickSize.height / 2, ...clickSize }
+        )
+        editor.setTool('select')
+      }
     } else if (current.type === 'move' || current.type === 'resize') {
       if (current.dragging) editor.commitPreview()
       else if (current.type === 'move' && current.clicked) editor.select([current.clicked])
@@ -197,9 +204,17 @@ export function Canvas() {
     return patch ? { ...element, ...patch } : element
   }
   const cursor = panning ? 'grabbing' : tool === 'hand' || spaceHeld ? 'grab' : tool === 'select' ? 'default' : 'crosshair'
-  const drawing = dragBox && dragBox.kind !== 'marquee' ? { ...dragBox.bounds, kind: dragBox.kind } : null
+  const outline = dragBox?.kind === 'marquee' || dragBox?.kind === 'text' ? dragBox.bounds : null
+  const drawing = dragBox && dragBox.kind !== 'marquee' && !outline ? createElement(dragBox.kind, dragBox.bounds) : null
+
+  function onDoubleClick(event: ReactMouseEvent): void {
+    // Pointer capture hides which shape was clicked, so look it up by position.
+    const id = document.elementsFromPoint(event.clientX, event.clientY).map(elementIdOf).find(Boolean)
+    if (id && tool === 'select') editor.startEditing(id)
+  }
 
   return (
+    <>
     <svg
       ref={svg}
       className="canvas"
@@ -214,19 +229,22 @@ export function Canvas() {
       onPointerUp={onPointerUp}
       onPointerCancel={cancelGesture}
       onLostPointerCapture={cancelGesture}
+      onDoubleClick={onDoubleClick}
     >
       <g transform={`scale(${camera.zoom}) translate(${-camera.x} ${-camera.y})`}>
         {elementsInOrder(scene).map((element) => (
-          <ShapeView key={element.id} element={shown(element)} />
+          <ShapeView key={element.id} element={shown(element)} hideText={editing?.element.id === element.id} />
         ))}
         {drawing && (
-          <ShapeView
-            element={{ ...drawing, id: 'drawing', name: '', fill: '#C1D2DE', stroke: '#084A79', strokeWidth: 2, opacity: 0.6 }}
-          />
+          <g opacity={0.6}>
+            <ShapeView element={drawing} />
+          </g>
         )}
       </g>
-      {tool === 'select' && <SelectionOverlay elements={editor.selectedElements().map(shown)} camera={camera} />}
-      {dragBox?.kind === 'marquee' && <rect className="marquee" {...toScreen(camera, dragBox.bounds)} />}
+      {tool === 'select' && !editing && <SelectionOverlay elements={editor.selectedElements().map(shown)} camera={camera} />}
+      {outline && <rect className="marquee" {...toScreen(camera, outline)} />}
     </svg>
+    {editing && <TextEditor key={editing.element.id} element={editing.element} camera={camera} />}
+    </>
   )
 }

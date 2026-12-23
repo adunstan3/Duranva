@@ -4,6 +4,7 @@ import { Canvas } from './canvas/Canvas'
 import { Editor } from './editor/editor'
 import { EditorContext, useEditor } from './editor/useEditor'
 import { LayersPanel } from './panels/LayersPanel'
+import { PropertyBar } from './panels/properties/PropertyBar'
 import { Toolbar } from './panels/Toolbar'
 import { ZoomControls } from './panels/ZoomControls'
 
@@ -39,6 +40,7 @@ export function App() {
     <EditorContext value={editor}>
       <div className="app">
         <TopBar />
+        <PropertyBar />
         <LayersPanel />
         <main className="workspace" aria-label="Canvas">
           <Canvas />

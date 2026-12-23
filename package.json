@@ -18,6 +18,7 @@
     "test:unit": "vitest run --dir tests/unit"
   },
   "dependencies": {
+    "@fontsource/carlito": "^5.3.1",
     "@fontsource/raleway": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
     "react": "^19.3.1",

@@ -7,19 +7,38 @@ export type ElementId = string
 
 export const shapeKinds = ['rectangle', 'ellipse', 'triangle', 'diamond'] as const
 export type ShapeKind = (typeof shapeKinds)[number]
+/** A `text` element is a box whose height always follows its text. */
+export type ElementKind = ShapeKind | 'text'
 
-export interface SceneElement {
+export interface ElementStyle {
+  /** A hex colour, or `transparent`. */
+  readonly fill: string
+  readonly stroke: string
+  readonly strokeWidth: number
+  readonly strokeStyle: 'solid' | 'dashed' | 'dotted'
+  /** Only rectangles use this. */
+  readonly cornerRadius: number
+  /** From 0 to 1. */
+  readonly opacity: number
+  readonly fontFamily: string
+  readonly fontSize: number
+  readonly textColor: string
+  readonly bold: boolean
+  readonly italic: boolean
+  readonly underline: boolean
+  readonly align: 'left' | 'center' | 'right'
+  readonly verticalAlign: 'top' | 'middle' | 'bottom'
+}
+
+export interface SceneElement extends ElementStyle {
   readonly id: ElementId
-  readonly kind: ShapeKind
+  readonly kind: ElementKind
   readonly name: string
   readonly x: number
   readonly y: number
   readonly width: number
   readonly height: number
-  readonly fill: string
-  readonly stroke: string
-  readonly strokeWidth: number
-  readonly opacity: number
+  readonly text: string
 }
 
 export type ElementPatch = Partial<Omit<SceneElement, 'id' | 'kind'>>

@@ -21,7 +21,7 @@ export function LayersPanel() {
                 else editor.select([element.id])
               }}
             >
-              {element.name}
+              {(element.kind === 'text' && element.text.trim().split('\n')[0]) || element.name}
             </button>
           </li>
         ))}
