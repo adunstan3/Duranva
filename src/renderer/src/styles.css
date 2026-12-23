@@ -1391,6 +1391,27 @@ button:focus-visible {
   font: 500 20px var(--font-heading);
 }
 
+.data-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 24px;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.data-row input {
+  min-width: 0;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid #c9c9d2;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.data-row button {
+  padding: 0;
+}
+
 .wide-button {
   width: 100%;
   min-height: 32px;
