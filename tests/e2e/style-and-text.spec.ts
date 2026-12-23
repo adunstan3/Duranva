@@ -277,3 +277,11 @@ test('new shapes are blue without a border, and a border colour gives them one',
   await page.getByRole('button', { name: 'Red', exact: true }).click()
   await expect(page.getByLabel('Width', { exact: true })).toHaveValue('2')
 })
+
+test('offers the Durandal colours from lightest to darkest', async ({ page }, testInfo) => {
+  await draw(page, 'Rectangle', [250, 200], [450, 320])
+  await page.getByRole('button', { name: 'Fill', exact: true }).click()
+  const names = await page.locator('.swatches').first().locator('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')))
+  expect(names).toEqual(['White', 'Light Grey', 'Blue 25', 'Blue 50', 'Blue 75', 'Highlight Blue', 'Durandal Blue', 'Black', 'No colour'])
+  await page.screenshot({ path: testInfo.outputPath('palette.png') })
+})
