@@ -69,7 +69,6 @@ Every idea with an `x` in its box is finished, as of version 0.3.0. The others h
 - [x] **25. Colour picker from the screen:** take a colour from anything on the canvas.
 - [x] **26. Command search:** press Ctrl+K to find any action, object or library item.
 - [x] **27. Find and replace:** search text across the whole file.
-- [x] **28. Linked copies:** edit the master symbol and every copy updates.
 - [x] **29. Tables:** simple grids for equipment lists and frequency plans.
 - [ ] **30. Diagrams from a spreadsheet:** turn a CSV list of systems and links into a first draft.
 - [x] **31. Auto-layout:** tidy a messy diagram in one click.

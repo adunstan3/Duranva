@@ -28,11 +28,6 @@ const all = (flag: 'locked' | 'hidden') => (editor: Editor) => {
   return selection.length > 0 && selection.every((id) => scene.elements[id]?.[flag])
 }
 
-const hasSection = (editor: Editor) => {
-  const { scene, selection } = editor.getState()
-  return selection.some((id) => scene.elements[id]?.kind === 'section')
-}
-
 /** The only thing selected, if it can be changed. */
 const onlySelected = (editor: Editor) => {
   const { scene, selection } = editor.getState()
@@ -100,9 +95,6 @@ export const commandGroups = [
     { label: 'Copy', shortcut: 'Ctrl+C', isAvailable: hasSelection, run: () => document.execCommand('copy') },
     { label: 'Paste', shortcut: 'Ctrl+V', isAvailable: () => true, run: () => void window.duranva.paste() },
     { label: 'Duplicate', shortcut: 'Ctrl+D', isAvailable: hasSelection, run: (e) => e.duplicateSelection() },
-    { label: 'Add linked copy', shortcut: 'Ctrl+Shift+D', isAvailable: (e) => hasSelection(e) && !hasSection(e), run: (e) => e.addLinkedCopy() },
-    { label: 'Go to original', isAvailable: (e) => e.originalOfSelection() !== null, run: (e) => e.reveal(e.originalOfSelection()!) },
-    { label: 'Unlink from original', isAvailable: (e) => e.originalOfSelection() !== null, run: (e) => e.unlinkSelection() },
     { label: 'Copy style', shortcut: 'Ctrl+Shift+C', isAvailable: hasEditable, run: (e) => e.copyStyle() },
     { label: 'Paste style', shortcut: 'Ctrl+Shift+V', isAvailable: (e) => e.hasCopiedStyle && hasEditable(e), run: (e) => e.pasteStyle() },
     { label: 'Edit equation…', isAvailable: hasOneEquation, run: (e) => e.startEditing(e.getState().selection[0]!) },
