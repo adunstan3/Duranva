@@ -3,5 +3,5 @@
     "target": "ES2023", "module": "ESNext", "moduleResolution": "Bundler", "lib": ["ES2023", "DOM"],
     "strict": true, "noUncheckedIndexedAccess": true, "skipLibCheck": true, "types": ["node", "vite/client"], "resolveJsonModule": true
   },
-  "include": ["electron.vite.config.ts", "playwright.config.ts", "src/main", "src/preload", "src/shared", "tests"]
+  "include": ["electron.vite.config.ts", "playwright.config.ts", "src/main", "src/preload", "src/shared", "server", "tests"]
 }

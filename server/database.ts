@@ -1,0 +1,67 @@
+import { PGlite, type Transaction } from '@electric-sql/pglite'
+
+export type Database = PGlite
+/** What a change is made through, so that all of it happens or none of it. */
+export type Change = Transaction
+
+const schema = `
+  CREATE TABLE IF NOT EXISTS people (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    email text NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS folders (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    name text NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS folder_members (
+    folder_id uuid NOT NULL REFERENCES folders ON DELETE CASCADE,
+    person_id text NOT NULL REFERENCES people,
+    rank smallint NOT NULL CHECK (rank BETWEEN 1 AND 3),
+    PRIMARY KEY (folder_id, person_id)
+  );
+  CREATE TABLE IF NOT EXISTS drawings (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    name text NOT NULL,
+    folder_id uuid REFERENCES folders,
+    marking text NOT NULL,
+    content bytea NOT NULL,
+    -- Goes up with every save, so that nobody saves over changes they haven't seen.
+    revision integer NOT NULL DEFAULT 1,
+    changed_at timestamptz NOT NULL DEFAULT now(),
+    changed_by text NOT NULL REFERENCES people,
+    deleted_at timestamptz
+  );
+  CREATE TABLE IF NOT EXISTS drawing_members (
+    drawing_id uuid NOT NULL REFERENCES drawings ON DELETE CASCADE,
+    person_id text NOT NULL REFERENCES people,
+    rank smallint NOT NULL CHECK (rank BETWEEN 1 AND 3),
+    PRIMARY KEY (drawing_id, person_id)
+  );
+  -- Never holds what's in a drawing, or its name.
+  CREATE TABLE IF NOT EXISTS activity (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    time timestamptz NOT NULL DEFAULT now(),
+    person_id text NOT NULL,
+    action text NOT NULL,
+    target text,
+    detail text
+  );
+  -- The higher of what someone gets directly and through the folder.
+  CREATE OR REPLACE VIEW access AS
+    SELECT drawing_id, person_id, max(rank) AS rank FROM (
+      SELECT drawing_id, person_id, rank FROM drawing_members
+      UNION ALL
+      SELECT d.id, m.person_id, m.rank FROM drawings d JOIN folder_members m ON m.folder_id = d.folder_id
+    ) AS every_way GROUP BY drawing_id, person_id;
+`
+
+/** PostgreSQL inside this process, so that nothing has to be installed. Without a folder, it's gone afterwards. */
+export async function openDatabase(folder?: string): Promise<Database> {
+  const database = await PGlite.create(folder)
+  await database.exec(schema)
+  return database
+}
+
+export const logActivity = (change: Pick<Change, 'query'>, person: string, action: string, target: string | null = null, detail: string | null = null) =>
+  change.query('INSERT INTO activity (person_id, action, target, detail) VALUES ($1, $2, $3, $4)', [person, action, target, detail])

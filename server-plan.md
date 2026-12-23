@@ -176,7 +176,7 @@ Automatic tests stay headless, as they are now.
 Each stage is useful by itself and is split into small pull requests.
 
 1. **Classification warning.** Desktop app only, no server needed. *Done. It checks the update service, and will also check the Duranva server once there is one.*
-2. **Groundwork.** The local server, database, made-up users and demo command. The app's interface running in a browser.
+2. **Groundwork.** The local server, database, made-up users and demo command. The app's interface running in a browser. *Started: the [local server](server/README.md) stores and shares drawings, with roles, team folders and the classification checks. The app can't connect to it yet.*
 3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look.
 4. **First real use.** Microsoft sign-in, the hosted test and real servers, backups and the activity log. A small group tries it with UNCLASSIFIED drawings.
 5. **Live editing.** Combined changes, cursors, reconnecting and undo for each person.

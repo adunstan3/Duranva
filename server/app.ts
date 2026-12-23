@@ -1,0 +1,158 @@
+import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
+import type { Database } from './database'
+import { Drawings } from './drawings'
+import type { People, Person } from './people'
+import { Problem } from './problem'
+import { isRole } from './roles'
+
+export interface Options {
+  readonly database: Database
+  readonly people: People
+  /** The classifications that may be on this server, in capitals. */
+  readonly accepted: readonly string[]
+}
+
+const maximumUpload = 64 * 1024 * 1024
+const maximumName = 200
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    person: Person
+  }
+}
+
+type WithId = { Params: { id: string } }
+type WithMember = { Params: { id: string; person: string } }
+
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+const fieldsOf = (request: FastifyRequest) => (typeof request.body === 'object' && request.body !== null ? request.body : {}) as Record<string, unknown>
+
+function nameFrom(value: unknown): string {
+  const name = typeof value === 'string' ? value.trim() : ''
+  if (!name || name.length > maximumName) throw new Problem(400, `Give it a name of up to ${maximumName} letters.`)
+  return name
+}
+
+function folderFrom(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value !== 'string' || !uuid.test(value)) throw new Problem(400, "That isn't a folder.")
+  return value
+}
+
+function contentFrom({ body }: FastifyRequest): Uint8Array {
+  if (!Buffer.isBuffer(body)) throw new Problem(415, 'Send a Duranva drawing.')
+  return body
+}
+
+/** Names travel in a header beside the drawing, never in the address, which ends up in logs. */
+function headerOf(request: FastifyRequest, name: string): string {
+  try {
+    return decodeURIComponent(String(request.headers[name] ?? ''))
+  } catch {
+    throw new Problem(400, "That name can't be read.")
+  }
+}
+
+/** The server without a way to sign in, which the caller has to bring. */
+export function createApp({ database, people, accepted }: Options): FastifyInstance {
+  const app = fastify({ bodyLimit: maximumUpload })
+  const drawings = new Drawings(database, people, accepted)
+
+  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, body, done) => done(null, body))
+  app.setErrorHandler((error: Error & { statusCode?: number }, _request, reply) => {
+    if (error instanceof Problem) return reply.code(error.status).send({ message: error.message })
+    if (error.statusCode === 413) return reply.code(413).send({ message: 'This drawing is too large to share.' })
+    if (error.statusCode && error.statusCode < 500) return reply.code(error.statusCode).send({ message: "The server didn't understand that." })
+    // Only the kind of error, because the rest can quote what someone sent.
+    console.error(`Unexpected ${error.name}`, error.stack?.split('\n').filter((line) => line.trimStart().startsWith('at ')).join('\n'))
+    return reply.code(500).send({ message: 'Something went wrong on the server.' })
+  })
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send({ message: "This doesn't exist." }))
+
+  void app.register(
+    async (api) => {
+      // Before anything else is read, for every address in here.
+      api.addHook('onRequest', async (request) => {
+        const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1]
+        const person = token ? await people.identify(token) : null
+        if (!person) throw new Problem(401, 'Sign in first.')
+        await drawings.remember(person)
+        request.person = person
+      })
+      api.addHook('onSend', async (_request, reply) => void reply.header('cache-control', 'no-store'))
+      api.addHook('preHandler', async (request) => {
+        const { id } = (request.params ?? {}) as { id?: string }
+        if (id !== undefined && !uuid.test(id)) throw new Problem(404, "This doesn't exist, or it isn't shared with you.")
+      })
+
+      api.get('/me', async ({ person }) => ({ person, accepted }))
+      api.post('/people/search', async (request) => {
+        const { text } = fieldsOf(request)
+        return typeof text === 'string' && text.trim() ? people.search(text.trim().slice(0, 100)) : []
+      })
+
+      api.get('/drawings', ({ person }) => drawings.list(person))
+      api.post('/drawings', async (request, reply) => {
+        const folder = folderFrom(request.headers['duranva-folder'])
+        const info = await drawings.create(request.person, nameFrom(headerOf(request, 'duranva-name')), contentFrom(request), folder)
+        return reply.code(201).send(info)
+      })
+      api.get<WithId>('/drawings/:id', ({ person, params }) => drawings.get(person, params.id))
+      api.patch<WithId>('/drawings/:id', (request) => drawings.rename(request.person, request.params.id, nameFrom(fieldsOf(request).name)))
+      api.delete<WithId>('/drawings/:id', async ({ person, params }, reply) => {
+        await drawings.remove(person, params.id)
+        return reply.code(204).send()
+      })
+      api.post<WithId>('/drawings/:id/restore', async ({ person, params }, reply) => {
+        await drawings.restore(person, params.id)
+        return reply.code(204).send()
+      })
+      api.post<WithId>('/drawings/:id/move', async (request, reply) => {
+        await drawings.move(request.person, request.params.id, folderFrom(fieldsOf(request).folder))
+        return reply.code(204).send()
+      })
+      api.get<WithId>('/drawings/:id/content', async ({ person, params }, reply) => {
+        const { info, content } = await drawings.read(person, params.id)
+        return reply.type('application/octet-stream').header('etag', `"${info.revision}"`).send(Buffer.from(content))
+      })
+      api.put<WithId>('/drawings/:id/content', (request) => {
+        const revision = /^"(\d{1,9})"$/.exec(request.headers['if-match'] ?? '')?.[1]
+        if (!revision) throw new Problem(428, 'Say which revision this replaces.')
+        return drawings.save(request.person, request.params.id, contentFrom(request), Number(revision))
+      })
+
+      api.get('/folders', ({ person }) => drawings.listFolders(person))
+      api.post('/folders', async (request, reply) => reply.code(201).send(await drawings.createFolder(request.person, nameFrom(fieldsOf(request).name))))
+      api.patch<WithId>('/folders/:id', async (request, reply) => {
+        await drawings.renameFolder(request.person, request.params.id, nameFrom(fieldsOf(request).name))
+        return reply.code(204).send()
+      })
+      api.delete<WithId>('/folders/:id', async ({ person, params }, reply) => {
+        await drawings.removeFolder(person, params.id)
+        return reply.code(204).send()
+      })
+
+      for (const kind of ['drawing', 'folder'] as const) {
+        api.get<WithId>(`/${kind}s/:id/members`, ({ person, params }) => drawings.members(person, kind, params.id))
+        api.put<WithMember>(`/${kind}s/:id/members/:person`, async (request, reply) => {
+          const { role } = fieldsOf(request)
+          if (!isRole(role)) throw new Problem(400, 'Choose viewer, editor or owner.')
+          await drawings.share(request.person, kind, request.params.id, request.params.person, role)
+          return reply.code(204).send()
+        })
+        api.delete<WithMember>(`/${kind}s/:id/members/:person`, async ({ person, params }, reply) => {
+          await drawings.unshare(person, kind, params.id, params.person)
+          return reply.code(204).send()
+        })
+      }
+    },
+    { prefix: '/api' }
+  )
+
+  app.addHook('onReady', () => drawings.clearDeleted())
+  const daily = setInterval(() => void drawings.clearDeleted().catch(() => console.error("Deleted drawings couldn't be cleared.")), 24 * 60 * 60 * 1000)
+  daily.unref()
+  app.addHook('onClose', async () => clearInterval(daily))
+  return app
+}

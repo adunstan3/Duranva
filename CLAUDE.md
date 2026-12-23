@@ -11,6 +11,7 @@ The agreed features are in [feature-list.md](feature-list.md). Colours, fonts an
 - `npm run typecheck` and `npm run lint`: static checks
 - `npm run test:unit`: unit tests for the scene, geometry and history
 - `npm run test:e2e`: build the app and run the Playwright tests
+- `npm run server`: start a local server with made-up people, see [server](server/README.md)
 - `npm run release`: build the installer into `release/`. Add `-- --publish` to put it on GitHub Releases
 
 End-to-end tests must run without showing app windows on the user's screen. The test fixture sets `DURANVA_HEADLESS=1`, which keeps the window hidden and renders it off-screen. Launch the app through that fixture in every test.
