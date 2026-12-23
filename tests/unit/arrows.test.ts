@@ -175,6 +175,25 @@ describe('shaped arrows', () => {
     expect(corners()).toEqual([[100, 50], [250, 50], [250, -50], [340, -50]])
   })
 
+  it('keep every bend but the nearest when a box is dragged, even if they came from an older version', () => {
+    // Older versions kept points that the arrow passed through, and found the way between them again each time.
+    // The bottom of this U used to follow the bottom of the box.
+    connect({ route: 'elbow', points: [{ x: 0, y: 0 }, { x: 200, y: 90 }, { x: 230, y: 20 }, { x: 0, y: 0 }] })
+    const before = corners()
+    expect(arrow().squareFrom).toBeNull()
+    expect(before.slice(1, 5)).toEqual([[200, 50], [200, 110], [230, 110], [230, 0]])
+    editor.select([all()[0]!.id])
+    for (const y of [-15, -5, -40, 160]) {
+      editor.moveSelection({ x: -10, y })
+      const [start, ...rest] = corners()
+      expect(start).toEqual([all()[0]!.x + 100, all()[0]!.y + 50])
+      expect(rest[0]).toEqual([before[1]![0], start![1]])
+      expect(rest.slice(1)).toEqual(before.slice(2))
+    }
+    for (let i = 0; i < 4; i++) editor.undo()
+    expect(corners()).toEqual(before)
+  })
+
   it('leave a piece behind at each end when a straight one is dragged, and can be straightened', () => {
     shaped([[0, 500], [200, 500]])
     slide(0, 560)
