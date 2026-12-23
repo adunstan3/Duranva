@@ -88,7 +88,6 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     ...style,
     rotation: 0,
     text: '',
-    data: [],
     cells: kind === 'table' ? blankCells(3, 3) : [],
     hasHeader: true,
     showDistance: false,

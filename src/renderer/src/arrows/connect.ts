@@ -41,8 +41,7 @@ export function connect(source: SceneElement, side: number, centre: Point | null
     id: crypto.randomUUID(),
     x: to.x - source.width / 2,
     y: to.y - source.height / 2,
-    text: source.kind === 'text' ? source.text : '',
-    data: []
+    text: source.kind === 'text' ? source.text : ''
   }
   const start = attach(source, side)
   // The copy is joined on whichever side faces back towards the first shape.
