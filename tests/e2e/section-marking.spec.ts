@@ -21,7 +21,7 @@ test('a section has its own classification, and a higher one raises the drawing 
 
   // The same menu as that of the drawing.
   await openMenu(page, 2)
-  await expect(page.getByRole('menuitemradio')).toHaveText([/UNCLASSIFIED/, /CUI/, /SECRET/, /TOP SECRET/, /Something else/])
+  await expect(page.getByRole('menuitemradio')).toHaveText([/UNCLASSIFIED/, /CUI/, /SECRET$/, /SECRET\/\/REL TO USA, FVEY/, /TOP SECRET/, /Something else/])
   await expect(page.getByRole('menuitemradio', { name: 'UNCLASSIFIED' })).toBeChecked()
   await expect(page.getByRole('menuitemradio', { name: 'TOP SECRET' })).toBeDisabled()
   await page.screenshot({ path: testInfo.outputPath('menu.png') })
@@ -43,13 +43,19 @@ test('a section has its own classification, and a higher one raises the drawing 
   await expect(bands(page)).toHaveText(['UNCLASSIFIED', 'UNCLASSIFIED', 'SECRET', 'SECRET'])
   await page.screenshot({ path: testInfo.outputPath('raised.png') })
 
-  // Something that isn't higher needs no warning, also when it's typed.
+  // Something typed is higher than SECRET until it's moved.
   await openMenu(page, 0)
   await choose(page, 'Something else')
   const dialog = page.getByRole('dialog', { name: 'Classification of Section 1' })
   await dialog.getByRole('radio', { name: 'Something else' }).check()
   await dialog.getByRole('textbox', { name: 'Marking', exact: true }).fill('COMPANY PROPRIETARY')
   await dialog.getByRole('button', { name: 'Apply' }).click()
+  await warning.getByRole('button', { name: 'Cancel' }).click()
+  await openMenu(page, 0)
+  const own = page.getByRole('menuitemradio', { name: 'COMPANY PROPRIETARY' })
+  await own.dragTo(page.getByRole('menuitemradio', { name: 'CUI' }), { targetPosition: { x: 60, y: 4 } })
+  await expect(page.getByRole('menuitemradio')).toHaveText([/UNCLASSIFIED/, /COMPANY PROPRIETARY/, /CUI/, /SECRET$/, /FVEY/, /TOP SECRET/, /Something else/])
+  await own.click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(bands(page)).toHaveText(['COMPANY PROPRIETARY', 'COMPANY PROPRIETARY', 'SECRET', 'SECRET'])
   await expect(strips(page)).toHaveText(['SECRET', 'SECRET'])

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { parseCustomMarkings, type CustomMarking } from '../scene/marking'
 import { maximumSides, minimumSides } from '../scene/outline'
 
 export interface Pen {
@@ -28,6 +29,8 @@ export interface Preferences {
   readonly words: readonly string[]
   /** Library items, by their ID. */
   readonly favourites: readonly string[]
+  /** Classifications of the user's own, from lowest to highest. */
+  readonly classifications: readonly CustomMarking[]
   /** For the next polygon. */
   readonly sides: number
   readonly pen: Pen
@@ -43,6 +46,7 @@ const defaults: Preferences = {
   shortcuts: {},
   words: [],
   favourites: [],
+  classifications: [],
   sides: 6,
   pen: { stroke: '#D32F2F', strokeWidth: 4 },
   highlighter: { stroke: '#FBC02D', strokeWidth: 24 }
@@ -69,6 +73,7 @@ function load(): Preferences {
       ),
       words: Array.isArray(saved.words) ? saved.words.filter((word) => typeof word === 'string') : [],
       favourites: Array.isArray(saved.favourites) ? saved.favourites.filter((id) => typeof id === 'string') : [],
+      classifications: parseCustomMarkings(saved.classifications),
       sides: typeof saved.sides === 'number' && Number.isInteger(saved.sides) && saved.sides >= minimumSides && saved.sides <= maximumSides ? saved.sides : defaults.sides,
       pen: isPen(saved.pen) ? saved.pen : defaults.pen,
       highlighter: isPen(saved.highlighter) ? saved.highlighter : defaults.highlighter

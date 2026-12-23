@@ -8,19 +8,20 @@ export interface MenuPosition {
   y: number
 }
 
-const width = 230
+const usualWidth = 230
 const rowHeight = 32
 
 interface MenuProps {
   position: MenuPosition
   /** Used to keep the menu inside the window. */
   height: number
+  width?: number
   onClose: () => void
   children: ReactNode
 }
 
 /** A menu at the mouse that closes on Escape or a click elsewhere. */
-export function MenuAt({ position, height, onClose, children }: MenuProps) {
+export function MenuAt({ position, height, width = usualWidth, onClose, children }: MenuProps) {
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {

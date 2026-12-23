@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { decodeDrawing, encodeDrawing } from '../../src/renderer/src/document/drva'
 import { Editor } from '../../src/renderer/src/editor/editor'
 import { pageTargets, pictureTarget } from '../../src/renderer/src/export/targets'
-import { isHigher, markableSections, markingOf } from '../../src/renderer/src/scene/marking'
+import { isHigher, markableSections, markingOf, markingsInOrder, moveCustom, parseCustomMarkings, withCustom } from '../../src/renderer/src/scene/marking'
 import { markings } from '../../src/renderer/src/scene/settings'
 
 const [unclassified, cui, secret] = markings as [(typeof markings)[0], (typeof markings)[0], (typeof markings)[0]]
@@ -22,7 +22,8 @@ const shown = (editor: Editor) => {
 }
 
 it('knows which classification is higher', () => {
-  const ordered = [unclassified, other('COMPANY PROPRIETARY'), cui, other('Confidential'), secret, other('SECRET//NOFORN'), markings[3]!]
+  const ordered = [...markings.slice(0, -1), other('SECRET//NOFORN'), markings.at(-1)!, other('TOP SECRET//SI')]
+  expect(markings.map((m) => m.text)).toEqual(['UNCLASSIFIED', 'CUI', 'SECRET', 'SECRET//REL TO USA, FVEY', 'TOP SECRET'])
   ordered.forEach((a, i) => ordered.forEach((b, j) => expect(isHigher(a, b), `${a.text} above ${b.text}`).toBe(i > j)))
   expect(isHigher(unclassified, null)).toBe(true)
   expect(isHigher(other('FOR ALPHA'), other('FOR BRAVO'))).toBe(false)
@@ -91,4 +92,30 @@ it('exports each section with its own classification', () => {
   expect(pageTargets(scene, undefined, false, false).map((page) => page.marking)).toEqual([null, null])
   expect(pictureTarget(scene, 'One', [first])!.marking).toEqual(unclassified)
   expect(pictureTarget(scene, 'All')!.marking).toEqual(secret)
+})
+
+it('puts custom classifications below only TOP SECRET, until they are moved', () => {
+  const texts = (custom: Parameters<typeof markingsInOrder>[0]) => markingsInOrder(custom).map((m) => m.text)
+  let custom = withCustom(withCustom([], other('ALPHA')), other('BRAVO'))
+  expect(texts(custom)).toEqual(['UNCLASSIFIED', 'CUI', 'SECRET', 'SECRET//REL TO USA, FVEY', 'ALPHA', 'BRAVO', 'TOP SECRET'])
+  expect(isHigher(other('BRAVO'), other('ALPHA'), custom)).toBe(true)
+  expect(isHigher(other('BRAVO'), markings.at(-1)!, custom)).toBe(false)
+
+  custom = moveCustom(custom, other('BRAVO'), other('ALPHA'), 'below')
+  expect(isHigher(other('BRAVO'), other('ALPHA'), custom)).toBe(false)
+  custom = moveCustom(custom, other('BRAVO'), cui, 'below')
+  custom = moveCustom(custom, other('ALPHA'), markings.at(-1)!, 'above')
+  expect(texts(custom)).toEqual(['UNCLASSIFIED', 'BRAVO', 'CUI', 'SECRET', 'SECRET//REL TO USA, FVEY', 'TOP SECRET', 'ALPHA'])
+  expect(isHigher(cui, other('BRAVO'), custom)).toBe(true)
+  // The provided ones stay put.
+  expect(moveCustom(custom, cui, secret, 'above')).toEqual(custom)
+  expect(texts(moveCustom(custom, other('BRAVO'), unclassified, 'below'))[0]).toBe('BRAVO')
+
+  // The same words are the same classification.
+  expect(withCustom(custom, { text: 'bravo', colour: '#111111' })).toHaveLength(2)
+  expect(withCustom(custom, { text: 'secret', colour: '#111111' })).toEqual(custom)
+  expect(parseCustomMarkings(JSON.parse(JSON.stringify(custom)))).toEqual(custom)
+  expect(parseCustomMarkings([null, { text: 'CUI', colour: '#111111' }, { text: 'A', colour: 'red' }, { text: 'B', colour: '#111111', after: 'x' }, { text: 'b', colour: '#111111' }])).toEqual([
+    { text: 'B', colour: '#111111', after: 'SECRET//REL TO USA, FVEY' }
+  ])
 })

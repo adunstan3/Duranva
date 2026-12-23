@@ -1,24 +1,80 @@
 import type { Scene, SceneElement } from './model'
-import type { Marking, Settings } from './settings'
+import { markings, parseMarking, type Marking, type Settings } from './settings'
 
-/** From lowest to highest. A marking such as SECRET//NOFORN counts by how it starts. */
-const levels = [/^UNCLASSIFIED\b/, null, /^CUI\b/, /^CONFIDENTIAL\b/, /^SECRET\b/, /^TOP SECRET\b/] as const
-/** Something else, such as COMPANY PROPRIETARY: more than unclassified, but less than anything official. */
-const otherLevel = levels.indexOf(null)
-
-function levelOf({ text }: Marking): number {
-  const found = levels.findIndex((level) => level?.test(text.trim().toUpperCase()))
-  return found < 0 ? otherLevel : found
+/** One that the user added. They're listed from lowest to highest. */
+export interface CustomMarking extends Marking {
+  /** The provided marking that this is above. Null if it's below all of them. */
+  readonly after: string | null
 }
 
+/** For classifications of the user's own, until they choose another. */
+export const customColour = '#C8102E'
+
+const topSecret = markings.at(-1)!.text
+const belowTopSecret = markings.at(-2)!.text
+const maximumCustom = 100
+
+const keyOf = (text: string) => text.trim().toUpperCase()
+export const isSameText = (a: Marking | null, b: Marking | null) => !!a && !!b && keyOf(a.text) === keyOf(b.text)
+export const providedMarking = (text: string): Marking | undefined => markings.find((m) => m.text === keyOf(text))
 export const isSameMarking = (a: Marking | null, b: Marking | null) => a?.text === b?.text && a?.colour === b?.colour
 
-/** At the same level, a marking that adds something to the other is the higher one. */
-export function isHigher(marking: Marking, other: Marking | null): boolean {
+/** Above everything provided but TOP SECRET, unless it's a kind of TOP SECRET itself. */
+const usualPlace = (text: string) => (keyOf(text).startsWith(topSecret) ? topSecret : belowTopSecret)
+
+/** Every classification to choose from, from lowest to highest. */
+export const markingsInOrder = (custom: readonly CustomMarking[]): Marking[] =>
+  [null, ...markings].flatMap((provided) => [...(provided ? [provided] : []), ...custom.filter((m) => m.after === (provided?.text ?? null))])
+
+/** Remembers a classification, above the user's others. One with the same words gets its colour. */
+export function withCustom(custom: readonly CustomMarking[], { text, colour }: Marking): CustomMarking[] {
+  if (providedMarking(text)) return [...custom]
+  if (custom.some((m) => isSameText(m, { text, colour }))) return custom.map((m) => (isSameText(m, { text, colour }) ? { ...m, text, colour } : m))
+  return [...custom, { text, colour, after: usualPlace(text) }]
+}
+
+/** Moves one of the user's own just below or above another one. The provided ones never move. */
+export function moveCustom(custom: readonly CustomMarking[], moved: Marking, target: Marking, side: 'below' | 'above'): CustomMarking[] {
+  if (isSameText(moved, target) || !custom.some((m) => isSameText(m, moved))) return [...custom]
+  const order = markingsInOrder(custom).filter((m) => !isSameText(m, moved))
+  order.splice(order.findIndex((m) => isSameText(m, target)) + (side === 'above' ? 1 : 0), 0, moved)
+  let after: string | null = null
+  return order.flatMap(({ text, colour }): CustomMarking[] => {
+    if (!providedMarking(text)) return [{ text, colour, after }]
+    after = text
+    return []
+  })
+}
+
+/** Checks what was saved. */
+export function parseCustomMarkings(input: unknown): CustomMarking[] {
+  if (!Array.isArray(input)) return []
+  const seen = new Set<string>()
+  return input.slice(0, maximumCustom).flatMap((raw: unknown): CustomMarking[] => {
+    const marking = parseMarking(raw)
+    if (!marking || providedMarking(marking.text) || seen.has(keyOf(marking.text))) return []
+    seen.add(keyOf(marking.text))
+    const { after } = raw as Record<string, unknown>
+    const isPlace = after === null || markings.some((m) => m.text === after)
+    return [{ ...marking, after: isPlace ? (after as string | null) : usualPlace(marking.text) }]
+  })
+}
+
+/** One from somebody else's drawing counts as if it had just been added. */
+function rankOf(marking: Marking, custom: readonly CustomMarking[]): number {
+  const order = markingsInOrder(custom)
+  const found = order.findIndex((m) => isSameText(m, marking))
+  if (found >= 0) return found
+  const place = usualPlace(marking.text)
+  return order.findIndex((m) => m.text === place) + custom.filter((m) => m.after === place).length + 0.5
+}
+
+/** Between two that the user hasn't ordered, one that adds something to the other is the higher one. */
+export function isHigher(marking: Marking, other: Marking | null, custom: readonly CustomMarking[] = []): boolean {
   if (!other) return true
-  const [level, otherOne] = [levelOf(marking), levelOf(other)]
-  if (level !== otherOne) return level > otherOne
-  const [text, start] = [marking.text.trim().toUpperCase(), other.text.trim().toUpperCase()]
+  const [rank, otherRank] = [rankOf(marking, custom), rankOf(other, custom)]
+  if (rank !== otherRank) return rank > otherRank
+  const [text, start] = [keyOf(marking.text), keyOf(other.text)]
   return text !== start && text.startsWith(start)
 }
 
@@ -30,5 +86,5 @@ export const markableSections = (scene: Scene): SceneElement[] =>
   scene.order.map((id) => scene.elements[id]!).filter((e) => e.kind === 'section' && !e.isMaster)
 
 /** The sections that a drawing with this classification would mark too low. */
-export const sectionsAbove = (scene: Scene, marking: Marking): SceneElement[] =>
-  markableSections(scene).filter((e) => e.marking && isHigher(e.marking, marking))
+export const sectionsAbove = (scene: Scene, marking: Marking, custom: readonly CustomMarking[] = []): SceneElement[] =>
+  markableSections(scene).filter((e) => e.marking && isHigher(e.marking, marking, custom))

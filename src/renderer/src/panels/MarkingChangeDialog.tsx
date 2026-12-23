@@ -1,10 +1,12 @@
 import { useEditor } from '../editor/useEditor'
+import { usePreferences } from '../editor/preferences'
 import { sectionsAbove } from '../scene/marking'
 import { Dialog } from './Dialog'
 
 /** Shown when a section and the drawing around it wouldn't agree. */
 export function MarkingChangeDialog() {
   const { editor, state } = useEditor()
+  const { classifications } = usePreferences()
   const { scene, markingRequest } = state
   const wanted = markingRequest?.marking
   if (!wanted) return null
@@ -12,7 +14,7 @@ export function MarkingChangeDialog() {
   const section = markingRequest.section ? scene.elements[markingRequest.section] : null
 
   if (!section) {
-    const names = sectionsAbove(scene, wanted).map((e) => e.name)
+    const names = sectionsAbove(scene, wanted, classifications).map((e) => e.name)
     return (
       <Dialog title="Some sections are higher" onClose={close}>
         <p>The drawing can&apos;t be {wanted.text}, because these sections have a higher classification. Change them first.</p>

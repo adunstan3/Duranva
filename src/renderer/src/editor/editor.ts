@@ -40,6 +40,7 @@ import {
 import { createMaster, pagesIn } from '../scene/masters'
 import { sceneOf, type Version } from '../scene/versions'
 import type { TypesetEquation } from '../equations/typeset'
+import { getPreferences } from './preferences'
 import { isHigher, markableSections, sectionsAbove } from '../scene/marking'
 import type { LayerSet, Marking, Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
@@ -231,7 +232,7 @@ export class Editor {
     const before = this.state.scene.settings.marking
     const highest = operations.reduce((top, operation) => {
       const added = operation.type === 'add' && operation.element.kind === 'section' ? operation.element.marking : null
-      return added && isHigher(added, top) ? added : top
+      return added && isHigher(added, top, getPreferences().classifications) ? added : top
     }, before)
     return highest && highest !== before ? this.raiseOperations(highest) : []
   }
@@ -244,10 +245,21 @@ export class Editor {
   /** Changes the classification of a section or, without one, of the drawing. Asks first if the two wouldn't agree. */
   chooseMarking(marking: Marking, section: ElementId | null): void {
     const { scene } = this.state
-    const disagrees = section ? isHigher(marking, scene.settings.marking) : sectionsAbove(scene, marking).length > 0
+    const { classifications } = getPreferences()
+    const disagrees = section ? isHigher(marking, scene.settings.marking, classifications) : sectionsAbove(scene, marking, classifications).length > 0
     if (disagrees) this.set({ dialog: 'marking-change', markingRequest: { section, marking } })
     else if (section) this.commit([{ type: 'update', id: section, patch: { marking } }])
     else this.changeSettings({ marking })
+  }
+
+  /** After the order of classifications has changed, offers to raise a drawing that has become lower than a section. */
+  checkMarkings(): boolean {
+    const { scene } = this.state
+    const { classifications } = getPreferences()
+    const above = scene.settings.marking ? sectionsAbove(scene, scene.settings.marking, classifications) : []
+    const highest = above.find((e) => !above.some((other) => isHigher(other.marking!, e.marking!, classifications)))
+    if (highest) this.chooseMarking(highest.marking!, highest.id)
+    return !!highest
   }
 
   /** Goes ahead with a section that raises the whole drawing. */

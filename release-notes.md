@@ -12,3 +12,4 @@
 - Updating a legend keeps its size, colors and title. It only grows to fit new items.
 - Sections are always behind everything else, and bump into each other instead of overlapping.
 - The boxes of library icons now fit the icons.
+- SECRET//REL TO USA, FVEY is a classification. Your own classifications are kept for every drawing, and you can drag them in the menu to change how high they are.

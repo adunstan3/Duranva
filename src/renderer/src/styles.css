@@ -405,6 +405,50 @@ button:focus-visible {
   background: var(--workspace);
 }
 
+.marking-row {
+  position: relative;
+  display: flex;
+}
+
+.marking-row[draggable='true'] {
+  cursor: grab;
+}
+
+.marking-row .marking-sample {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-menu .remove-marking {
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  padding: 0;
+  font-size: 16px;
+}
+
+/* Lower classifications are at the top. */
+.marking-row.drop-below::after,
+.marking-row.drop-above::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--selection);
+  content: '';
+  pointer-events: none;
+}
+
+.marking-row.drop-below::after {
+  top: -1px;
+}
+
+.marking-row.drop-above::after {
+  bottom: -1px;
+}
+
 .context-menu .tick {
   width: 20px;
   text-align: left;
