@@ -127,3 +127,28 @@ test('duplicates, copies, cuts and pastes', async ({ page }) => {
   await clipboard(['cut', 'paste'])
   await expectBox(shapes(page).nth(3), { x: 160, y: 160, width: 100, height: 100 })
 })
+
+test('collapses everything that is not in a section', async ({ page }, testInfo) => {
+  await draw(page, 'Rectangle', [600, 100], [700, 200])
+  await draw(page, 'Ellipse', [600, 250], [700, 350])
+  const heading = page.getByRole('button', { name: /^Not in a section/ })
+  // Without sections, there's nothing to tell them apart from.
+  await expect(heading).toHaveCount(0)
+  await draw(page, 'Section', [100, 150], [400, 400])
+  await draw(page, 'Polygon', [150, 200], [250, 300])
+  await expect(heading).toHaveAttribute('aria-expanded', 'true')
+  await expect(heading).toContainText('2')
+  await expect.poll(() => layerNames(page)).toEqual(['Ellipse 1', 'Rectangle 1', 'Section 1', 'Polygon 1'])
+  await page.screenshot({ path: testInfo.outputPath('open.png') })
+
+  await heading.click()
+  await expect(heading).toHaveAttribute('aria-expanded', 'false')
+  await expect.poll(() => layerNames(page)).toEqual(['Section 1', 'Polygon 1'])
+  // They're only out of the list.
+  await expect(shapes(page)).toHaveCount(4)
+  await page.screenshot({ path: testInfo.outputPath('collapsed.png') })
+  await heading.click()
+  await layer(page, 'Ellipse 1').dragTo(layer(page, 'Section 1'))
+  await expect(heading).toContainText('1')
+  await expect.poll(() => layerNames(page)).toEqual(['Rectangle 1', 'Section 1', 'Ellipse 1', 'Polygon 1'])
+})

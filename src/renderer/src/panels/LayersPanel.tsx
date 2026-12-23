@@ -1,10 +1,13 @@
-import { useState, type DragEvent, type MouseEvent } from 'react'
+import { useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { useEditor } from '../editor/useEditor'
 import type { ElementId, SceneElement } from '../scene/model'
 import { childrenOf, isContainer, isHidden, type DropPosition } from '../scene/tree'
 import { Icon } from './LayerIcon'
 import { LayerSets } from './LayerSets'
 import type { MenuPosition } from './ContextMenu'
+
+/** Stands for everything outside the sections in the list of what's collapsed. */
+const outside = ''
 
 export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => void }) {
   const { editor, state } = useEditor()
@@ -34,8 +37,38 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
   /** Front to back, so the top of the list is the top of the drawing. Then the sections, in the order of the pages. */
   const rows = (parent: ElementId | null, depth: number) => {
     const inside = childrenOf(scene, parent)
-    const listed = [...inside.filter((id) => !isSection(id)).reverse(), ...inside.filter(isSection)]
-    return <ul role={depth ? 'group' : undefined}>{listed.map((id) => row(scene.elements[id]!, depth))}</ul>
+    const [loose, sections] = [inside.filter((id) => !isSection(id)).reverse(), inside.filter(isSection)]
+    const list = (ids: readonly ElementId[], at: number) => ids.map((id) => row(scene.elements[id]!, at))
+    // Only worth a heading when there are sections to tell them apart from.
+    const hasHeading = loose.length > 0 && sections.length > 0
+    return (
+      <ul role={depth ? 'group' : undefined}>
+        {hasHeading ? looseRows(loose.length, () => list(loose, depth + 1)) : list(loose, depth)}
+        {list(sections, depth)}
+      </ul>
+    )
+  }
+
+  const toggle = (id: ElementId) => {
+    const next = new Set(collapsed)
+    if (!next.delete(id)) next.add(id)
+    setCollapsed(next)
+  }
+
+  const looseRows = (count: number, contents: () => ReactNode) => {
+    const isOpen = !collapsed.has(outside)
+    return (
+      <li>
+        <button type="button" className="layer loose-layers" aria-expanded={isOpen} onClick={() => toggle(outside)}>
+          <span className="small">
+            <Icon name={isOpen ? 'open' : 'closed'} />
+          </span>
+          Not in a section
+          <span className="count">{count}</span>
+        </button>
+        {isOpen && <ul role="group">{contents()}</ul>}
+      </li>
+    )
   }
 
   const row = (element: SceneElement, depth: number) => {
@@ -80,12 +113,7 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
               className="small"
               aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${label}`}
               aria-expanded={isOpen}
-              onClick={() => {
-                const next = new Set(collapsed)
-                if (isOpen) next.add(id)
-                else next.delete(id)
-                setCollapsed(next)
-              }}
+              onClick={() => toggle(id)}
             >
               <Icon name={isOpen ? 'open' : 'closed'} />
             </button>
