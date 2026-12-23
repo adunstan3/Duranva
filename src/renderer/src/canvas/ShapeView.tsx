@@ -7,7 +7,7 @@ import { centreOf } from '../scene/geometry'
 import { formatDistance, labelled } from '../scene/labels'
 import type { SceneElement } from '../scene/model'
 import type { MapScale } from '../scene/settings'
-import { cornersOf, coveragePaths, scaledOutline } from '../scene/outline'
+import { cornersOf, coveragePaths, isOpenLine, scaledOutline } from '../scene/outline'
 import { fontStack } from '../text/fonts'
 import { layoutText } from '../text/layout'
 
@@ -134,8 +134,25 @@ function Outline({ element }: { element: SceneElement }) {
         </>
       )
     }
-    case 'freeform':
-      return <path {...common} strokeLinejoin="round" fillRule="evenodd" d={scaledOutline(element)} />
+    case 'freeform': {
+      const edge = scaledOutline(element)
+      if (!isOpenLine(element)) return <path {...common} strokeLinejoin="round" fillRule="evenodd" d={edge} />
+      const isFilled = element.fill !== 'transparent'
+      return (
+        <>
+          <path className="hit-area" data-export="skip" d={edge} fill="none" stroke="transparent" strokeWidth={Math.max(12, element.strokeWidth)} />
+          <path
+            {...common}
+            // What a line goes round can still be clicked.
+            fill={isFilled ? element.fill : 'none'}
+            strokeLinecap={element.strokeStyle === 'dashed' ? undefined : 'round'}
+            strokeLinejoin="round"
+            fillRule="evenodd"
+            d={edge}
+          />
+        </>
+      )
+    }
     case 'triangle':
     case 'diamond':
     case 'polygon': {

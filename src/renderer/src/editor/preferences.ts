@@ -1,17 +1,37 @@
 import { useSyncExternalStore } from 'react'
 
+export interface Pen {
+  readonly stroke: string
+  readonly strokeWidth: number
+}
+
 /** How this person likes their workspace. Kept on their computer, not in the drawing. */
 interface Preferences {
   readonly rulers: boolean
+  readonly pen: Pen
+  readonly highlighter: Pen
 }
 
 const key = 'duranva.preferences'
-const defaults: Preferences = { rulers: true }
+const defaults: Preferences = {
+  rulers: true,
+  pen: { stroke: '#D32F2F', strokeWidth: 4 },
+  highlighter: { stroke: '#FBC02D', strokeWidth: 24 }
+}
+
+const isPen = (value: unknown): value is Pen => {
+  const { stroke, strokeWidth } = (value ?? {}) as Partial<Pen>
+  return /^#[\dA-F]{6}$/i.test(String(stroke)) && typeof strokeWidth === 'number' && strokeWidth > 0 && strokeWidth <= 100
+}
 
 function load(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
-    return { rulers: typeof saved.rulers === 'boolean' ? saved.rulers : defaults.rulers }
+    return {
+      rulers: typeof saved.rulers === 'boolean' ? saved.rulers : defaults.rulers,
+      pen: isPen(saved.pen) ? saved.pen : defaults.pen,
+      highlighter: isPen(saved.highlighter) ? saved.highlighter : defaults.highlighter
+    }
   } catch {
     return defaults
   }

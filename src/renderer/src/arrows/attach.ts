@@ -1,6 +1,6 @@
 import { boundsOf, centreOf, closestOnSegment, rotatePoint, type Point } from '../scene/geometry'
 import type { Attachment, ElementId, SceneElement } from '../scene/model'
-import { outlineOf } from '../scene/outline'
+import { isOpenLine, outlineOf } from '../scene/outline'
 import type { Side } from './routing'
 
 export const canAttachTo = ({ kind }: SceneElement) => kind !== 'arrow' && kind !== 'group'
@@ -76,7 +76,7 @@ const bigShape = 240
 /** Finds the shape an arrow end should stick to. Distances are in screen pixels. */
 export function findSnap(elements: readonly SceneElement[], point: Point, zoom: number, exclude?: ElementId): Snap | null {
   for (const target of elements.toReversed()) {
-    if (!canAttachTo(target) || target.id === exclude || target.width <= 0 || target.height <= 0) continue
+    if (!canAttachTo(target) || isOpenLine(target) || target.id === exclude || target.width <= 0 || target.height <= 0) continue
     const margin = reach / zoom
     const box = boundsOf(target)
     if (

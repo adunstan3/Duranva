@@ -1,6 +1,7 @@
 import { createElement } from '../scene/defaults'
 import { centreOf, rotatePoint, type Point } from '../scene/geometry'
 import type { Attachment, SceneElement } from '../scene/model'
+import { isOpenLine } from '../scene/outline'
 import { anchorsOf, type Snap } from './attach'
 import { solveArrow } from './solve'
 
@@ -18,7 +19,8 @@ export interface Connection {
   readonly arrow: SceneElement
 }
 
-export const canConnect = ({ kind }: SceneElement) => !['arrow', 'group', 'section', 'coverage'].includes(kind)
+export const canConnect = (element: SceneElement) =>
+  !['arrow', 'group', 'section', 'coverage'].includes(element.kind) && !isOpenLine(element)
 
 function attach(element: SceneElement, side: number): Attachment {
   const { x, y } = rotatePoint(anchorsOf(element)[side]!, centreOf(element), -element.rotation)

@@ -4,7 +4,7 @@ import { expect, test } from './fixtures'
 test('draws every shape, then returns to the select tool', async ({ page }, testInfo) => {
   await draw(page, 'Rectangle', [100, 120], [260, 220])
   await draw(page, 'Ellipse', [300, 120], [460, 220])
-  await draw(page, 'Triangle', [100, 280], [260, 400])
+  await draw(page, 'Triangle', [130, 280], [260, 400])
   await draw(page, 'Diamond', [300, 280], [460, 400])
   await expect(shapes(page)).toHaveCount(4)
   await expectBox(shapes(page).nth(0), { x: 100, y: 120, width: 160, height: 100 })

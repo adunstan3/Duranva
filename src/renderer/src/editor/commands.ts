@@ -155,6 +155,8 @@ export const generalCommands: readonly Command[] = [
   tool('section', 'Section', 'S'),
   tool('text', 'Text', 'T'),
   tool('note', 'Sticky note', 'N'),
+  tool('pen', 'Pen', 'B'),
+  tool('highlighter', 'Highlighter', 'M'),
   ...Object.entries(pageFormats).map(
     ([format, { label }]): Command => ({ label: `Add page: ${label}`, isAvailable: always, run: (e) => e.addPage(format as PageFormat) })
   )
