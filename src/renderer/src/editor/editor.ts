@@ -44,6 +44,7 @@ import { symbolArt, symbolName } from '../library/library'
 import { presets, type Preset } from '../library/presets'
 import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
+import { matchStyle } from './copiedStyle'
 import { buildLegend, legendName } from './legend'
 import type { Connection } from '../arrows/connect'
 import { completePatches, solveArrow } from '../arrows/solve'
@@ -108,6 +109,7 @@ export class Editor {
   }
   private undoStack: HistoryEntry[] = []
   private redoStack: HistoryEntry[] = []
+  private copiedStyle: SceneElement | null = null
   private readonly listeners = new Set<() => void>()
 
   readonly getState = (): EditorState => this.state
@@ -374,6 +376,20 @@ export class Editor {
   changeSelection(change: (element: SceneElement) => ElementPatch): void {
     this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, change(e)])))
     this.commitPreview()
+  }
+
+  /** Remembers how the front selected element looks. */
+  copyStyle(): void {
+    this.copiedStyle = this.selectedElements().at(-1) ?? this.copiedStyle
+  }
+
+  get hasCopiedStyle(): boolean {
+    return this.copiedStyle !== null
+  }
+
+  pasteStyle(): void {
+    const source = this.copiedStyle
+    if (source) this.changeSelection((element) => matchStyle(source, element))
   }
 
   styleSelection(patch: ElementPatch, previewOnly = false): void {
