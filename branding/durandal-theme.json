@@ -22,7 +22,32 @@
     "selection": "#146696",
     "workspace": "#EAEAEE",
     "panel": "#FFFFFF",
-    "text": "#001828"
+    "text": "#001828",
+    "line": "#D5D5DC",
+    "fieldLine": "#C9C9D2",
+    "field": "#FFFFFF",
+    "accent": "#084A79",
+    "danger": "#B3261E",
+    "canvas": "#EAEAEE",
+    "canvasDot": "#C4C4CC"
+  },
+  "uiDark": {
+    "topBar": "#03141F",
+    "topBarText": "#FFFFFF",
+    "primary": "#146696",
+    "primaryHover": "#1D7DB5",
+    "primaryText": "#FFFFFF",
+    "selection": "#146696",
+    "workspace": "#1C3547",
+    "panel": "#0C2333",
+    "text": "#E6EDF2",
+    "line": "#27445A",
+    "fieldLine": "#3B5A70",
+    "field": "#07192A",
+    "accent": "#7CC0EC",
+    "danger": "#FF9C94",
+    "canvas": "#C3CAD1",
+    "canvasDot": "#9DA7B0"
   },
   "fonts": { "heading": "Space Grotesk", "body": "Raleway", "canvasDefault": "Calibri", "canvasFallback": "Carlito" }
 }

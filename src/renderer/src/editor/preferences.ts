@@ -8,6 +8,7 @@ export interface Pen {
 /** How this person likes their workspace. Kept on their computer, not in the drawing. */
 interface Preferences {
   readonly rulers: boolean
+  readonly dark: boolean
   readonly pen: Pen
   readonly highlighter: Pen
 }
@@ -15,6 +16,7 @@ interface Preferences {
 const key = 'duranva.preferences'
 const defaults: Preferences = {
   rulers: true,
+  dark: false,
   pen: { stroke: '#D32F2F', strokeWidth: 4 },
   highlighter: { stroke: '#FBC02D', strokeWidth: 24 }
 }
@@ -29,6 +31,7 @@ function load(): Preferences {
     const saved = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
     return {
       rulers: typeof saved.rulers === 'boolean' ? saved.rulers : defaults.rulers,
+      dark: saved.dark === true,
       pen: isPen(saved.pen) ? saved.pen : defaults.pen,
       highlighter: isPen(saved.highlighter) ? saved.highlighter : defaults.highlighter
     }
@@ -48,9 +51,11 @@ export function changePreferences(changes: Partial<Preferences>): void {
 
 export const getPreferences = () => current
 
+export function onPreferencesChanged(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
 export function usePreferences(): Preferences {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener)
-    return () => listeners.delete(listener)
-  }, getPreferences)
+  return useSyncExternalStore(onPreferencesChanged, getPreferences)
 }

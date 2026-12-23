@@ -127,7 +127,9 @@ export const toolCommands: readonly Command[] = [
     isAvailable: (e) => e.getState().scene.order.length > 0,
     run: (e) => e.openDialog('save-template')
   },
-  { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') }
+  { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') },
+  { label: 'Dark mode', isAvailable: () => !getPreferences().dark, run: () => changePreferences({ dark: true }) },
+  { label: 'Light mode', isAvailable: () => getPreferences().dark, run: () => changePreferences({ dark: false }) }
 ]
 
 const always = () => true
