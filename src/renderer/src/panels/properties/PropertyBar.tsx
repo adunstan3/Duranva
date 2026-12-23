@@ -5,7 +5,7 @@ import { useEditor } from '../../editor/useEditor'
 import { isShape, pageFormats, type ShapeKind, type ArrowHead, type ArrowRoute, type LinkType, type ElementPatch, type ElementStyle, type SceneElement } from '../../scene/model'
 import { canRecolour } from '../../library/library'
 import { linkStyles } from '../../arrows/links'
-import { maximumRings, maximumStarDepth } from '../../scene/outline'
+import { isOpenLine, maximumRings, maximumStarDepth } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
 import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
@@ -83,6 +83,8 @@ export function PropertyBar() {
   const hasShapes = elements.some((e) => e.kind !== 'arrow')
   const hasFill = elements.some((e) => e.kind !== 'arrow' && !e.isHighlight)
   const hasColours = elements.some((e) => e.kind !== 'symbol' || canRecolour(e.symbol))
+  // Arrows, strokes and symbols are nothing but lines, so those can't do without.
+  const hasBorder = (e: SceneElement) => e.kind !== 'arrow' && e.kind !== 'symbol' && !e.isHighlight && !isOpenLine(e)
   const { scale } = state.scene.settings
   const shown = { ...front, ...state.preview[front.id] }
   const preview = (patch: ElementPatch) => editor.styleSelection(patch, true)
@@ -90,6 +92,12 @@ export function PropertyBar() {
     editor.styleSelection(patch)
     // Carry on typing after choosing from a list or moving a slider.
     if (editing && document.activeElement?.matches('select, input[type=range]')) backToTyping()
+  }
+
+  /** Choosing a border colour for something without a border gives it one. */
+  const borderIn = (stroke: string): ElementPatch => {
+    if (stroke === 'transparent') return { strokeWidth: 0 }
+    return front.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke }
   }
 
   const numberField = (
@@ -166,10 +174,10 @@ export function PropertyBar() {
               )}
               <ColourButton
                 label={hasFill ? 'Border' : 'Line'}
-                value={shown.stroke}
-                onPreview={(stroke) => preview({ stroke })}
-                // Choosing a border colour for something without a border should show one.
-                onCommit={(stroke) => commit(shown.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke })}
+                value={hasBorder(front) && shown.strokeWidth === 0 ? 'transparent' : shown.stroke}
+                allowNone={elements.every(hasBorder)}
+                onPreview={(stroke) => preview(borderIn(stroke))}
+                onCommit={(stroke) => commit(borderIn(stroke))}
               />
               {numberField('Width', 'strokeWidth', 0, 100)}
               <PreviewSelect
