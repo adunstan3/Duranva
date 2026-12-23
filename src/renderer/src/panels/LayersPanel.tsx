@@ -145,7 +145,7 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
 
   return (
     <aside className="layers" aria-label="Layers">
-      {scene.order.length === 0 ? <p>Nothing on the canvas yet.</p> : rows(null, 0)}
+      <div className="layer-list">{scene.order.length === 0 ? <p>Nothing on the canvas yet.</p> : rows(null, 0)}</div>
       <LayerSets />
     </aside>
   )
