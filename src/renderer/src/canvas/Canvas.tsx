@@ -34,8 +34,9 @@ import { findOwnItem } from '../library/ownItems'
 import { ownPrefix } from '../panels/OwnLibrary'
 import { symbolType } from '../panels/symbolType'
 import type { MenuPosition } from '../panels/ContextMenu'
+import { assetUrl } from '../document/assets'
 import { useSession } from '../document/useSession'
-import { dragCrop, slideImage } from '../images/crop'
+import { dragCrop, dragEdge, fullImageBounds, slideImage } from '../images/crop'
 import { importFiles } from '../import/importFiles'
 import { CropOverlay } from './CropOverlay'
 import { Rulers } from './Rulers'
@@ -53,8 +54,15 @@ const dragThreshold = 3
 const snapReach = 6
 /** A little further, because a tiny step in an arrow is so easy to miss. */
 const straightReach = 9
+/** How far past its own edge, in screen pixels, a picture has to be pulled before it stretches. */
+const edgeStop = 10
 /** How far, in screen pixels, a stroke may differ from what was drawn. */
 const penDetail = 0.6
+
+/** Whether this drag moves one edge of an image, which crops it. */
+const cropsAtEdge = ({ elements, handle }: { elements: readonly SceneElement[]; handle: Handle }) =>
+  elements.length === 1 && elements[0]!.kind === 'image' && !elements[0]!.equation && handle.length === 1
+
 const clickSize = { width: 160, height: 120 }
 
 /** The box for a new shape. Holding Shift makes it a square, or a polygon whose sides are all as long. */
@@ -384,7 +392,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         // Pictures keep their proportions from the corners unless Shift is held. Shapes do the opposite.
         const { elements, handle } = current
         const isPicture = elements.length === 1 && (elements[0]!.kind === 'symbol' || elements[0]!.kind === 'coverage' || elements[0]!.equation !== '' || (elements[0]!.kind === 'image' && handle.length === 2))
-        const keepAspect = event.shiftKey !== isPicture
+        const keepAspect = !cropsAtEdge(current) && event.shiftKey !== isPicture
         const isTurned = elements.length === 1 && elements[0]!.rotation !== 0
         const snapped =
           keepAspect || isTurned || event.ctrlKey
@@ -392,7 +400,9 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             : snapResize(resizeBounds(current.bounds, handle, delta), handle, current.targets, snapReach / camera.zoom)
         const { x, y } = snapped?.nudge ?? { x: 0, y: 0 }
         setGuides(snapped?.guides ?? [])
-        editor.setPreview(resizePatches(elements, current.bounds, handle, { x: delta.x + x, y: delta.y + y }, keepAspect))
+        const drag = { x: delta.x + x, y: delta.y + y }
+        if (cropsAtEdge(current)) editor.setPreview({ [elements[0]!.id]: dragEdge(elements[0]!, handle, drag, edgeStop / camera.zoom) })
+        else editor.setPreview(resizePatches(elements, current.bounds, handle, drag, keepAspect))
         break
       }
       case 'crop': {
@@ -491,6 +501,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   }
   const cursor = panning ? 'grabbing' : tool === 'hand' || spaceHeld ? 'grab' : tool === 'select' ? 'default' : 'crosshair'
   const selected = drawablesIn(scene, state.selection).filter((e) => !isHidden(scene, e.id))
+  // While an edge is dragged, the hidden part of the picture shows faintly.
+  const croppedNow = !cropping && selected.length === 1 && selected[0]!.kind === 'image' && preview[selected[0]!.id]?.crop ? shown(selected[0]!) : null
   const outline = dragBox?.kind === 'marquee' || dragBox?.kind === 'text' ? dragBox.bounds : null
   const drawing = dragBox && dragBox.kind !== 'marquee' && !outline ? { ...createElement(dragBox.kind, dragBox.bounds), sides, ...(dragBox.kind === 'table' && { cells: cellsFor(dragBox.bounds) }) } : null
 
@@ -600,6 +612,16 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           visibleElements(scene)
             .filter((e) => e.kind === 'section')
             .map((page) => <MarkingBands key={page.id} marking={scene.settings.marking!} area={shown(page)} />)}
+        {croppedNow && (
+          <image
+            className="cropped-away"
+            href={croppedNow.asset ? assetUrl(croppedNow.asset) : undefined}
+            opacity={0.3}
+            preserveAspectRatio="none"
+            transform={`rotate(${croppedNow.rotation} ${centreOf(croppedNow).x} ${centreOf(croppedNow).y})`}
+            {...fullImageBounds(croppedNow)}
+          />
+        )}
         {editing?.isNew && <ShapeView element={editing.element} hideText />}
         {drawnArrow && <ShapeView element={drawnArrow} scale={scene.settings.scale} />}
         {stroke && <ShapeView element={stroke} />}

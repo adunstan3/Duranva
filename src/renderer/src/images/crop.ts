@@ -1,8 +1,6 @@
 import { placeRotated, resizeBounds, rotatePoint, type Bounds, type Handle, type Point } from '../scene/geometry'
 import type { ElementPatch, SceneElement } from '../scene/model'
 
-export const wholeImage: Bounds = { x: 0, y: 0, width: 1, height: 1 }
-
 /** Where the whole picture would be, including the parts that are cropped away. */
 export function fullImageBounds({ x, y, width, height, crop }: SceneElement): Bounds {
   const full = { width: width / crop.width, height: height / crop.height }
@@ -48,6 +46,23 @@ export function slideImage(element: SceneElement, drag: Point): ElementPatch {
   }
 }
 
-export function resetCrop(element: SceneElement): ElementPatch {
-  return { ...placeRotated(element, fullImageBounds(element), element.rotation), crop: wholeImage }
+/**
+ * Moves one edge of an image. Inwards crops it, and outwards brings back what was cropped. Past the
+ * edge of the picture it stretches, but only after a little extra, so it's easy to stop there.
+ */
+export function dragEdge(element: SceneElement, handle: Handle, drag: Point, extra: number): ElementPatch {
+  const cropped = { ...element, ...dragCrop(element, handle, drag) }
+  const full = fullImageBounds(element)
+  const { x, y } = rotatePoint(drag, { x: 0, y: 0 }, -element.rotation)
+  const beyond = {
+    n: full.y - element.y - y,
+    s: element.y + element.height + y - full.y - full.height,
+    w: full.x - element.x - x,
+    e: element.x + element.width + x - full.x - full.width
+  }[handle as 'n' | 's' | 'w' | 'e']
+  const { crop } = cropped
+  if (beyond <= extra) return { x: cropped.x, y: cropped.y, width: cropped.width, height: cropped.height, crop }
+  const reach = handle === 'n' || handle === 'w' ? extra - beyond : beyond - extra
+  const upright = resizeBounds(cropped, handle, handle === 'n' || handle === 's' ? { x: 0, y: reach } : { x: reach, y: 0 })
+  return { ...placeRotated(cropped, upright, element.rotation), crop }
 }

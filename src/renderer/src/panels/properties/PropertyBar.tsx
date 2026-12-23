@@ -4,7 +4,6 @@ import { changePreferences, usePreferences } from '../../editor/preferences'
 import { useEditor } from '../../editor/useEditor'
 import { pageFormats, type ArrowHead, type ArrowRoute, type LinkType, type ElementPatch, type ElementStyle, type SceneElement } from '../../scene/model'
 import { canRecolour } from '../../library/library'
-import { resetCrop } from '../../images/crop'
 import { linkStyles } from '../../arrows/links'
 import { maximumRings, maximumStarDepth } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
@@ -287,20 +286,6 @@ export function PropertyBar() {
             />
           </label>
           {hasShapes && elements.every((e) => e.kind !== 'section') && numberField(elements.every((e) => e.kind === 'coverage') ? 'Direction' : 'Rotation', 'rotation', 0, 359.9)}
-          {front.kind === 'image' && elements.length === 1 && (
-            <Field label="Picture">
-              <button type="button" aria-pressed={state.cropping === front.id} onClick={() => editor.toggleCropping(front.id)}>
-                Crop
-              </button>
-              <button
-                type="button"
-                disabled={front.crop.width === 1 && front.crop.height === 1}
-                onClick={() => commit(resetCrop(front))}
-              >
-                Uncrop
-              </button>
-            </Field>
-          )}
           {front.kind === 'section' && elements.length === 1 && (
             <Field label="Section size">
               <select

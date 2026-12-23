@@ -499,11 +499,6 @@ export class Editor {
     this.setTool('select')
   }
 
-  toggleCropping(id: ElementId): void {
-    if (this.state.cropping === id) this.stopCropping()
-    else this.startEditing(id)
-  }
-
   stopCropping(): void {
     this.set({ cropping: null })
   }

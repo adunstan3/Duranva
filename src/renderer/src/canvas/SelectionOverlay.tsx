@@ -28,9 +28,11 @@ interface HandlesProps {
   cornersOnly?: boolean
   /** Leaves out the corners instead of the sides of a small box, such as a line of text. */
   prefersSides?: boolean
+  /** Draws the sides as bars, because on an image they crop instead of resizing. */
+  hasBars?: boolean
 }
 
-export function ResizeHandles({ box, rotation, prefersSides = false, cornersOnly = false }: HandlesProps) {
+export function ResizeHandles({ box, rotation, prefersSides = false, cornersOnly = false, hasBars = false }: HandlesProps) {
   return handles.map((handle) => {
     const horizontal = handle === 'n' || handle === 's'
     const vertical = handle === 'e' || handle === 'w'
@@ -40,17 +42,20 @@ export function ResizeHandles({ box, rotation, prefersSides = false, cornersOnly
     if (!prefersSides && ((horizontal && isTight(box.width)) || (vertical && isTight(box.height)))) return null
     if (prefersSides && !horizontal && !vertical && (isTight(box.width) || isTight(box.height))) return null
     const { x, y } = handlePosition(box, handle)
+    const [width, height] = !hasBars || horizontal === vertical ? [handleSize, handleSize] : horizontal ? [24, 6] : [6, 24]
     return (
       <rect
         key={handle}
         className={`handle handle-${turned(handle, rotation)}`}
         data-handle={handle}
-        x={x - handleSize / 2}
-        y={y - handleSize / 2}
-        width={handleSize}
-        height={handleSize}
-        rx={2}
-      />
+        x={x - width / 2}
+        y={y - height / 2}
+        width={width}
+        height={height}
+        rx={Math.min(width, height) === 6 ? 3 : 2}
+      >
+        {width !== height && <title>Drag to crop, or to bring back what was cropped</title>}
+      </rect>
     )
   })
 }
@@ -110,6 +115,7 @@ export function SelectionOverlay({ elements, camera, locked }: Props) {
           box={box}
           rotation={rotation}
           prefersSides={only?.kind === 'text'}
+          hasBars={only?.kind === 'image' && !only.equation}
           cornersOnly={only?.kind === 'symbol' || only?.kind === 'coverage' || !!only?.equation}
         />
       )}

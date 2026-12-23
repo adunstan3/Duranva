@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addAsset, detectType, getAsset } from '../../src/renderer/src/document/assets'
 import { decodeDrawing, encodeDrawing } from '../../src/renderer/src/document/drva'
 import { Editor } from '../../src/renderer/src/editor/editor'
-import { dragCrop, fullImageBounds, resetCrop, slideImage } from '../../src/renderer/src/images/crop'
+import { dragCrop, dragEdge, fullImageBounds, slideImage } from '../../src/renderer/src/images/crop'
 import { createElement } from '../../src/renderer/src/scene/defaults'
 import { centreOf, rotatePoint } from '../../src/renderer/src/scene/geometry'
 import type { SceneElement } from '../../src/renderer/src/scene/model'
@@ -34,11 +34,29 @@ it('stores each picture once inside the drawing', async () => {
 })
 
 describe('cropping', () => {
-  it('hides an edge without moving the picture, and undoes completely', () => {
+  it('hides an edge without moving the picture', () => {
     const cropped = { ...image, ...dragCrop(image, 'w', { x: 100, y: 0 }) }
     expect(cropped).toMatchObject({ x: 100, width: 300, crop: { x: 0.25, y: 0, width: 0.75, height: 1 } })
     expect(fullImageBounds(cropped)).toEqual({ x: 0, y: 0, width: 400, height: 200 })
-    expect(resetCrop(cropped)).toMatchObject({ x: 0, y: 0, width: 400, height: 200, crop: image.crop })
+  })
+
+  it('brings back what an edge cropped, and stretches past the picture', () => {
+    const cropped = { ...image, ...dragEdge(image, 'w', { x: 100, y: 0 }, 10) }
+    expect(cropped).toMatchObject({ x: 100, width: 300, crop: { x: 0.25, width: 0.75 } })
+    // A little too far still stops at the edge.
+    expect(dragEdge(cropped, 'w', { x: -108, y: 0 }, 10)).toMatchObject({ x: 0, width: 400, height: 200, crop: image.crop })
+    expect(dragEdge(cropped, 'w', { x: -160, y: 0 }, 10)).toMatchObject({ x: -50, width: 450, height: 200, crop: image.crop })
+    expect(dragEdge(image, 's', { x: 0, y: 60 }, 10)).toMatchObject({ y: 0, width: 400, height: 250, crop: image.crop })
+    // Stretching one side leaves the other side cropped.
+    expect(dragEdge(cropped, 'e', { x: 70, y: 0 }, 10)).toMatchObject({ x: 100, width: 360, crop: { x: 0.25, width: 0.75 } })
+  })
+
+  it('stretches a turned picture without moving its other edge', () => {
+    const turned = { ...image, rotation: 90 }
+    const stretched = { ...turned, ...dragEdge(turned, 'e', { x: 0, y: 110 }, 10) }
+    expect(stretched.width).toBeCloseTo(500)
+    const leftEdge = (e: SceneElement) => rotatePoint({ x: e.x, y: e.y + e.height / 2 }, centreOf(e), e.rotation)
+    expect(leftEdge(stretched).y).toBeCloseTo(leftEdge(turned).y)
   })
 
   it('stops at the edges of the picture', () => {
