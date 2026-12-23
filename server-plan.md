@@ -8,9 +8,9 @@ How people will share drawings and work on them together. This is a plan. The [o
 
 | Topic | Decision |
 | --- | --- |
-| Where it runs | One central server, for unclassified networks only |
+| Where it runs | One central server on Durandal's own computer, for unclassified networks only. Nothing is stored in a cloud |
 | Ways in | The desktop app and a website, both with sharing and live editing. The desktop app also works offline. The website only works online |
-| Sign-in | Microsoft |
+| Sign-in | Microsoft, through Durandal's government version of it. Only the sign-in and the staff directory, never drawings |
 | Sharing | With several people at once, and through team folders. No saved groups to begin with, because nothing should need updating by hand |
 | Uploading | Makes a new drawing on the server. The local file stays as it is |
 | Downloading | Saves a separate `.drva` copy that is no longer linked to the server |
@@ -22,11 +22,13 @@ How people will share drawings and work on them together. This is a plan. The [o
 | Classification warning | Shown when someone with an internet connection picks SECRET or a custom classification |
 | Testing | A local server with made-up users, which can also be used for demos |
 
-## Questions to settle first
+## Questions to settle before real use
 
-1. **Where may a server with CUI run?** The server will hold CUI, which limits the choice. When a contractor stores covered defense information with an outside cloud provider, [DFARS 252.204-7012](https://www.ecfr.gov/current/title-48/chapter-2/subchapter-H/part-252/subpart-252.2/section-252.204-7012) asks for security equivalent to the FedRAMP Moderate baseline. Whoever handles security and contracts at Durandal needs to confirm what applies. *Suggestion: the real server allows only UNCLASSIFIED until they have approved where it runs. The local server allows both, because it only holds made-up work.*
-2. **Which Microsoft cloud does Durandal use?** The government versions have different sign-in addresses, and what the staff directory offers there has to be checked. An administrator also has to register the app.
-3. **Who runs the server?** Someone has to look after updates, backups and access.
+None of these stop development.
+
+1. **Is the server computer ready for CUI?** Keeping drawings off the cloud should avoid the rules for [cloud storage](https://www.ecfr.gov/current/title-48/chapter-2/subchapter-H/part-252/subpart-252.2/section-252.204-7012), but the computer itself still has to meet Durandal's CUI requirements, which are usually NIST SP 800-171. So do its backups. Whoever handles security at Durandal needs to confirm this. *Suggestion: the real server allows only UNCLASSIFIED until they have.*
+2. **Which government version of Microsoft's cloud is it?** GCC High has its own sign-in and directory addresses, and plain GCC uses the ordinary ones. The addresses are therefore settings. Whether the staff directory can be searched there has to be tried. An administrator also has to register the app.
+3. **Who looks after the server?** Someone has to do updates, backups and access, and the computer has to stay on.
 4. **Do people outside Durandal need access?** *This plan assumes not.*
 
 ## Classification rules
@@ -115,7 +117,7 @@ Website ─────┘                 ├─ Live editing (Yjs) ───�
 | Live editing | [Yjs](https://docs.yjs.dev/) with [Hocuspocus](https://tiptap.dev/docs/hocuspocus/introduction) | Combines simultaneous changes. Hocuspocus is a Yjs server with sign-in checks and view-only connections |
 | Website sign-in | MSAL Browser | Microsoft's library for websites |
 | Desktop sign-in | MSAL Node, through the normal browser | [Microsoft's route for Electron](https://learn.microsoft.com/en-us/entra/identity-platform/tutorial-v2-nodejs-desktop), where MSAL Browser isn't supported |
-| Packaging | Docker containers | The same setup for development, testing and the real server |
+| Packaging | To be chosen with whoever looks after the computer | It has to start by itself with the computer, and be easy to update |
 
 The server lives in this repository, in a `server` folder, so it always matches the app.
 
@@ -179,14 +181,14 @@ Each stage is useful by itself and is split into small pull requests.
 1. **Classification warning.** Desktop app only, no server needed. *Done. It checks the update service, and will also check the Duranva server once there is one.*
 2. **Groundwork.** The local server, database, made-up users and demo command. The app's interface running in a browser. *Started: the [local server](server/README.md) stores and shares drawings, with roles, team folders and the classification checks. The app can't connect to it yet.*
 3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look.
-4. **First real use.** Microsoft sign-in, the hosted test and real servers, backups and the activity log. A small group tries it with UNCLASSIFIED drawings, then with CUI once that is approved.
+4. **First real use.** Microsoft sign-in, the test and real servers on Durandal's own computers with encrypted connections, backups and the activity log. A small group tries it with UNCLASSIFIED drawings, then with CUI once that is approved.
 5. **Live editing.** Combined changes, cursors, reconnecting and undo for each person.
 6. **Version history on the server.**
 7. **Comments, mentions and the bell.**
 
 Live editing is the largest and riskiest part. A small trial of it belongs in stage 2, so that any problem with storing drawings this way shows up before stage 3 depends on it.
 
-Stages 1 to 3 can start before the questions at the top are answered. Stage 4 can't.
+Stages 1 to 3 don't depend on the questions at the top. Stage 4 does.
 
 ## Not included for now
 
