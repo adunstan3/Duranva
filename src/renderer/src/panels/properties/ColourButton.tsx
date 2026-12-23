@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { themePalette } from '../../theme'
+import { usePopover } from '../usePopover'
 import { LiveInput } from './LiveInput'
 import { forgetColour, isHex, saveColour, useSavedColours } from './savedColours'
 
@@ -30,27 +31,9 @@ interface Props {
 }
 
 export function ColourButton({ label, value, allowNone, onPreview, onCommit }: Props) {
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
+  const { open, setOpen, root } = usePopover()
   const saved = useSavedColours()
   const hex = isHex(value) ? value : '#FFFFFF'
-
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent) => !root.current?.contains(event.target as Node) && setOpen(false)
-    // Caught early, so that Escape closes this menu instead of clearing the selection.
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.stopPropagation()
-      setOpen(false)
-    }
-    window.addEventListener('pointerdown', onPointerDown, true)
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown, true)
-      window.removeEventListener('keydown', onKeyDown, true)
-    }
-  }, [open])
 
   const swatches = (colours: readonly { name: string; hex: string }[], onRemove?: (hex: string) => void) => (
     <div className="swatches">
@@ -70,13 +53,13 @@ export function ColourButton({ label, value, allowNone, onPreview, onCommit }: P
   )
 
   return (
-    <div className="colour" ref={root}>
+    <div className="colour popover-root" ref={root}>
       <button type="button" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen(!open)}>
         <Swatch colour={value} />
         <span className="caption">{label}</span>
       </button>
       {open && (
-        <div className="colour-popover" role="dialog" aria-label={`${label} colour`}>
+        <div className="popover colour-popover" role="dialog" aria-label={`${label} colour`}>
           <h3>Durandal</h3>
           {swatches(allowNone ? [...themePalette, { name: 'No colour', hex: 'transparent' }] : themePalette)}
           <h3>Standard</h3>
