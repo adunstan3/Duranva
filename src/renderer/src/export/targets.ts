@@ -40,23 +40,26 @@ export function visualBounds(plain: SceneElement, scale: MapScale | null = null)
   return unionBounds(kind === 'arrow' || kind === 'symbol' ? [shape, words] : [shape, { ...words, x: shape.x, width: shape.width }])!
 }
 
-function pageTarget(scene: Scene, section: SceneElement): ExportTarget {
+/** Notes are for people working on the drawing, so they only show when asked for. */
+const isShown = (scene: Scene, notes: boolean) => (e: SceneElement) => (notes || e.kind !== 'note') && !isHidden(scene, e.id)
+
+function pageTarget(scene: Scene, section: SceneElement, notes: boolean): ExportTarget {
   const { x, y, width, height, name } = section
-  const elements = withMasters(scene, movablesIn(scene, [section.id]).filter((e) => !isHidden(scene, e.id)))
+  const elements = withMasters(scene, movablesIn(scene, [section.id]).filter(isShown(scene, notes)))
   return { name, bounds: { x, y, width, height }, elements, ...scene.settings }
 }
 
-export function pageTargets(scene: Scene, ids?: readonly ElementId[]): ExportTarget[] {
+export function pageTargets(scene: Scene, ids?: readonly ElementId[], notes = false): ExportTarget[] {
   return pagesIn(scene)
     .filter((page) => !ids || ids.includes(page.id))
-    .map((page) => pageTarget(scene, page))
+    .map((page) => pageTarget(scene, page, notes))
 }
 
 /** A single picture of the given elements, or of the whole canvas. */
-export function pictureTarget(scene: Scene, name: string, ids?: readonly ElementId[]): ExportTarget | null {
+export function pictureTarget(scene: Scene, name: string, ids?: readonly ElementId[], notes = false): ExportTarget | null {
   // Masters are only for editing, so a picture of everything leaves them out.
   const masters = new Set(ids ? [] : withDescendants(scene, mastersIn(scene).map((e) => e.id)))
-  const wanted = movablesIn(scene, ids ?? scene.order).filter((e) => !isHidden(scene, e.id) && !masters.has(e.id))
+  const wanted = movablesIn(scene, ids ?? scene.order).filter(isShown(scene, notes)).filter((e) => !masters.has(e.id))
   const elements = withMasters(scene, wanted)
   const bounds = unionBounds(elements.map((e) => visualBounds(e, scene.settings.scale)))
   if (!bounds) return null
