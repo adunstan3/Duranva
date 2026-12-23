@@ -67,7 +67,7 @@ export function Toolbar() {
   usePreferences()
   const picker = useRef<HTMLInputElement>(null)
   return (
-    <div className="toolbar floating" role="toolbar" aria-label="Tools">
+    <div className="toolbar" role="toolbar" aria-label="Tools">
       {tools.map(({ tool, label, icon }) => (
         <button
           key={tool}
@@ -84,6 +84,7 @@ export function Toolbar() {
           </svg>
         </button>
       ))}
+      <span className="divider" />
       <PageButton />
       <button
         type="button"

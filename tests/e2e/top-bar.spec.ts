@@ -1,3 +1,4 @@
+import { at, draw } from './canvas'
 import { expect, test } from './fixtures'
 
 test('every button in the top bar reacts to the mouse', async ({ page }, testInfo) => {
@@ -41,4 +42,26 @@ test('the top bar is the title bar', async ({ app, page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath('small.png') })
   const box = (await page.locator('.help > button').boundingBox())!
   expect(box.x + box.width).toBeLessThanOrEqual(1000 - 138)
+})
+
+test('the bar shows the tools, or the details of what is selected', async ({ page }, testInfo) => {
+  const tools = page.getByRole('toolbar', { name: 'Tools' })
+  const details = page.getByRole('toolbar', { name: 'Properties' })
+  await expect(tools).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('tools.png') })
+  await draw(page, 'Rectangle', [300, 200], [500, 300])
+  await expect(details).toBeVisible()
+  await expect(tools).toHaveCount(0)
+  await page.screenshot({ path: testInfo.outputPath('details.png') })
+  await page.mouse.click(...(await at(page, 700, 500)))
+  await expect(tools).toBeVisible()
+  await expect(details).toHaveCount(0)
+  await page.mouse.click(...(await at(page, 400, 250)))
+  await details.getByRole('button', { name: 'Back to the tools' }).click()
+  await expect(tools).toBeVisible()
+  // A pen has settings of its own, beside the tools.
+  await tools.getByRole('button', { name: 'Pen' }).click()
+  await expect(tools).toBeVisible()
+  await expect(details.getByLabel('Width')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('pen.png') })
 })

@@ -1,7 +1,9 @@
+import { showTools } from './canvas'
 import { expect, test } from './fixtures'
 
 test('repeats a master on every page, and lets a page opt out', async ({ page }, testInfo) => {
   for (let i = 0; i < 2; i++) {
+    await showTools(page)
     await page.getByRole('button', { name: 'Page', exact: true }).click()
     await page.getByRole('button', { name: 'Slide (16:9)' }).click()
   }

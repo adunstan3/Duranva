@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { at, draw, drag, shapes } from './canvas'
+import { at, drag, draw, shapes, showTools } from './canvas'
 import { expect, test } from './fixtures'
 
 const arrowLine = (page: Page) => page.locator('.canvas [data-element-id] .hit-area').last()
@@ -18,6 +18,7 @@ async function drawTwo(page: Page): Promise<void> {
 
 test('sticks to shapes, follows them, and lets go when pulled off', async ({ page }, testInfo) => {
   await drawTwo(page)
+  await showTools(page)
   await page.getByRole('button', { name: 'Arrow', exact: true }).click()
   await drag(page, [226, 156], [494, 344], false)
   await expect(page.getByTestId('snap')).toBeVisible()
