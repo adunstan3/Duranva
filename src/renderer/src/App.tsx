@@ -86,13 +86,13 @@ function Workspace() {
       <TopBar recorder={recorder} />
       {state.location ? (
         <>
+          <MarkingStrip canChange />
           <div className="rail">
             <PanelButtons panel={panel} onChange={setPanel} />
             <Toolbar />
           </div>
           {panel && <SidePanel panel={panel} onClose={() => setPanel(null)} onMenu={setMenu} />}
           <main className="workspace" aria-label="Canvas">
-            <MarkingStrip canChange />
             <div className="canvas-area">
               <Canvas onMenu={setMenu} />
               <PropertyBar />
@@ -101,8 +101,8 @@ function Workspace() {
               {dialog === 'find' && <FindPanel />}
               {dialog === 'spelling' && <SpellingPanel />}
             </div>
-            <MarkingStrip canChange />
           </main>
+          <MarkingStrip canChange />
         </>
       ) : (
         <HomeScreen />

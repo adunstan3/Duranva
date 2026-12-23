@@ -19,12 +19,18 @@ test('marks the canvas, pages and exports with a classification', async ({ app, 
   await page.getByRole('button', { name: 'Apply' }).click()
   await expect(page.locator('.canvas .marking text')).toHaveText(['SECRET', 'SECRET'])
   await expect(strips).toHaveText(['SECRET', 'SECRET'])
-  // One along the whole top of the canvas, and one along the whole bottom.
+  // They go across the whole window, with the tools, the layers and the canvas between them.
   const area = (await page.getByRole('main', { name: 'Canvas' }).boundingBox())!
   const [top, bottom] = [(await strips.first().boundingBox())!, (await strips.last().boundingBox())!]
-  expect(top).toMatchObject({ x: area.x, y: area.y, width: area.width })
-  expect(bottom).toMatchObject({ x: area.x, width: area.width })
-  expect(bottom.y + bottom.height).toBeCloseTo(area.y + area.height, 0)
+  const [width, height] = await page.evaluate(() => [innerWidth, innerHeight])
+  expect(top).toMatchObject({ x: 0, width })
+  expect(bottom).toMatchObject({ x: 0, width })
+  expect(bottom.y + bottom.height).toBeCloseTo(height!, 0)
+  const sides = [area, (await page.locator('.rail').boundingBox())!, (await page.locator('.side-panel').boundingBox())!]
+  for (const side of sides) {
+    expect(side.y).toBeCloseTo(top.y + top.height, 0)
+    expect(side.y + side.height).toBeCloseTo(bottom.y, 0)
+  }
   await page.screenshot({ path: testInfo.outputPath('marked.png') })
 
   const target = join(folder, 'marked.svg')
