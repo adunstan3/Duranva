@@ -44,6 +44,8 @@ export type ExportResult =
   | { readonly status: 'cancelled' }
   | { readonly status: 'failed'; readonly message: string }
 
+export type RecordingType = 'mp4' | 'webm'
+
 export type UpdateState =
   | { readonly status: 'idle' | 'checking' | 'current' }
   | { readonly status: 'available'; readonly version: string }
@@ -71,6 +73,14 @@ export interface DuranvaApi {
   exportPdf(name: string, html: string): Promise<ExportResult>
   /** Opens the Windows print dialog. */
   print(html: string, landscape: boolean): Promise<ExportResult>
+
+  /** Recordings are kept by the app until they're saved somewhere or removed. */
+  startRecording(type: RecordingType): Promise<string>
+  writeRecording(name: string, data: Uint8Array): Promise<void>
+  listRecordings(): Promise<string[]>
+  saveRecording(name: string): Promise<ExportResult>
+  /** Moves a recording to the Recycle Bin. */
+  removeRecording(name: string): Promise<void>
 
   getUpdateState(): Promise<UpdateState>
   onUpdateChanged(listener: (state: UpdateState) => void): () => void
@@ -101,6 +111,11 @@ export const channels = {
   exportFiles: 'export:files',
   exportPdf: 'export:pdf',
   print: 'export:print',
+  startRecording: 'recordings:start',
+  writeRecording: 'recordings:write',
+  listRecordings: 'recordings:list',
+  saveRecording: 'recordings:save',
+  removeRecording: 'recordings:remove',
   getUpdateState: 'updates:get-state',
   updateChanged: 'updates:changed',
   checkForUpdates: 'updates:check',

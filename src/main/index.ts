@@ -4,6 +4,7 @@ import icon from '../../branding/durandal-app-icon.ico?asset'
 import { channels } from '../shared/api'
 import { registerExportHandlers } from './export'
 import { allowFile, registerFileHandlers } from './files'
+import { registerRecordingHandlers } from './recordings'
 import { cancelInstall, registerUpdateHandlers, runInstall } from './updates'
 
 // End-to-end tests set this so that no window ever appears on the developer's screen.
@@ -116,6 +117,7 @@ else {
     })
     registerFileHandlers(() => window)
     registerExportHandlers(() => window)
+    registerRecordingHandlers(() => window)
     registerUpdateHandlers(() => window)
     createWindow()
   })

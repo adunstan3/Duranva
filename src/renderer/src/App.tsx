@@ -12,13 +12,20 @@ import { SidePanel } from './panels/SidePanel'
 import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { Toolbar } from './panels/Toolbar'
+import { RecordingNotice } from './panels/RecordButton'
 import { TopBar } from './panels/TopBar'
 import { ZoomControls } from './panels/ZoomControls'
+import { Recorder } from './recording/recorder'
 
 const editor = new Editor()
 const session = new DocumentSession(editor, window.duranva)
 
-window.duranva.onClosing(() => session.close())
+const recorder = new Recorder(window.duranva, (message) => session.tell(message))
+
+window.duranva.onClosing(async () => {
+  await recorder.stop()
+  await session.close()
+})
 
 async function openRequestedFile(): Promise<void> {
   const path = await window.duranva.takeRequestedFile()
@@ -51,7 +58,7 @@ function Workspace() {
 
   return (
     <div className={state.location ? 'app' : 'app at-home'}>
-      <TopBar />
+      <TopBar recorder={recorder} />
       {state.location ? (
         <>
           <PropertyBar />
@@ -66,6 +73,7 @@ function Workspace() {
         <HomeScreen />
       )}
       <Notices />
+      <RecordingNotice recorder={recorder} />
       {state.location && dialog === 'export' && <ExportDialog />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>
