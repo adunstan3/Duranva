@@ -1492,16 +1492,21 @@ input.document-name {
   text-overflow: ellipsis;
 }
 
-.properties .preview-select,
-.preview-select::picker(select) {
+.properties select,
+.properties select::picker(select) {
   appearance: base-select;
 }
 
-.properties .preview-select {
+.properties select {
   display: flex;
-  max-width: none;
   min-height: 0;
   align-items: center;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+.properties .preview-select {
+  max-width: none;
 }
 
 .preview-select button {
@@ -1512,7 +1517,7 @@ input.document-name {
   background: none;
 }
 
-.preview-select::picker(select) {
+.properties select::picker(select) {
   margin-top: 4px;
   padding: 6px;
   border: 0;
@@ -1522,7 +1527,7 @@ input.document-name {
   color: var(--text);
 }
 
-.preview-select option {
+.properties select option {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1531,12 +1536,12 @@ input.document-name {
   border-radius: 6px;
 }
 
-.preview-select option:is(:hover, :focus) {
+.properties select option:is(:hover, :focus) {
   outline: none;
   background: var(--workspace);
 }
 
-.preview-select option::checkmark {
+.properties select option::checkmark {
   order: 1;
   margin-left: auto;
 }
@@ -1550,7 +1555,7 @@ input.document-name {
   stroke-width: 1.3;
 }
 
-.preview-select::picker-icon {
+.properties select::picker-icon {
   font-size: 9px;
 }
 
@@ -1558,8 +1563,19 @@ input.document-name {
   fill: currentColor;
 }
 
+/* These keep their width whatever is chosen, so that the rest stays in place. */
 .properties select[aria-label='Font'] {
-  max-width: 124px;
+  width: 146px;
+  max-width: 146px;
+}
+
+.properties select[aria-label='Vertical position'] {
+  width: 84px;
+}
+
+.properties select[aria-label='Section size'] {
+  width: 134px;
+  max-width: 134px;
 }
 
 /* An arrow with a label has so many settings that they need every bit of room. */

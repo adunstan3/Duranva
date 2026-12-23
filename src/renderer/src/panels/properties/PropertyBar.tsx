@@ -13,7 +13,7 @@ import { Field } from './Field'
 import { LiveInput } from './LiveInput'
 import { LockButton } from './LockButton'
 import { PenProperties } from './PenProperties'
-import { endPreview, linkPreview, PreviewSelect, routePreview, shapePreview, startPreview } from './PreviewSelect'
+import { endPreview, linkPreview, PreviewSelect, routePreview, shapePreview, startPreview, strokePreview } from './PreviewSelect'
 import { RemoveBackgroundButton } from './RemoveBackgroundButton'
 import { SidesField } from './SidesField'
 
@@ -42,6 +42,7 @@ const headNames: Record<ArrowHead, string> = {
   bar: 'Bar'
 }
 const linkNames = Object.fromEntries(Object.entries(linkStyles).map(([link, { name }]) => [link, name])) as Record<LinkType, string>
+const strokeNames: Record<ElementStyle['strokeStyle'], string> = { solid: 'Solid', dashed: 'Dashed', dotted: 'Dotted' }
 const shapeNames: Record<ShapeKind, string> = {
   rectangle: 'Rectangle',
   ellipse: 'Ellipse',
@@ -171,17 +172,14 @@ export function PropertyBar() {
                 onCommit={(stroke) => commit(shown.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke })}
               />
               {numberField('Width', 'strokeWidth', 0, 100)}
-              <Field label="Style">
-                <select
-                  aria-label="Border style"
-                  value={shown.strokeStyle}
-                  onChange={(event) => commit({ strokeStyle: event.target.value as ElementStyle['strokeStyle'] })}
-                >
-                  <option value="solid">Solid</option>
-                  <option value="dashed">Dashed</option>
-                  <option value="dotted">Dotted</option>
-                </select>
-              </Field>
+              <PreviewSelect
+                label="Style"
+                name="Border style"
+                value={shown.strokeStyle}
+                names={strokeNames}
+                preview={strokePreview}
+                onChange={(strokeStyle) => commit({ strokeStyle })}
+              />
             </>
           )}
           {elements.some((e) => e.kind === 'arrow') && (
