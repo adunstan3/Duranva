@@ -3,13 +3,16 @@ import { basename, join } from 'node:path'
 import { drag } from './canvas'
 import { chooseFile, expect, firstPage, kill, test } from './fixtures'
 
+/** The clock waits for the first picture, which takes a while on a busy computer. */
+const patient = { timeout: 15_000 }
+
 test('records the window, and keeps the video until it is saved', async ({ app, page, folder }, testInfo) => {
   await page.getByRole('button', { name: 'Record', exact: true }).click()
   const stop = page.getByRole('button', { name: 'Stop recording' })
-  await expect(stop).toContainText('0:01')
+  await expect(stop).toContainText('0:01', patient)
   await page.keyboard.press('r')
   await drag(page, [300, 200], [500, 350])
-  await expect(stop).toContainText('0:03')
+  await expect(stop).toContainText('0:03', patient)
   await page.screenshot({ path: testInfo.outputPath('recording.png') })
 
   await chooseFile(app, null)
@@ -52,7 +55,7 @@ test('keeps a recording through a crash', async ({ launch }) => {
   const app = await launch()
   const page = await firstPage(app)
   await page.getByRole('button', { name: 'Record', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Stop recording' })).toContainText('0:03')
+  await expect(page.getByRole('button', { name: 'Stop recording' })).toContainText('0:03', patient)
   await kill(app)
   const next = await firstPage(await launch())
   await expect(next.getByRole('alert', { name: 'Recording' })).toContainText("isn't saved yet")

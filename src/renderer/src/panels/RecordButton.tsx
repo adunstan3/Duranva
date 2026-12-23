@@ -7,7 +7,7 @@ const clock = (milliseconds: number) => {
 }
 
 export function RecordButton({ recorder }: { recorder: Recorder }) {
-  const { startedAt } = useSyncExternalStore(recorder.subscribe, recorder.getState)
+  const { isStarting, startedAt } = useSyncExternalStore(recorder.subscribe, recorder.getState)
   const [now, setNow] = useState(0)
 
   useEffect(() => {
@@ -22,9 +22,10 @@ export function RecordButton({ recorder }: { recorder: Recorder }) {
         type="button"
         className="record"
         title="Record a video of the Duranva window, to show someone a problem"
+        disabled={isStarting}
         onClick={() => void recorder.start()}
       >
-        Record
+        {isStarting ? 'Starting…' : 'Record'}
       </button>
     )
   }

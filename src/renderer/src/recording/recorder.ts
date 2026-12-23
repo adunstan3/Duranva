@@ -1,6 +1,8 @@
 import type { DuranvaApi, RecordingType } from '../../../shared/api'
 
 export interface RecorderState {
+  /** Waiting for the first picture, which can take a few seconds. */
+  readonly isStarting: boolean
   /** When the recording began, or null when nothing is being recorded. */
   readonly startedAt: number | null
   /** A finished recording that hasn't been saved anywhere yet. */
@@ -17,12 +19,15 @@ const framesPerSecond = 15
 const bitsPerSecond = 2_500_000
 /** Stops a forgotten recording from filling the disk. */
 export const longestRecording = 15 * 60_000
+/** How long to wait for the first picture. A window where nothing moves may not send one. */
+const longestStart = 10_000
+/** Less than this is a video without any pictures. */
+const smallestVideo = 1000
 
 /** Records the app's own window to a video file. Nothing is ever sent anywhere. */
 export class Recorder {
-  private state: RecorderState = { startedAt: null, unsaved: null, error: null }
+  private state: RecorderState = { isStarting: false, startedAt: null, unsaved: null, error: null }
   private media: MediaRecorder | null = null
-  private isStarting = false
   private readonly listeners = new Set<() => void>()
 
   constructor(
@@ -51,8 +56,8 @@ export class Recorder {
   }
 
   async start(): Promise<void> {
-    if (this.media || this.isStarting) return
-    this.isStarting = true
+    if (this.media || this.state.isStarting) return
+    this.set({ isStarting: true, error: null })
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: framesPerSecond }, audio: false })
       const { type, mimeType } = formats.find((format) => MediaRecorder.isTypeSupported(format.mimeType))!
@@ -61,7 +66,9 @@ export class Recorder {
       // Pieces are written in order, one after another.
       let writing = Promise.resolve()
       let problem: string | null = null
+      let size = 0
       media.ondataavailable = ({ data }) => {
+        size += data.size
         writing = writing
           .then(async () => this.api.writeRecording(name, new Uint8Array(await data.arrayBuffer())))
           .catch((error: unknown) => {
@@ -75,21 +82,32 @@ export class Recorder {
           clearTimeout(limit)
           for (const track of stream.getTracks()) track.stop()
           // The last piece arrives just before this.
-          void writing.then(() => {
+          void writing.then(async () => {
             this.media = null
-            this.set({ startedAt: null, unsaved: name, error: problem && `The recording stopped early. ${problem}` })
+            const error = problem && `The recording stopped early. ${problem}`
+            if (size < smallestVideo) {
+              await this.api.removeRecording(name).catch(() => {})
+              this.set({ startedAt: null, error: error ?? 'The recording came out empty, so there is nothing to save. Please try again.' })
+              await this.findUnsaved()
+            } else this.set({ startedAt: null, unsaved: name, error })
             resolve()
           })
         }
       })
       this.finished = finished
-      media.start(1000)
+      // The clock starts with the first picture. Stopping before that would leave an empty video.
+      const hasStarted = new Promise<void>((resolve) => {
+        media.onstart = () => resolve()
+        setTimeout(resolve, longestStart)
+      })
       this.media = media
-      this.set({ startedAt: Date.now(), error: null })
+      media.start(1000)
+      await Promise.race([hasStarted, finished])
+      if (this.media === media) this.set({ startedAt: Date.now() })
     } catch (error) {
       this.set({ error: `The recording couldn't start. ${String(error)}` })
     } finally {
-      this.isStarting = false
+      this.set({ isStarting: false })
     }
   }
 
