@@ -77,7 +77,7 @@ export class DocumentSession {
 
   tell(message: string): void {
     this.set({ message })
-    setTimeout(() => this.state.message === message && this.set({ message: null }), messageTime)
+    setTimeout(() => this.state.message === message && this.set({ message: null }), messageTime + message.length * 40)
   }
 
   dismissError(): void {

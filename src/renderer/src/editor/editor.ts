@@ -34,6 +34,7 @@ import {
   type Arrangement,
   type DropPosition
 } from '../scene/tree'
+import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
 import { symbolArt, symbolName } from '../library/library'
 import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
@@ -208,14 +209,33 @@ export class Editor {
   }
 
   /** Adds a page or slide to the right of the others, and shows it. */
+  /** To the right of the last page, or of everything if there are no pages. */
+  nextPagePosition(): Point {
+    const elements = elementsInOrder(this.state.scene)
+    const sections = elements.filter((e) => e.kind === 'section')
+    const last = sections.sort((a, b) => a.x + a.width - b.x - b.width).at(-1)
+    const used = last ?? unionBounds(elements.filter((e) => e.kind !== 'group').map(boundsOf))
+    return used ? { x: Math.round(used.x + used.width + pageGap), y: Math.round(used.y) } : { x: 0, y: 0 }
+  }
+
+  /** Adds pages that are already in place, with their contents, as one step. */
+  addPages(elements: readonly SceneElement[]): void {
+    const { scene } = this.state
+    const ready = elementsInOrder(sceneFromElements(elements))
+    const pages = ready.filter((e) => e.kind === 'section')
+    const start = scene.order.length
+    const adds = ready.map((element, i): Operation => ({ type: 'add', element, index: start + i }))
+    const added = applyOperations(scene, adds).scene
+    this.commit([...adds, ...restructure(added)], pages.map((page) => page.id))
+    this.showBounds(unionBounds(pages)!)
+  }
+
   addPage(format: PageFormat): void {
     const { scene } = this.state
     const { name, width, height } = pageFormats[format]
-    const sections = elementsInOrder(scene).filter((e) => e.kind === 'section')
-    const last = sections.sort((a, b) => a.x + a.width - b.x - b.width).at(-1)
     const centre = toCanvas(this.state.camera, this.viewCentre())
-    const position = last
-      ? { x: last.x + last.width + pageGap, y: last.y }
+    const position = elementsInOrder(scene).some((e) => e.kind === 'section')
+      ? this.nextPagePosition()
       : { x: Math.round(centre.x - width / 2), y: Math.round(centre.y - height / 2) }
     const page = { ...createElement('section', { ...position, width, height }, this.nextName(name)), format }
     this.insertSection(page)

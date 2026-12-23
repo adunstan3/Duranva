@@ -3,6 +3,7 @@ import type { SaveStatus } from '../document/session'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 import type { Recorder } from '../recording/recorder'
+import { ImportButton } from './ImportButton'
 import { RecordButton } from './RecordButton'
 import { UpdateButton } from './UpdateButton'
 
@@ -35,6 +36,7 @@ export function TopBar({ recorder }: { recorder: Recorder }) {
             <button type="button" title="Save a copy (Ctrl+Shift+S)" onClick={() => void session.saveAs()}>
               Save as…
             </button>
+            <ImportButton />
             <button type="button" title="Export or print (Ctrl+E)" onClick={() => editor.openDialog('export')}>
               Export
             </button>

@@ -30,6 +30,12 @@ function uprightOutline(element: SceneElement): Point[] {
   ]
 }
 
+/** Stretches an outline of fractions over the element's box. */
+export const scaledOutline = ({ outline, x, y, width, height }: SceneElement): string =>
+  outline.replace(/(-?[\d.]+(?:e-?\d+)?) (-?[\d.]+(?:e-?\d+)?)/g, (_all, u: string, v: string) => {
+    return `${x + Number(u) * width} ${y + Number(v) * height}`
+  })
+
 /** The corners of a straight-sided shape before it's rotated, clockwise from the top. */
 export function cornersOf({ kind, x, y, width, height, sides, starDepth }: SceneElement): Point[] {
   const centre = { x: x + width / 2, y: y + height / 2 }

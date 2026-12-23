@@ -5,7 +5,7 @@ import { SymbolArt } from '../library/SymbolArt'
 import { fullImageBounds } from '../images/crop'
 import { centreOf } from '../scene/geometry'
 import type { SceneElement } from '../scene/model'
-import { cornersOf } from '../scene/outline'
+import { cornersOf, scaledOutline } from '../scene/outline'
 import { fontStack } from '../text/fonts'
 import { layoutText } from '../text/layout'
 
@@ -41,21 +41,24 @@ function Arrow({ element }: { element: SceneElement }) {
   )
 }
 
-function Picture({ element, border }: { element: SceneElement; border: SVGProps<SVGRectElement> }) {
+function Picture({ element, border }: { element: SceneElement; border: SVGProps<SVGPathElement & SVGRectElement> }) {
   const { id, asset, x, y, width, height, cornerRadius } = element
   const url = asset && assetUrl(asset)
   const frame = { x, y, width, height, rx: Math.min(cornerRadius, width / 2, height / 2) }
+  const edge = element.outline && scaledOutline(element)
+  const framed = (style: SVGProps<SVGPathElement & SVGRectElement>) =>
+    edge ? <path {...style} d={edge} /> : <rect {...style} {...frame} />
   if (!url) return <rect {...frame} fill="#D9D9E0" stroke="#8A8A99" strokeDasharray="6 4" />
   return (
     <>
       <clipPath id={`clip-${id}`}>
-        <rect {...frame} />
+        {framed({})}
       </clipPath>
-      <rect {...frame} fill={element.fill} />
+      {framed({ fill: element.fill })}
       <g clipPath={`url(#clip-${id})`}>
         <image href={url} preserveAspectRatio="none" {...fullImageBounds(element)} />
       </g>
-      {element.strokeWidth > 0 && <rect {...border} {...frame} fill="none" />}
+      {element.strokeWidth > 0 && framed({ ...border, fill: 'none' })}
     </>
   )
 }
@@ -97,6 +100,8 @@ function Outline({ element }: { element: SceneElement }) {
       )
     case 'ellipse':
       return <ellipse {...common} cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} />
+    case 'freeform':
+      return <path {...common} strokeLinejoin="round" fillRule="evenodd" d={scaledOutline(element)} />
     case 'triangle':
     case 'diamond':
     case 'polygon': {

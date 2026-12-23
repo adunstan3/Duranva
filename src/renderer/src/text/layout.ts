@@ -90,6 +90,7 @@ function textRegion({ kind, x, y, width, height, path }: SceneElement): Bounds {
   }
   switch (kind) {
     case 'rectangle':
+    case 'freeform':
     case 'image':
       return inset(0, 0, 1, 1)
     case 'ellipse':

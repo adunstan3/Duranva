@@ -27,7 +27,7 @@ import { symbolType } from '../panels/SidePanel'
 import type { MenuPosition } from '../panels/ContextMenu'
 import { useSession } from '../document/useSession'
 import { dragCrop, slideImage } from '../images/crop'
-import { importImages } from '../images/importImages'
+import { importFiles } from '../import/importFiles'
 import { CropOverlay } from './CropOverlay'
 import { Rulers } from './Rulers'
 import { SectionLabels, SectionNameField } from './SectionLabels'
@@ -399,7 +399,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const centre = toCanvas(camera, { x: event.clientX - left, y: event.clientY - top })
     const symbol = event.dataTransfer.getData(symbolType)
     if (symbol) editor.addSymbol(symbol, centre)
-    else importImages(editor, [...event.dataTransfer.files], centre).catch(session.report)
+    else importFiles(session, editor, [...event.dataTransfer.files], centre).catch(session.report)
   }
 
   function onDoubleClick(event: ReactMouseEvent): void {
