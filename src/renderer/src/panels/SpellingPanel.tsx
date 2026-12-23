@@ -5,6 +5,7 @@ import { useEditor } from '../editor/useEditor'
 import { elementsInOrder } from '../scene/model'
 import { loadChecker, type Checker } from '../spelling/checker'
 import { collectWords, isOwnWord, ownWords, parseWords } from '../spelling/words'
+import { CloseIcon } from './CloseIcon'
 
 /** Goes through the words that aren't in the dictionary. The drawing stays usable while it's open. */
 export function SpellingPanel() {
@@ -55,7 +56,7 @@ export function SpellingPanel() {
       <header>
         <b role="status">{!checker ? 'Reading the dictionary…' : word ? `${wrong.length} to check` : 'No spelling mistakes found'}</b>
         <button type="button" className="close" aria-label="Close" onClick={close}>
-          ×
+          <CloseIcon />
         </button>
       </header>
       {checker && word && (
