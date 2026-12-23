@@ -35,6 +35,7 @@ import { UpdateDialog } from './panels/UpdateDialog'
 import { VersionsDialog } from './panels/VersionsDialog'
 import { ZoomIndicator } from './panels/ZoomIndicator'
 import { Recorder } from './recording/recorder'
+import { Tutorial } from './tutorial/Tutorial'
 
 const editor = new Editor()
 const session = new DocumentSession(editor, window.duranva)
@@ -120,6 +121,7 @@ function Workspace() {
       {dialog === 'shortcuts' && <ShortcutsDialog />}
       {state.location && dialog === 'present' && <Presenter />}
       <UpdateDialog />
+      <Tutorial />
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>
   )

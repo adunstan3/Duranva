@@ -7,3 +7,4 @@
 - The dropper shows the pixels around the mouse enlarged, and has a tidier icon. It replaces "Pick from the drawing".
 - Table columns keep their width while you type, until the words no longer fit.
 - When presenting, a click beside the section in focus goes back to the whole drawing.
+- A tutorial shows the basics the first time you start Duranva. It is also in the Help menu.

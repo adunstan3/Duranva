@@ -18,6 +18,8 @@ export interface Preferences {
   /** The minimap. */
   readonly map: boolean
   readonly dark: boolean
+  /** Whether the tutorial was finished or skipped, so that it doesn't open by itself. */
+  readonly tutorialSeen: boolean
   /** Changed keyboard shortcuts, by the name of the command. Empty for none. */
   readonly shortcuts: Readonly<Record<string, string>>
   /** The user's own dictionary. */
@@ -35,6 +37,7 @@ const defaults: Preferences = {
   showRulers: false,
   map: false,
   dark: false,
+  tutorialSeen: false,
   shortcuts: {},
   words: [],
   favourites: [],
@@ -55,6 +58,7 @@ function load(): Preferences {
       showRulers: saved.showRulers === true,
       map: saved.map === true,
       dark: saved.dark === true,
+      tutorialSeen: saved.tutorialSeen === true,
       shortcuts: Object.fromEntries(
         Object.entries(saved.shortcuts ?? {})
           .filter((entry) => typeof entry[1] === 'string')

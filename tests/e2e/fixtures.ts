@@ -23,6 +23,9 @@ interface Fixtures {
 export async function firstPage(app: ElectronApplication): Promise<Page> {
   const page = await app.firstWindow()
   await page.getByRole('button', { name: 'Help' }).waitFor()
+  // The tutorial opens the first time. An offered update can cover it, so this isn't a real click.
+  const skip = page.getByRole('dialog', { name: 'Tutorial', includeHidden: true }).getByRole('button', { name: 'Skip', includeHidden: true })
+  if (await skip.count()) await skip.dispatchEvent('click')
   return page
 }
 
