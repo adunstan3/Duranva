@@ -1574,3 +1574,26 @@ button:focus-visible {
   opacity: 0.7;
   font-size: 13px;
 }
+
+.connect-handle circle {
+  fill: #fff;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  opacity: 0.75;
+  cursor: copy;
+}
+
+.connect-handle:hover circle {
+  fill: var(--primary);
+  opacity: 1;
+}
+
+.connect-handle path {
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.connect-handle:hover path {
+  stroke: #fff;
+}

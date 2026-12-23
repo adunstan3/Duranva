@@ -1,3 +1,4 @@
+import { canConnect } from '../arrows/connect'
 import { toScreen, type Camera } from '../editor/camera'
 import { boundsOf, centreOf, handles, unionBounds, type Bounds, type Handle } from '../scene/geometry'
 import type { SceneElement } from '../scene/model'
@@ -54,6 +55,7 @@ export function ResizeHandles({ box, rotation, sidesOnly = false, cornersOnly = 
 }
 
 const rotateDistance = 26
+const connectDistance = 22
 
 /** Drawn in screen units so outlines and handles stay the same size at any zoom. */
 export function SelectionOverlay({ elements, camera, locked }: Props) {
@@ -82,6 +84,24 @@ export function SelectionOverlay({ elements, camera, locked }: Props) {
           <circle className="rotate-handle" data-rotate cx={centre.x} cy={bottom + rotateDistance} r={6}>
             <title>Drag to rotate. Hold Shift for steps of 15°.</title>
           </circle>
+        </>
+      )}
+      {canResize && only && canConnect(only) && (
+        <>
+          {[
+            [centre.x, box.y - connectDistance],
+            [box.x + box.width + connectDistance, centre.y],
+            // Beside the handle for turning, which is in the middle.
+            [centre.x + connectDistance, bottom + connectDistance],
+            [box.x - connectDistance, centre.y]
+          ].map(([x, y], side) => (
+            <g key={side} className="connect-handle" transform={`translate(${x} ${y})`}>
+              <circle r={8} data-connect={side}>
+                <title>Click to add a connected copy, or drag to place it or join another shape</title>
+              </circle>
+              <path d="M-3.5 0h7M0 -3.5v7" />
+            </g>
+          ))}
         </>
       )}
       {canResize && (
