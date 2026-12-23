@@ -1,0 +1,136 @@
+import type { Bounds } from '../scene/geometry'
+import type { SceneElement } from '../scene/model'
+import { readableOn } from '../scene/settings'
+import { lineSpacing, textWidth, wrapText } from './measure'
+
+export type Cells = readonly (readonly string[])[]
+
+export const maximumRows = 500
+export const maximumColumns = 50
+
+export const blankCells = (rows: number, columns: number): Cells =>
+  Array.from({ length: rows }, () => Array.from({ length: columns }, () => ''))
+
+/** Makes every row as long as the longest one, within the limits. */
+export function tidyCells(cells: Cells): Cells {
+  const rows = cells.slice(0, maximumRows)
+  const columns = Math.min(maximumColumns, Math.max(1, ...rows.map((row) => row.length)))
+  return rows.length > 0 ? rows.map((row) => Array.from({ length: columns }, (_, i) => row[i] ?? '')) : blankCells(1, columns)
+}
+
+/** Reads cells copied from a spreadsheet: tabs between columns, and quotes around cells with line breaks. */
+export function readCells(text: string): Cells {
+  const rows: string[][] = [[]]
+  const pattern = /("(?:[^"]|"")*"(?=[\t\n]|$)|[^\t\n]*)(\t|\n|$)/g
+  for (const [all, content, end] of text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').matchAll(pattern)) {
+    if (!all && rows.at(-1)!.length > 0 && end === '') break
+    const isQuoted = content!.length > 1 && content!.startsWith('"') && content!.endsWith('"')
+    rows.at(-1)!.push(isQuoted ? content!.slice(1, -1).replaceAll('""', '"') : content!)
+    if (end === '\n') rows.push([])
+    if (end === '') break
+  }
+  return tidyCells(rows)
+}
+
+export interface TableCell {
+  readonly row: number
+  readonly column: number
+  readonly box: Bounds
+  readonly text: string
+  readonly lines: readonly string[]
+  /** The top of the first line. */
+  readonly textTop: number
+  readonly style: SceneElement
+}
+
+export interface TableLayout {
+  readonly columns: readonly number[]
+  readonly rows: readonly number[]
+  readonly cells: readonly TableCell[]
+  readonly padding: { readonly x: number; readonly y: number }
+}
+
+/** The first row stands out: the border's colour behind bold letters. */
+const headerStyle = (element: SceneElement): SceneElement => ({
+  ...element,
+  bold: true,
+  fill: element.stroke,
+  textColor: readableOn(element.stroke)
+})
+
+const paddingOf = ({ fontSize }: SceneElement) => ({ x: fontSize * 0.5, y: fontSize * 0.3 })
+
+/** Gives each column the room its words need, as far as the table is wide enough. */
+function columnWidths(element: SceneElement): number[] {
+  const { cells, width, fontSize, hasHeader } = element
+  const { x: padding } = paddingOf(element)
+  const header = headerStyle(element)
+  const wanted = cells[0]!.map((_, column) =>
+    Math.max(
+      fontSize * 2,
+      ...cells.map((row, i) => {
+        const lines = row[column]!.split('\n').map((line) => textWidth(line, hasHeader && i === 0 ? header : element))
+        // The extra bit is for rounding.
+        return Math.max(...lines) + padding * 2 + 1
+      })
+    )
+  )
+  const given = [...wanted]
+  let room = width
+  const bySize = wanted.map((size, i) => ({ size, i })).sort((a, b) => a.size - b.size)
+  bySize.forEach(({ size, i }, done) => {
+    given[i] = Math.min(size, room / (bySize.length - done))
+    room -= given[i]!
+  })
+  const total = given.reduce((sum, size) => sum + size, 0)
+  return given.map((size) => (size * width) / total)
+}
+
+function wrapCells(element: SceneElement, columns: readonly number[]): string[][][] {
+  const padding = paddingOf(element)
+  const header = headerStyle(element)
+  return element.cells.map((row, i) =>
+    row.map((text, column) =>
+      wrapText(text, Math.max(1, columns[column]! - padding.x * 2), (part) => textWidth(part, element.hasHeader && i === 0 ? header : element))
+    )
+  )
+}
+
+const rowHeights = (element: SceneElement, wrapped: readonly string[][][]) =>
+  wrapped.map((row) => Math.max(...row.map((lines) => lines.length)) * element.fontSize * lineSpacing + paddingOf(element).y * 2)
+
+const sum = (sizes: readonly number[]) => sizes.reduce((total, size) => total + size, 0)
+
+/** The least height that fits all the words. */
+export const tableHeight = (element: SceneElement): number => sum(rowHeights(element, wrapCells(element, columnWidths(element))))
+
+const cache = new WeakMap<SceneElement, TableLayout>()
+
+export function layoutTable(element: SceneElement): TableLayout {
+  const cached = cache.get(element)
+  if (cached) return cached
+  const columns = columnWidths(element)
+  const wrapped = wrapCells(element, columns)
+  const natural = rowHeights(element, wrapped)
+  const spare = Math.max(0, element.height - sum(natural)) / natural.length
+  const rows = natural.map((height) => height + spare)
+  const padding = paddingOf(element)
+  const header = headerStyle(element)
+  const cells = wrapped.flatMap((row, i) =>
+    row.map((lines, column): TableCell => {
+      const box = {
+        x: element.x + sum(columns.slice(0, column)),
+        y: element.y + sum(rows.slice(0, i)),
+        width: columns[column]!,
+        height: rows[i]!
+      }
+      const free = box.height - padding.y * 2 - lines.length * element.fontSize * lineSpacing
+      const down = element.verticalAlign === 'top' ? 0 : element.verticalAlign === 'middle' ? free / 2 : free
+      const style = element.hasHeader && i === 0 ? header : element
+      return { row: i, column, box, text: element.cells[i]![column]!, lines, textTop: box.y + padding.y + down, style }
+    })
+  )
+  const layout = { columns, rows, cells, padding }
+  cache.set(element, layout)
+  return layout
+}

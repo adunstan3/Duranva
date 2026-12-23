@@ -5,6 +5,7 @@ import { formatDistance, labelled } from '../scene/labels'
 import type { ArrowHead, SceneElement } from '../scene/model'
 import { cornersOf, scaledOutline } from '../scene/outline'
 import { readableOn, type MapScale } from '../scene/settings'
+import { layoutTable } from '../text/table'
 import { layoutText } from '../text/layout'
 import { markingBands, markingFont } from '../text/marking'
 import { escapeXml, packPresentation, type Slide } from './pptxPackage'
@@ -111,6 +112,11 @@ class SlideWriter {
 
   private text(text: string, style: TextStyle, anchor: 't' | 'ctr' | 'b', insets: readonly number[]): string {
     const [left, top, right, bottom] = insets.map(this.size)
+    const paragraphs = this.paragraphs(text, style)
+    return `<p:txBody><a:bodyPr wrap="square" lIns="${left}" tIns="${top}" rIns="${right}" bIns="${bottom}" anchor="${anchor}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paragraphs}</p:txBody>`
+  }
+
+  private paragraphs(text: string, style: TextStyle): string {
     const points = Math.min(400_000, Math.max(100, Math.round(style.fontSize * this.factor * 75)))
     const font = escapeXml(style.fontFamily)
     const look = `lang="en-US" sz="${points}" b="${style.bold ? 1 : 0}" i="${style.italic ? 1 : 0}"${style.underline ? ' u="sng"' : ''} dirty="0"`
@@ -121,7 +127,7 @@ class SlideWriter {
       const run = line ? `<a:r><a:rPr ${look}>${inner}</a:rPr><a:t>${escapeXml(line)}</a:t></a:r>` : `<a:endParaRPr ${look}/>`
       return `<a:p><a:pPr algn="${align}">${spacing}</a:pPr>${run}</a:p>`
     })
-    return `<p:txBody><a:bodyPr wrap="square" lIns="${left}" tIns="${top}" rIns="${right}" bIns="${bottom}" anchor="${anchor}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paragraphs.join('')}</p:txBody>`
+    return paragraphs.join('')
   }
 
   private name(name: string): string {
@@ -220,6 +226,26 @@ class SlideWriter {
     this.shape(name, this.place(bounds) + this.outline(outlines, bounds) + '<a:noFill/>' + this.line(element, ends))
   }
 
+  private table(element: SceneElement): void {
+    const { cells, columns, rows, padding } = layoutTable(element)
+    const anchor = ({ top: 't', middle: 'ctr', bottom: 'b' } as const)[element.verticalAlign]
+    const [across, down] = [this.size(padding.x), this.size(padding.y)]
+    // The space between lines differs a little between programs, so words could need slightly more room.
+    const margins = `marL="${across}" marR="${across}" marT="${Math.round(down / 2)}" marB="${Math.round(down / 2)}"`
+    const borders = ['L', 'R', 'T', 'B'].map((side) => this.line(element).replace('<a:ln', `<a:ln${side}`).replace('</a:ln>', `</a:ln${side}>`)).join('')
+    const written = rows.map((height, i) => {
+      const row = cells
+        .filter((cell) => cell.row === i)
+        .map(({ text, style }) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${this.paragraphs(text, style)}</a:txBody><a:tcPr ${margins} anchor="${anchor}">${borders}${fillOf(style.fill, style.opacity)}</a:tcPr></a:tc>`)
+      return `<a:tr h="${this.size(height)}">${row.join('')}</a:tr>`
+    })
+    const grid = columns.map((width) => `<a:gridCol w="${this.size(width)}"/>`).join('')
+    const place = this.place(element).replaceAll('a:xfrm', 'p:xfrm')
+    this.parts.push(
+      `<p:graphicFrame><p:nvGraphicFramePr>${this.name(element.name)}<p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>${place}<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr${element.hasHeader ? ' firstRow="1"' : ''}/><a:tblGrid>${grid}</a:tblGrid>${written.join('')}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`
+    )
+  }
+
   private coverage(element: SceneElement, scale: MapScale | null): void {
     const { width, height, beamwidth, rings, rotation, fill, stroke, opacity, pattern, name, strokeWidth, showDistance } = element
     const centre = centreOf(element)
@@ -258,6 +284,7 @@ class SlideWriter {
       const turned = { ...box, x: middle.x - box.width / 2, y: middle.y - box.height / 2 }
       return this.label(`${name} label`, text, turned, element, kind === 'symbol' ? rotation : 0)
     }
+    if (kind === 'table') return this.table(element)
     if (kind === 'text') {
       if (fill !== 'transparent' || element.strokeWidth > 0) {
         this.shape(`${name} box`, `${this.place(element, rotation)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fillOf(fill, opacity)}${this.line(element)}`)

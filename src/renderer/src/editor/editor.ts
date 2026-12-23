@@ -45,6 +45,7 @@ import { presets, type Preset } from '../library/presets'
 import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { matchStyle } from './copiedStyle'
+import { tableHeight, type Cells } from '../text/table'
 import { followLinks } from './links'
 import { countMatches, replaceMatches, type FindOptions } from './find'
 import { buildLegend, legendName } from './legend'
@@ -54,7 +55,7 @@ import { movePatches, rotatePatches, type Patches } from './transform'
 
 export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
-export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find'
+export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find' | 'table'
 
 export interface NewImage {
   readonly asset: string
@@ -221,7 +222,8 @@ export class Editor {
   }
 
   addShape(kind: ElementKind, bounds: Bounds): void {
-    const element = createElement(kind, bounds, this.nextName(kind))
+    const blank = createElement(kind, bounds, this.nextName(kind))
+    const element = { ...blank, ...completePatch(blank, {}) }
     if (kind === 'section') this.insertSection(element)
     else this.insert(element)
   }
@@ -425,9 +427,29 @@ export class Editor {
     const { scene } = this.state
     const element = scene.elements[id]
     if (!element || element.kind === 'group' || element.kind === 'section' || isLocked(scene, id)) return
+    if (element.kind === 'table') return this.set({ dialog: 'table', selection: [id], tool: 'select' })
     // Pictures have no text, so opening one crops it.
     if (element.kind === 'image') this.set({ cropping: id, selection: [id], tool: 'select' })
     else this.set({ editing: { element, isNew: false }, selection: [id], tool: 'select' })
+  }
+
+  changeTable(id: ElementId, cells: Cells, hasHeader: boolean): void {
+    const table = this.state.scene.elements[id]
+    if (!table) return
+    const next = { ...table, cells, hasHeader }
+    // Rows that were made roomier stay that way.
+    const roomier = Math.max(0, table.height - tableHeight(table))
+    this.setPreview({ [id]: { cells, hasHeader, height: tableHeight(next) + roomier } })
+    this.commitPreview()
+  }
+
+  addTable(cells: Cells): void {
+    const { x, y } = toCanvas(this.state.camera, this.viewCentre())
+    const width = Math.min(1000, Math.max(200, cells[0]!.length * 140))
+    const blank = { ...createElement('table', { x: 0, y: 0, width, height: 0 }, this.nextName('table')), cells }
+    const height = tableHeight(blank)
+    this.insert({ ...blank, x: Math.round(x - width / 2), y: Math.round(y - height / 2), height })
+    this.setTool('select')
   }
 
   toggleCropping(id: ElementId): void {

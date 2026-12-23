@@ -35,7 +35,7 @@ function DataFields({ element }: { element: SceneElement }) {
       <button type="button" className="wide-button" onClick={() => change([...data, { name: '', value: '' }])}>
         Add field
       </button>
-      {element.kind !== 'text' && data.length > 0 && (
+      {element.kind !== 'text' && element.kind !== 'table' && data.length > 0 && (
         <label className="check">
           <input type="checkbox" checked={showData} onChange={(event) => editor.styleSelection({ showData: event.target.checked })} />
           Show on the drawing

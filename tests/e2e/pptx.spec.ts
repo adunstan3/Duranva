@@ -23,6 +23,14 @@ test('exports pages as slides whose shapes can be edited, and reads them back', 
   await add('Text', [320, 260], [560, 300], 'Plain words that wrap onto a second line here')
   await add('Arrow', [262, 185], [318, 185])
   await add('Line', [620, 330], [780, 260])
+  await page.locator('.canvas').press('Escape')
+  await draw(page, 'Table', [330, 305], [540, 365])
+  await page.keyboard.type('Callsign')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Relay <A>')
+  await page.getByRole('button', { name: 'Remove column 3' }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.locator('.canvas').press('Escape')
   await page.getByRole('tab', { name: 'Library' }).click()
   const canvas = page.locator('.canvas')
   for (const [name, x, y] of [['Antenna beam', 180, 440], ['Range rings', 380, 440], ['Jamming zone', 560, 440], ['Radio link', 700, 400], ['Yagi', 720, 470]] as const) {
@@ -50,6 +58,8 @@ test('exports pages as slides whose shapes can be edited, and reads them back', 
   const slide = strFromU8(unzipSync(data)['ppt/slides/slide1.xml']!)
   expect(slide).toContain('Command &amp; control &lt;1&gt;')
   for (const shape of ['ellipse', 'triangle', 'diamond', 'line']) expect(slide).toContain(`prst="${shape}"`)
+  expect(slide).toContain('<a:t>Relay &lt;A&gt;</a:t>')
+  expect(slide.match(/<a:tr /g)).toHaveLength(3)
   expect(slide.match(/UNCLASSIFIED/g)).toHaveLength(2)
 
   const next = await firstPage(await launch(`--user-data-dir=${join(folder, 'second')}`))

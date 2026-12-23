@@ -10,6 +10,8 @@ import type { MapScale } from '../scene/settings'
 import { cornersOf, coveragePaths, isOpenLine, scaledOutline } from '../scene/outline'
 import { fontStack } from '../text/fonts'
 import { layoutText } from '../text/layout'
+import { lineSpacing, textBaseline } from '../text/measure'
+import { layoutTable } from '../text/table'
 
 function dashes({ strokeStyle, strokeWidth }: SceneElement): string | undefined {
   if (strokeStyle === 'dashed') return `${strokeWidth * 4} ${strokeWidth * 3}`
@@ -65,6 +67,48 @@ function Picture({ element, border }: { element: SceneElement; border: SVGProps<
   )
 }
 
+function Table({ element }: { element: SceneElement }) {
+  const { x, y, width, height, stroke, strokeWidth, align } = element
+  const { columns, rows, cells, padding } = layoutTable(element)
+  const at = (sizes: readonly number[], from: number) => sizes.slice(0, -1).map((_, i) => from + sizes.slice(0, i + 1).reduce((a, b) => a + b, 0))
+  const rules = [
+    ...at(columns, x).map((left) => `M${left} ${y}v${height}`),
+    ...at(rows, y).map((top) => `M${x} ${top}h${width}`)
+  ]
+  const lineHeight = element.fontSize * lineSpacing
+  return (
+    <>
+      <rect x={x} y={y} width={width} height={height} fill={element.fill} />
+      {element.hasHeader && <rect x={x} y={y} width={width} height={rows[0]} fill={stroke} />}
+      {strokeWidth > 0 && (
+        <path
+          fill="none"
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          strokeDasharray={dashes(element)}
+          strokeLinecap={element.strokeStyle === 'dotted' ? 'round' : undefined}
+          d={`M${x} ${y}h${width}v${height}h${-width}z${rules.join('')}`}
+        />
+      )}
+      {cells
+        .filter(({ text }) => text)
+        .map(({ row, column, box, lines, textTop, style }) => {
+          const left = align === 'left' ? box.x + padding.x : align === 'center' ? box.x + box.width / 2 : box.x + box.width - padding.x
+          const baseline = textBaseline(style)
+          return (
+            <text key={`${row} ${column}`} {...lettering(style)}>
+              {lines.map((line, i) => (
+                <tspan key={i} x={left} y={textTop + i * lineHeight + baseline}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          )
+        })}
+    </>
+  )
+}
+
 function Outline({ element }: { element: SceneElement }) {
   const { kind, x, y, width: w, height: h } = element
   const common = {
@@ -86,6 +130,8 @@ function Outline({ element }: { element: SceneElement }) {
       const radius = kind === 'text' ? 0 : Math.min(element.cornerRadius, w / 2, h / 2)
       return <rect {...common} x={x} y={y} width={w} height={h} rx={radius} />
     }
+    case 'table':
+      return <Table element={element} />
     case 'symbol':
       return (
         <>
@@ -162,6 +208,17 @@ function Outline({ element }: { element: SceneElement }) {
   }
 }
 
+const lettering = (element: SceneElement): SVGProps<SVGTextElement> => ({
+  fill: element.textColor,
+  fontFamily: fontStack(element.fontFamily),
+  fontSize: element.fontSize,
+  fontWeight: element.bold ? 700 : 400,
+  fontStyle: element.italic ? 'italic' : undefined,
+  textDecoration: element.underline ? 'underline' : undefined,
+  textAnchor: element.align === 'left' ? 'start' : element.align === 'center' ? 'middle' : 'end',
+  style: { whiteSpace: 'pre' }
+})
+
 /** Real SVG text, wrapped by us, so that exported files stay editable and look the same elsewhere. */
 function Text({ element }: { element: SceneElement }) {
   const { box, lines, lineHeight, baseline } = layoutText(element)
@@ -172,14 +229,7 @@ function Text({ element }: { element: SceneElement }) {
   return (
     <text
       transform={level ? `rotate(${-element.rotation} ${box.x + box.width / 2} ${box.y + box.height / 2})` : undefined}
-      fill={element.textColor}
-      fontFamily={fontStack(element.fontFamily)}
-      fontSize={element.fontSize}
-      fontWeight={element.bold ? 700 : 400}
-      fontStyle={element.italic ? 'italic' : undefined}
-      textDecoration={element.underline ? 'underline' : undefined}
-      textAnchor={align === 'left' ? 'start' : align === 'center' ? 'middle' : 'end'}
-      style={{ whiteSpace: 'pre' }}
+      {...lettering(element)}
       // A pale edge keeps labels readable on top of their arrow.
       {...(element.kind === 'arrow' && {
         stroke: '#FFFFFF',

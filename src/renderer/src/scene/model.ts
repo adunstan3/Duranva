@@ -38,7 +38,7 @@ export type LinkType = (typeof linkTypes)[number]
  * its contents. A `note` is a comment for other people working on the drawing, left out of exports. `coverage` is what an antenna in the middle of its box reaches, pointing up before
  * it's rotated. A `freeform` is any other shape, drawn from its outline. Sections are never inside anything else. Pages and slides are sections of a fixed size.
  */
-export const elementKinds = [...shapeKinds, 'freeform', 'text', 'image', 'symbol', 'coverage', 'note', 'arrow', 'group', 'section'] as const
+export const elementKinds = [...shapeKinds, 'freeform', 'text', 'image', 'symbol', 'coverage', 'note', 'table', 'arrow', 'group', 'section'] as const
 export type ElementKind = (typeof elementKinds)[number]
 
 export interface ElementStyle {
@@ -103,6 +103,10 @@ export interface SceneElement extends ElementStyle {
   readonly rotation: number
   readonly text: string
   readonly data: readonly DataField[]
+  /** The words in a table, row by row. Every row is equally long. Empty for everything else. */
+  readonly cells: readonly (readonly string[])[]
+  /** Whether a table's first row is a heading. */
+  readonly hasHeader: boolean
   /** Whether the data is drawn after the text. */
   readonly showData: boolean
   /** Whether an arrow's length or the ranges of coverage are drawn, once the map has a scale. */

@@ -397,15 +397,16 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         if (current.dragging) editor.startNewText(drawn, Math.max(40, drawn.width))
         else editor.startNewText(from, textWidth)
       } else {
+        const size = current.kind === 'table' ? { width: 420, height: 120 } : clickSize
         editor.addShape(
           current.kind,
           current.dragging
             ? { ...drawn, width: Math.max(minimumSize, drawn.width), height: Math.max(minimumSize, drawn.height) }
-            : { x: from.x - clickSize.width / 2, y: from.y - clickSize.height / 2, ...clickSize }
+            : { x: from.x - size.width / 2, y: from.y - size.height / 2, ...size }
         )
         editor.setTool('select')
-        // An empty note is no use, so typing starts straight away.
-        if (current.kind === 'note') editor.startEditing(editor.getState().selection[0]!)
+        // An empty note or table is no use, so typing starts straight away.
+        if (current.kind === 'note' || current.kind === 'table') editor.startEditing(editor.getState().selection[0]!)
       }
     } else if (current.type === 'marquee') {
       if (!current.dragging && current.section) {

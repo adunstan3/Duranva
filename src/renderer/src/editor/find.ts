@@ -7,9 +7,10 @@ export interface FindOptions {
 const pattern = (query: string, { matchCase }: FindOptions) =>
   new RegExp(query.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'), matchCase ? 'gu' : 'giu')
 
-/** The words that an element shows or keeps: its text, its details and, for sections, its title. */
-const textsOf = ({ kind, name, text, data }: SceneElement) => [
+/** The words that an element shows or keeps: its text, its cells, its details and, for sections, its title. */
+const textsOf = ({ kind, name, text, data, cells }: SceneElement) => [
   text,
+  ...cells.flat(),
   ...data.map((field) => field.value),
   ...(kind === 'section' ? [name] : [])
 ]
@@ -28,6 +29,7 @@ export function replaceMatches(element: SceneElement, query: string, replacement
   return {
     ...(element.text && { text: swap(element.text) }),
     ...(element.data.length > 0 && { data: element.data.map((field) => ({ ...field, value: swap(field.value) })) }),
+    ...(element.cells.length > 0 && { cells: element.cells.map((row) => row.map(swap)) }),
     // A title can't be empty.
     ...(element.kind === 'section' && { name: swap(element.name).trim() || element.name })
   }

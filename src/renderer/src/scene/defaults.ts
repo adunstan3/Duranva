@@ -1,3 +1,4 @@
+import { blankCells } from '../text/table'
 import type { Bounds } from './geometry'
 import type { ElementKind, ElementStyle, SceneElement } from './model'
 
@@ -56,6 +57,7 @@ const styles: Partial<Record<ElementKind, ElementStyle>> = {
   image: imageStyle,
   note: noteStyle,
   section: sectionStyle,
+  table: { ...shapeStyle, fill: '#FFFFFF', strokeWidth: 1, fontSize: 16, align: 'left' },
   symbol: { ...shapeStyle, verticalAlign: 'top' }
 }
 
@@ -77,6 +79,8 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     rotation: 0,
     text: '',
     data: [],
+    cells: kind === 'table' ? blankCells(3, 3) : [],
+    hasHeader: true,
     showData: false,
     showDistance: false,
     format: 'free',

@@ -19,7 +19,7 @@ const cache = new WeakMap<SceneElement, { scale: MapScale | null; result: SceneE
 export function labelled(element: SceneElement, { scale }: Pick<Settings, 'scale'>): SceneElement {
   const { kind, text, data, showData, showDistance } = element
   const showsDistance = showDistance && scale && kind === 'arrow'
-  if (kind === 'text' || (!showsDistance && !(showData && data.length > 0))) return element
+  if (kind === 'text' || kind === 'table' || (!showsDistance && !(showData && data.length > 0))) return element
   const known = cache.get(element)
   if (known && known.scale === scale) return known.result
   const lines = [

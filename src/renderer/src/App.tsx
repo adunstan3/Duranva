@@ -23,6 +23,7 @@ import { RecordingNotice } from './panels/RecordButton'
 import { TopBar } from './panels/TopBar'
 import { SearchDialog } from './panels/SearchDialog'
 import { FindPanel } from './panels/FindPanel'
+import { TableDialog } from './panels/TableDialog'
 import { VersionsDialog } from './panels/VersionsDialog'
 import { ZoomControls } from './panels/ZoomControls'
 import { Recorder } from './recording/recorder'
@@ -58,7 +59,8 @@ function onFileShortcut(event: KeyboardEvent): void {
 
 function Workspace() {
   const { state } = useSession()
-  const { dialog, scene } = useEditor().state
+  const { dialog, scene, selection } = useEditor().state
+  const table = scene.elements[selection[0] ?? '']
   const { marking } = scene.settings
   const [menu, setMenu] = useState<MenuPosition | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
@@ -99,6 +101,7 @@ function Workspace() {
       {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}
       {state.location && dialog === 'versions' && <VersionsDialog />}
       {state.location && dialog === 'search' && <SearchDialog />}
+      {state.location && dialog === 'table' && table?.kind === 'table' && <TableDialog table={table} />}
       {state.location && dialog === 'present' && <Presenter />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>
