@@ -1,6 +1,6 @@
 const unclassified = 'UNCLASSIFIED'
 /** These are replaced when a drawing gets another classification. */
-const usualMarks = ['CUI', 'CONFIDENTIAL', 'SECRET', 'TOP SECRET']
+const usualMarks = ['CUI', 'CONFIDENTIAL', 'SECRET', 'SECRET-REL TO USA, FVEY', 'TOP SECRET']
 const longestMark = 60
 
 /** A classification as it's written in file names. Null if the name doesn't need one. */

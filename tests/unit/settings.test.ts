@@ -58,7 +58,7 @@ it('ignores damaged settings', () => {
 })
 
 it('picks readable text for each band', () => {
-  expect(markings.map((m) => readableOn(m.colour))).toEqual(['#FFFFFF', '#FFFFFF', '#FFFFFF', '#000000'])
+  expect(markings.map((m) => readableOn(m.colour))).toEqual(['#FFFFFF', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#000000'])
 })
 
 it('starts new drawings as unclassified, but never guesses for one that was saved without a marking', () => {

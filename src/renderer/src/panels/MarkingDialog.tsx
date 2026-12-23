@@ -1,25 +1,33 @@
 import { useState } from 'react'
 import { useEditor } from '../editor/useEditor'
-import { markingOf } from '../scene/marking'
-import { isUnavailable, markings, readableOn } from '../scene/settings'
+import { changePreferences, usePreferences } from '../editor/preferences'
+import { customColour, isSameText, markingOf, markingsInOrder, providedMarking, withCustom } from '../scene/marking'
+import { isUnavailable, readableOn } from '../scene/settings'
 import { Dialog } from './Dialog'
 
 export function MarkingDialog() {
   const { editor, state } = useEditor()
   const { elements, settings } = state.scene
+  const { classifications } = usePreferences()
   const section = elements[state.markingRequest?.section ?? '']
   const marking = section ? markingOf(section, settings) : settings.marking
-  const isStandard = !marking || markings.some((m) => m.text === marking.text && m.colour === marking.colour)
-  const [choice, setChoice] = useState(marking ? (isStandard ? marking.text : 'custom') : null)
-  const [text, setText] = useState(marking?.text ?? '')
-  const [colour, setColour] = useState(marking?.colour ?? '#084A79')
+  const offered = markingsInOrder(marking ? withCustom(classifications, marking) : classifications)
+  // The menu only leads here for one that isn't in it.
+  const [choice, setChoice] = useState(marking && (state.markingRequest ? 'custom' : offered.find((m) => isSameText(m, marking))!.text))
+  const [text, setText] = useState('')
+  const [colour, setColour] = useState(customColour)
   const close = () => editor.openDialog(null)
   const isCustom = choice === 'custom'
+  const typed = { text: text.trim(), colour }
+  const isRefused = isCustom && isUnavailable(providedMarking(text) ?? typed)
 
   const save = () => {
-    const chosen = isCustom ? { text: text.trim(), colour } : markings.find((m) => m.text === choice)
+    const chosen = isCustom ? (providedMarking(text) ?? typed) : offered.find((m) => m.text === choice)
     close()
-    if (chosen) editor.chooseMarking(chosen, section?.id ?? null)
+    if (!chosen) return
+    // Kept for other drawings too.
+    if (isCustom) changePreferences({ classifications: withCustom(classifications, chosen) })
+    editor.chooseMarking(chosen, section?.id ?? null)
   }
 
   const option = (value: string, label: string, background?: string, disabled = false) => (
@@ -44,7 +52,7 @@ export function MarkingDialog() {
           <button type="button" onClick={close}>
             Cancel
           </button>
-          <button type="button" className="primary" disabled={!choice || (isCustom && !text.trim())} onClick={save}>
+          <button type="button" className="primary" disabled={!choice || (isCustom && !text.trim()) || isRefused} onClick={save}>
             Apply
           </button>
         </>
@@ -57,15 +65,16 @@ export function MarkingDialog() {
       </p>
       {!marking && <p>This drawing has no classification yet. Choose one.</p>}
       <div className="choices">
-        {markings.map((m) => option(m.text, m.text, m.colour, isUnavailable(m)))}
+        {offered.map((m) => option(m.text, m.text, m.colour, isUnavailable(m)))}
         {option('custom', 'Something else')}
       </div>
       {isCustom && (
         <div className="custom-marking">
-          <input type="text" aria-label="Marking" placeholder="For example, COMPANY PROPRIETARY" maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
+          <input type="text" autoFocus aria-label="Marking" placeholder="For example, COMPANY PROPRIETARY" maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
           <input type="color" aria-label="Marking colour" value={colour} onChange={(event) => setColour(event.target.value.toUpperCase())} />
         </div>
       )}
+      {isCustom && <p className="hint">{isRefused ? `${text.trim().toUpperCase()} can't be chosen.` : "It's kept in the menu for your other drawings. Drag it there to change how high it is."}</p>}
     </Dialog>
   )
 }

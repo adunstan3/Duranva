@@ -63,7 +63,7 @@ test('right-clicking a strip changes the classification', async ({ page }, testI
   const strips = page.locator('.marking-strip')
   await strips.first().click({ button: 'right' })
   await expect(page.getByRole('menuitemradio', { name: 'UNCLASSIFIED' })).toBeChecked()
-  await expect(page.getByRole('menuitemradio')).toHaveText([/UNCLASSIFIED/, /CUI/, /SECRET/, /TOP SECRET/, /Something else/])
+  await expect(page.getByRole('menuitemradio')).toHaveText([/UNCLASSIFIED/, /CUI/, /SECRET$/, /SECRET\/\/REL TO USA, FVEY/, /TOP SECRET/, /Something else/])
   await page.screenshot({ path: testInfo.outputPath('menu.png') })
   // Shown, but clicking it does nothing.
   const topSecret = page.getByRole('menuitemradio', { name: 'TOP SECRET' })
@@ -203,4 +203,50 @@ test('a section keeps the size it was dragged to, with its banners inside', asyn
   expect(bottom.y + bottom.height).toBeCloseTo(edge.y + edge.height, 0)
   expect(top.width).toBeCloseTo(edge.width, 0)
   await page.screenshot({ path: testInfo.outputPath('dragged.png') })
+})
+
+test('custom classifications are red, are kept for other drawings, and can be put in order', async ({ page }, testInfo) => {
+  const strips = page.locator('.marking-strip')
+  const items = page.getByRole('menuitemradio')
+  const item = (name: string) => page.getByRole('menuitemradio', { name, exact: true })
+  const openMenu = () => strips.first().click({ button: 'right' })
+  const dialog = page.getByRole('dialog', { name: 'Classification' })
+  const add = async (text: string) => {
+    await openMenu()
+    await item('Something else').click()
+    await expect(dialog.getByLabel('Marking colour')).toHaveValue('#c8102e')
+    await dialog.getByRole('textbox', { name: 'Marking', exact: true }).fill(text)
+    if (text === 'BRAVO') await page.screenshot({ path: testInfo.outputPath('adding.png') })
+    await dialog.getByRole('button', { name: 'Apply' }).click()
+    await expect(strips).toHaveText([text, text])
+  }
+  await openMenu()
+  await item('SECRET//REL TO USA, FVEY').click()
+  await expect(strips.first()).toHaveCSS('background-color', 'rgb(200, 16, 46)')
+  await add('ALPHA')
+  await add('BRAVO')
+
+  // The greyed-out one can't be typed instead.
+  await openMenu()
+  await item('Something else').click()
+  await dialog.getByRole('textbox', { name: 'Marking', exact: true }).fill('top secret')
+  await expect(dialog.getByRole('button', { name: 'Apply' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+
+  await page.reload()
+  await page.getByRole('button', { name: 'New drawing' }).click()
+  await expect(strips).toHaveText(['UNCLASSIFIED', 'UNCLASSIFIED'])
+  await openMenu()
+  const [provided, end] = [[/UNCLASSIFIED/, /CUI/, /SECRET$/, /FVEY/], [/TOP SECRET/, /Something else/]]
+  await expect(items).toHaveText([...provided, /ALPHA/, /BRAVO/, ...end])
+  await item('BRAVO').dragTo(item('ALPHA'), { targetPosition: { x: 60, y: 4 } })
+  await expect(items).toHaveText([...provided, /BRAVO/, /ALPHA/, ...end])
+  await page.screenshot({ path: testInfo.outputPath('ordered.png') })
+  // The provided ones can't be dragged.
+  await item('CUI').dragTo(item('ALPHA'))
+  await expect(items).toHaveText([...provided, /BRAVO/, /ALPHA/, ...end])
+  await item('BRAVO').press('Alt+ArrowUp')
+  await expect(items).toHaveText([/UNCLASSIFIED/, /CUI/, /SECRET$/, /BRAVO/, /FVEY/, /ALPHA/, ...end])
+  await page.getByRole('menuitem', { name: 'Remove BRAVO from the menu' }).click()
+  await expect(items).toHaveText([...provided, /ALPHA/, ...end])
 })
