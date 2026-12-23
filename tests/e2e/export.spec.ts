@@ -33,9 +33,8 @@ test('exports a selection as a PNG of the right size', async ({ app, page, folde
   await expect(page.getByRole('note')).toContainText('shape.png')
   const png = await readFile(path)
   expect(png.subarray(1, 4).toString()).toBe('PNG')
-  // 200 × 100 with half its border on each side, at double size.
-  // Twice the size, with a 14-pixel classification strip above and below.
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([404, 204 + 4 * 14])
+  // Twice the size of 200 × 100, with a 14-pixel classification strip above and below.
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([400, 200 + 4 * 14])
   await copyFile(path, testInfo.outputPath('shape.png'))
 })
 

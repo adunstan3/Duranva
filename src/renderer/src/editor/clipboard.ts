@@ -39,8 +39,9 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
     const files = [...event.clipboardData.files]
     const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').trimEnd()
     if (!data) {
-      if (files.length > 0) importImages(editor, files).catch(report)
-      else if (text.includes('\t')) editor.addTable(readCells(text))
+      // Excel adds a picture of the cells as well. A single column has no tabs, but the table tool says what it is.
+      if (text.includes('\t') || (text && editor.getState().tool === 'table')) editor.addTable(readCells(text))
+      else if (files.length > 0) importImages(editor, files).catch(report)
       else if (text) editor.addText(text)
       else return
       event.preventDefault()

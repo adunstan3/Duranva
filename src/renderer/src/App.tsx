@@ -25,7 +25,6 @@ import { RecordingNotice } from './panels/RecordButton'
 import { TopBar } from './panels/TopBar'
 import { SearchDialog } from './panels/SearchDialog'
 import { FindPanel } from './panels/FindPanel'
-import { TableDialog } from './panels/TableDialog'
 import { OverviewMap } from './panels/OverviewMap'
 import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { CrashScreen } from './feedback/CrashScreen'
@@ -70,7 +69,7 @@ function Workspace() {
   const { state } = useSession()
   const { camera, dialog, scene, selection } = useEditor().state
   const { map } = usePreferences()
-  const table = scene.elements[selection[0] ?? '']
+  const chosen = scene.elements[selection[0] ?? '']
   const [menu, setMenu] = useState<MenuPosition | null>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
@@ -107,13 +106,12 @@ function Workspace() {
       <RecordingNotice recorder={recorder} />
       {state.location && dialog === 'export' && <ExportDialog />}
       {state.location && dialog === 'marking' && <MarkingDialog />}
-      {state.location && dialog === 'data' && table && <DataDialog element={table} />}
+      {state.location && dialog === 'data' && chosen && <DataDialog element={chosen} />}
       {state.location && dialog === 'scale' && <ScaleDialog />}
       {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}
       {state.location && dialog === 'versions' && <VersionsDialog />}
       {state.location && dialog === 'search' && <SearchDialog />}
-      {state.location && dialog === 'table' && table?.kind === 'table' && <TableDialog table={table} />}
-      {state.location && dialog === 'equation' && <EquationDialog element={table?.equation ? table : null} />}
+      {state.location && dialog === 'equation' && <EquationDialog element={chosen?.equation ? chosen : null} />}
       {dialog === 'shortcuts' && <ShortcutsDialog />}
       {state.location && dialog === 'present' && <Presenter />}
       <UpdateDialog />

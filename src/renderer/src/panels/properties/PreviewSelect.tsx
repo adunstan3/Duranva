@@ -45,7 +45,7 @@ interface Props<T extends string> {
 export function PreviewSelect<T extends string>({ label, name = label, value, names, preview, onChange }: Props<T>) {
   return (
     <Field label={label}>
-      <select className="preview-select" aria-label={name} title={name} value={value} onChange={(event) => onChange(event.target.value as T)}>
+      <select className="preview-select" aria-label={name} title={`${name}: ${names[value]}`} value={value} onChange={(event) => onChange(event.target.value as T)}>
         <button type="button">
           {preview(value)}
           <span>{names[value]}</span>

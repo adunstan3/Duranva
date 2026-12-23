@@ -4,7 +4,7 @@ import { replaceMatches } from '../../src/renderer/src/editor/find'
 import { createElement } from '../../src/renderer/src/scene/defaults'
 import { elementsInOrder } from '../../src/renderer/src/scene/model'
 import { parseElements } from '../../src/renderer/src/scene/validate'
-import { layoutTable, readCells, tableHeight, tidyCells } from '../../src/renderer/src/text/table'
+import { cellAt, cellsFor, layoutTable, readCells, tableHeight, tidyCells, writeInto } from '../../src/renderer/src/text/table'
 
 const table = (cells: readonly (readonly string[])[], width = 400) => ({
   ...createElement('table', { x: 10, y: 20, width, height: 0 }, 'Table 1'),
@@ -43,6 +43,32 @@ it('is never shorter than its words, and keeps extra room when rows are added', 
   editor.styleSelection({ height: natural + 50 })
   editor.changeTable(now().id, [...now().cells, ['e', 'f']], true)
   expect(now().height).toBeCloseTo(natural * 1.5 + 50)
+})
+
+it('gets more cells the bigger it is drawn', () => {
+  const size = (width: number, height: number) => {
+    const cells = cellsFor({ x: 0, y: 0, width, height })
+    return [cells.length, cells[0]!.length]
+  }
+  expect(size(20, 10)).toEqual([1, 1])
+  expect(size(340, 150)).toEqual([4, 3])
+  expect(size(680, 300)).toEqual([8, 6])
+  expect(size(1e6, 1e6)).toEqual([500, 50])
+})
+
+it('fills in a block of cells, growing if it has to', () => {
+  expect(writeInto([['a', 'b'], ['c', 'd']], { row: 1, column: 1 }, [['1', '2'], ['3', '4']])).toEqual([
+    ['a', 'b', ''],
+    ['c', '1', '2'],
+    ['', '3', '4']
+  ])
+})
+
+it('finds the cell at a point, also when turned', () => {
+  const upright = { ...table([['a', 'b'], ['c', 'd']]), x: 0, y: 0, width: 200, height: 100 }
+  expect(cellAt(upright, { x: 150, y: 20 })).toEqual({ row: 0, column: 1 })
+  expect(cellAt({ ...upright, rotation: 180 }, { x: 150, y: 20 })).toEqual({ row: 1, column: 0 })
+  expect(cellAt(upright, { x: 300, y: 20 })).toBeNull()
 })
 
 it('keeps rows equally long and refuses damaged ones', () => {
