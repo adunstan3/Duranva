@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron'
-import icon from '../../branding/durandal-app-icon.ico?asset'
+import icon from '../../branding/duranva-app-icon.ico?asset'
 import { channels } from '../shared/api'
 import { registerExportHandlers } from './export'
 import { allowFile, registerFileHandlers } from './files'

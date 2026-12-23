@@ -1,4 +1,4 @@
-import logo from '@branding/durandal-d-white.svg'
+import logo from '@branding/duranva-logo-white.svg'
 import type { SaveStatus } from '../document/session'
 import { useSession } from '../document/useSession'
 import { keysHint } from '../editor/commands'
