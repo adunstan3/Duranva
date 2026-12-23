@@ -4,6 +4,7 @@ import { MarkingBands } from '../canvas/MarkingBands'
 import { ShapeView } from '../canvas/ShapeView'
 import { assetUrl, getAsset } from '../document/assets'
 import { fontRules } from './fontData'
+import type { Rasteriser } from './pptx'
 import type { ExportTarget } from './targets'
 
 const svgNamespace = 'http://www.w3.org/2000/svg'
@@ -65,6 +66,16 @@ export async function renderSvg({ bounds, elements, marking, scale }: ExportTarg
 const maximumSide = 16_384
 const maximumPixels = 250_000_000
 
+async function drawPng(image: HTMLImageElement, width: number, height: number, name: string): Promise<Uint8Array> {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  canvas.getContext('2d')!.drawImage(image, 0, 0, width, height)
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+  if (!blob) throw new Error(`${name} couldn't be turned into a PNG.`)
+  return new Uint8Array(await blob.arrayBuffer())
+}
+
 export async function renderPng(target: ExportTarget, scale: number, transparent: boolean): Promise<Uint8Array> {
   const width = Math.round(target.bounds.width * scale)
   const height = Math.round(target.bounds.height * scale)
@@ -76,15 +87,25 @@ export async function renderPng(target: ExportTarget, scale: number, transparent
     const image = new Image(width, height)
     image.src = url
     await image.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    canvas.getContext('2d')!.drawImage(image, 0, 0, width, height)
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (!blob) throw new Error(`${target.name} couldn't be turned into a PNG.`)
-    return new Uint8Array(await blob.arrayBuffer())
+    return await drawPng(image, width, height, target.name)
   } finally {
     URL.revokeObjectURL(url)
+  }
+}
+
+/** Draws the parts of a presentation that PowerPoint has no shapes for. */
+export const rasteriser: Rasteriser = {
+  async symbol(element) {
+    const { x, y, width, height, name } = element
+    const target = { name, bounds: { x, y, width, height }, elements: [element], marking: null, scale: null }
+    const scale = Math.min(4, 2000 / Math.max(width, height))
+    return { png: await renderPng(target, scale, true), svg: new TextEncoder().encode(await renderSvg(target, true)) }
+  },
+  async picture(asset) {
+    const image = new Image()
+    image.src = assetUrl(asset)!
+    await image.decode()
+    return drawPng(image, image.naturalWidth, image.naturalHeight, asset)
   }
 }
 

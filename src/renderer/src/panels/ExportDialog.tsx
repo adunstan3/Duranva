@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ExportType } from '../../../shared/api'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
-import { renderPages, renderPng, renderSvg } from '../export/render'
+import { renderPptx } from '../export/pptx'
+import { rasteriser, renderPages, renderPng, renderSvg } from '../export/render'
 import { pagesIn } from '../scene/masters'
 import { pageTargets, pictureTarget, type ExportTarget } from '../export/targets'
 
@@ -11,7 +12,8 @@ type Source = 'selection' | 'pages' | 'canvas'
 const formats: { value: ExportType; label: string; hint: string }[] = [
   { value: 'png', label: 'PNG', hint: 'A picture for documents, slides and email' },
   { value: 'pdf', label: 'PDF', hint: 'Sharp at any size, with every page in one file' },
-  { value: 'svg', label: 'SVG', hint: 'Can be edited in other drawing programs' }
+  { value: 'svg', label: 'SVG', hint: 'Can be edited in other drawing programs' },
+  { value: 'pptx', label: 'PowerPoint', hint: 'A slide for each page, with shapes and text you can edit' }
 ]
 const scales = [1, 2, 3, 4]
 
@@ -45,7 +47,7 @@ export function ExportDialog() {
     return picture ? [picture] : []
   }, [source, scene, selection, documentName, notes])
 
-  const isClear = transparent && format !== 'pdf'
+  const isClear = transparent && (format === 'png' || format === 'svg')
   const [first] = targets
 
   useEffect(() => root.current!.showModal(), [])
@@ -92,6 +94,10 @@ export function ExportDialog() {
       if (format === 'pdf') {
         const name = targets.length === 1 ? nameOf(first!) : documentName
         return window.duranva.exportPdf(name, await renderPages(targets, 'pdf'))
+      }
+      if (format === 'pptx') {
+        const name = targets.length === 1 ? nameOf(first!) : documentName
+        return window.duranva.exportFiles(format, [{ name, data: await renderPptx(targets, rasteriser) }])
       }
       const files = []
       for (const target of targets) {
@@ -156,7 +162,7 @@ export function ExportDialog() {
             </select>
           </label>
         )}
-        {format !== 'pdf' && (
+        {(format === 'png' || format === 'svg') && (
           <label>
             <input type="checkbox" checked={transparent} onChange={(event) => setTransparent(event.target.checked)} />
             Transparent background
