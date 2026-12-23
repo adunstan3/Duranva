@@ -19,6 +19,11 @@ const all = (flag: 'locked' | 'hidden') => (editor: Editor) => {
   return selection.length > 0 && selection.every((id) => scene.elements[id]?.[flag])
 }
 
+const hasLegendItems = (editor: Editor) =>
+  Object.values(editor.getState().scene.elements).some(
+    ({ kind, link }) => kind === 'symbol' || kind === 'coverage' || (kind === 'arrow' && link !== 'plain')
+  )
+
 /** Everything that acts on the selection. Shared by the keyboard and the right-click menu. */
 export const commandGroups = [
   [
@@ -85,6 +90,7 @@ export const commandGroups = [
 export const toolCommands: readonly Command[] = [
   { label: 'Present', shortcut: 'F5', isAvailable: () => true, run: (e) => e.openDialog('present') },
   { label: 'Map scale…', isAvailable: () => true, run: (e) => e.openDialog('scale') },
+  { label: 'Add or update legend', isAvailable: hasLegendItems, run: (e) => e.addLegend() },
   { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') }
 ]
 
