@@ -76,7 +76,11 @@ export const test = base.extend<Options & Fixtures>({
   },
   page: async ({ app, startAtHome }, use) => {
     const page = await firstPage(app)
-    if (!startAtHome) await page.getByRole('button', { name: 'New drawing' }).click()
+    if (!startAtHome) {
+      await page.getByRole('button', { name: 'New drawing' }).click()
+      // It starts collapsed, but many tests look at the list of layers.
+      await page.getByRole('tab', { name: 'Layers' }).click()
+    }
     await use(page)
   }
 })
