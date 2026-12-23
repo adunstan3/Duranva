@@ -19,5 +19,5 @@
 - **Export:** from a selection, a section or an individual slide. PNG is the priority, then PDF, then SVG if time allows.
 - **Printing:** send a page or slide straight to a printer through the Windows print dialog.
 - **Library:** milsymbol military symbols, free icons for cars, planes and soldiers, a large custom antenna set, and terrain icons.
-- **Updates:** on launch, checks a private releases-only repo with a read-only token, with a manual update file as the offline fallback.
+- **Updates:** on launch, checks the releases in the private Duranva repo using a bundled read-only token, with a manual update file as the offline fallback. The app is for internal company use and its source is delivered with it, so a separate releases-only repo isn't needed. The token must be limited to reading this one repo, and is added at build time rather than committed.
 - **Future:** collaborative editing server, with stable IDs designed in now.
