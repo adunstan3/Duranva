@@ -11,6 +11,7 @@ import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
 import { Field } from './Field'
 import { LiveInput } from './LiveInput'
+import { LockButton } from './LockButton'
 import { PenProperties } from './PenProperties'
 import { endPreview, linkPreview, PreviewSelect, routePreview, startPreview } from './PreviewSelect'
 import { RemoveBackgroundButton } from './RemoveBackgroundButton'
@@ -63,6 +64,8 @@ export function PropertyBar() {
     if (isPenTool(tool)) return <div className="properties"><PenProperties tool={tool} /></div>
     if (tool === 'polygon') return <div className="properties"><SidesField sides={sides} onChange={(next) => changePreferences({ sides: next })} /></div>
     if (tool === 'table') return <div className="properties"><span className="hint">Drag to draw a table, or press Ctrl+V to paste one from Excel.</span></div>
+    // Something locked can't be changed, only unlocked.
+    if (tool === 'select' && state.selection.length > 0) return <div className="properties" role="toolbar" aria-label="Properties"><LockButton /></div>
     return null
   }
 
@@ -274,6 +277,7 @@ export function PropertyBar() {
             </Field>
           )}
           <AlignButton />
+          <LockButton />
         </>
       )}
       {showsShape && showsText && <span className="divider" />}

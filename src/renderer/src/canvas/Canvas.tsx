@@ -30,7 +30,6 @@ import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleE
 import { cellAt, cellsFor, type CellPlace } from '../text/table'
 import { ArrowOverlay, SnapOverlay } from './ArrowOverlay'
 import { CellEditor } from './CellEditor'
-import { LockButton } from './LockButton'
 import { findOwnItem } from '../library/ownItems'
 import { ownPrefix } from '../panels/OwnLibrary'
 import { symbolType } from '../panels/symbolType'
@@ -566,7 +565,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const id = under ? clickTarget(scene, under, state.selection) : lockedAt(event, state.selection)
     if (id && !state.selection.includes(id)) editor.select([id])
     // The controls of what's selected, such as the bends of an arrow, belong to it.
-    else if (!id && !(event.target as Element).closest('.selection, .lock-button')) editor.select([])
+    else if (!id && !(event.target as Element).closest('.selection')) editor.select([])
     editor.setTool('select')
     const table = id ? scene.elements[id] : undefined
     editor.pointAtCell(id ?? '', table?.kind === 'table' ? cellAt(table, canvasPoint(event)) : null)
@@ -704,7 +703,6 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           locked={selected.some((e) => isLocked(scene, e.id))}
         />
       )}
-      {tool === 'select' && !editing && !cropping && <LockButton elements={selected.map(shown)} camera={camera} view={state.view} />}
       {outline && <rect className="marquee" {...toScreen(camera, outline)} />}
     </svg>
     {renaming && scene.elements[renaming] && (
