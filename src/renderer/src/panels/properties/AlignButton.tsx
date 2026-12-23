@@ -1,6 +1,7 @@
 import { unitsIn, type Alignment, type Direction } from '../../editor/align'
 import { useEditor } from '../../editor/useEditor'
 import { usePopover } from '../usePopover'
+import { Field } from './Field'
 
 const alignments: { value: Alignment; label: string; icon: string }[] = [
   { value: 'left', label: 'Line up left edges', icon: 'M4 3v18M8 6h12v4H8zM8 14h7v4H8z' },
@@ -29,18 +30,20 @@ export function AlignButton() {
     </button>
   )
   return (
-    <div className="popover-root" ref={root}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Align
-      </button>
-      {open && (
-        <div className="popover align-menu" role="dialog" aria-label="Align">
-          {alignments.map(({ value, label, icon }) => button(label, icon, false, () => editor.alignSelection(value)))}
-          {directions.map(({ value, label, icon }) =>
-            button(label, icon, count < 3, () => editor.distributeSelection(value))
-          )}
-        </div>
-      )}
-    </div>
+    <Field label="Arrange">
+      <div className="popover-root" ref={root}>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+          Align
+        </button>
+        {open && (
+          <div className="popover align-menu" role="dialog" aria-label="Align">
+            {alignments.map(({ value, label, icon }) => button(label, icon, false, () => editor.alignSelection(value)))}
+            {directions.map(({ value, label, icon }) =>
+              button(label, icon, count < 3, () => editor.distributeSelection(value))
+            )}
+          </div>
+        )}
+      </div>
+    </Field>
   )
 }

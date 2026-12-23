@@ -1,4 +1,5 @@
 import { maximumSides, minimumSides } from '../../scene/outline'
+import { Field } from './Field'
 import { LiveInput } from './LiveInput'
 
 /** The number of sides of a polygon, with buttons for one more or fewer. */
@@ -12,20 +13,21 @@ export function SidesField({ sides, onChange }: { sides: number; onChange: (side
   )
   return (
     <div className="sides" role="group" aria-label="Number of sides">
-      <span>Sides</span>
-      {step('Fewer sides', 'M5 12h14', sides - 1)}
-      <LiveInput
-        type="number"
-        aria-label="Sides"
-        min={minimumSides}
-        max={maximumSides}
-        value={String(sides)}
-        onCommit={(text) => {
-          const value = Math.round(Number(text))
-          if (text.trim() !== '' && Number.isFinite(value)) onChange(Math.min(maximumSides, Math.max(minimumSides, value)))
-        }}
-      />
-      {step('More sides', 'M5 12h14M12 5v14', sides + 1)}
+      <Field label="Sides">
+        {step('Fewer sides', 'M5 12h14', sides - 1)}
+        <LiveInput
+          type="number"
+          aria-label="Sides"
+          min={minimumSides}
+          max={maximumSides}
+          value={String(sides)}
+          onCommit={(text) => {
+            const value = Math.round(Number(text))
+            if (text.trim() !== '' && Number.isFinite(value)) onChange(Math.min(maximumSides, Math.max(minimumSides, value)))
+          }}
+        />
+        {step('More sides', 'M5 12h14M12 5v14', sides + 1)}
+      </Field>
     </div>
   )
 }

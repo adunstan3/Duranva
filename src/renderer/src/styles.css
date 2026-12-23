@@ -606,8 +606,8 @@ button:focus-visible {
 }
 
 .properties input[type='range'] {
-  width: 90px;
-  height: 26px;
+  width: 80px;
+  height: 28px;
   margin: 0;
 }
 
@@ -627,14 +627,10 @@ button:focus-visible {
   color: var(--primaryText);
 }
 
-.field input[type='number'] {
-  height: 26px;
-}
-
 .properties input[type='number'],
 .properties select,
 .colour-popover input[type='text'] {
-  min-height: 26px;
+  height: 28px;
   padding: 0 6px;
   border: 1px solid var(--fieldLine);
   border-radius: 6px;
@@ -644,7 +640,7 @@ button:focus-visible {
 }
 
 .properties input[type='number'] {
-  width: 60px;
+  width: 56px;
 }
 
 .field {
@@ -652,37 +648,33 @@ button:focus-visible {
   flex-direction: column;
   gap: 2px;
   padding: 0 4px;
-  font-size: 12px;
 }
 
-.sides {
+.field-row {
   display: flex;
-  align-items: center;
   gap: 2px;
-  padding: 0 4px;
-  font-weight: 600;
 }
 
-.sides button {
+.field-row button {
   display: grid;
-  width: 32px;
-  height: 32px;
-  padding: 0;
+  min-width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0 6px;
   place-items: center;
 }
 
-.sides button:hover:enabled {
+.field-row button:hover:enabled:not([aria-pressed='true']) {
   background: var(--workspace);
 }
 
-.sides button:disabled {
+.field-row button:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
 .properties .sides input {
-  width: 44px;
-  height: 32px;
+  width: 40px;
   text-align: center;
   appearance: textfield;
 }
@@ -707,7 +699,13 @@ button:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  font-size: 12px;
+  height: auto;
+  padding: 0 4px;
+}
+
+.colour > button .swatch {
+  width: 28px;
+  height: 28px;
 }
 
 .swatch {

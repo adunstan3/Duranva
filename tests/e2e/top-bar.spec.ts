@@ -84,3 +84,36 @@ test('the bar shows the tools, or the details of what is selected', async ({ pag
   await expect(details.getByLabel('Width')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('pen.png') })
 })
+
+test('the details line up, and text settings show once there is text', async ({ app, page }, testInfo) => {
+  const details = page.getByRole('toolbar', { name: 'Properties' })
+  const fill = details.getByRole('button', { name: 'Fill' })
+  const size = details.getByLabel('Size', { exact: true })
+  const lined = async () => {
+    const boxes = details.locator('select, input, .swatch, .field-row button')
+    const edges = await boxes.evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map(({ top, bottom }) => `${Math.round(top)}-${Math.round(bottom)}`))
+    expect(edges.length).toBeGreaterThan(4)
+    expect(new Set(edges).size).toBe(1)
+  }
+  await draw(page, 'Polygon', [300, 200], [500, 340])
+  await expect(fill).toBeVisible()
+  await expect(size).toHaveCount(0)
+  await lined()
+  await page.screenshot({ path: testInfo.outputPath('shape.png') })
+
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Relay')
+  await expect(size).toBeVisible()
+  await expect(fill).toHaveCount(0)
+  await lined()
+  await page.screenshot({ path: testInfo.outputPath('typing.png') })
+
+  await page.keyboard.press('Escape')
+  await expect(size).toBeVisible()
+  await expect(fill).toBeVisible()
+  await lined()
+  await page.screenshot({ path: testInfo.outputPath('both.png') })
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1000, 600))
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(1000)
+  await page.screenshot({ path: testInfo.outputPath('narrow.png') })
+})

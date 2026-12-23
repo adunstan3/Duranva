@@ -11,6 +11,7 @@ import { fontFamilies } from '../../text/fonts'
 import { Toolbar } from '../Toolbar'
 import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
+import { Field } from './Field'
 import { LiveInput } from './LiveInput'
 import { PenProperties } from './PenProperties'
 import { SidesField } from './SidesField'
@@ -41,6 +42,8 @@ function parseNumber(text: string, minimum: number, maximum: number): number | n
   return text.trim() === '' || !Number.isFinite(value) ? null : Math.min(maximum, Math.max(minimum, value))
 }
 
+const canHoldText = ({ kind }: SceneElement) => kind !== 'image' && kind !== 'section'
+
 const backToTyping = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('.text-editor')?.focus())
 
 /** The tools or, while something is selected, its style. With several elements, it shows the front one and changes all. */
@@ -70,9 +73,11 @@ export function PropertyBar() {
     )
   }
 
+  // While typing, only the text matters. A shape without words has no use for text settings.
+  const showsText = !!editing || elements.some((e) => e.kind === 'text' || e.kind === 'table' || (canHoldText(e) && e.text.trim() !== ''))
+  const showsShape = !editing
   const hasShapes = elements.some((e) => e.kind !== 'arrow')
   const hasColours = elements.some((e) => e.kind !== 'symbol' || canRecolour(e.symbol))
-  const hasText = elements.some((e) => e.kind !== 'image' && e.kind !== 'section')
   const { scale } = state.scene.settings
   const shown = { ...front, ...state.preview[front.id] }
   const preview = (patch: ElementPatch) => editor.styleSelection(patch, true)
@@ -105,13 +110,15 @@ export function PropertyBar() {
   )
 
   const choice = (label: string, key: 'startHead' | 'endHead' | 'route', names: Record<string, string>) => (
-    <select aria-label={label} title={label} value={shown[key]} onChange={(event) => commit({ [key]: event.target.value })}>
-      {Object.entries(names).map(([value, name]) => (
-        <option key={value} value={value}>
-          {name}
-        </option>
-      ))}
-    </select>
+    <Field label={label}>
+      <select aria-label={label} title={label} value={shown[key]} onChange={(event) => commit({ [key]: event.target.value })}>
+        {Object.entries(names).map(([value, name]) => (
+          <option key={value} value={value}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </Field>
   )
 
   const toggle = (label: string, key: 'bold' | 'italic' | 'underline', content: ReactNode) => (
@@ -146,202 +153,222 @@ export function PropertyBar() {
         {icon('M15 5l-7 7 7 7')}
       </button>
       <span className="divider" />
-      {shown.kind === 'polygon' && (
+      {showsShape && (
         <>
-          <SidesField sides={shown.sides} onChange={(next) => commit({ sides: next })} />
-          <span className="divider" />
-        </>
-      )}
-      {hasColours && (
-        <>
-          {hasShapes && (
-            <ColourButton
-              label="Fill"
-              value={shown.fill}
-              allowNone
-              onPreview={(fill) => preview({ fill })}
-              onCommit={(fill) => commit({ fill })}
-            />
+          {shown.kind === 'polygon' && (
+            <>
+              <SidesField sides={shown.sides} onChange={(next) => commit({ sides: next })} />
+              <span className="divider" />
+            </>
           )}
-          <ColourButton
-            label={hasShapes ? 'Border' : 'Line'}
-            value={shown.stroke}
-            onPreview={(stroke) => preview({ stroke })}
-            // Choosing a border colour for something without a border should show one.
-            onCommit={(stroke) => commit(shown.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke })}
-          />
-          {numberField('Width', 'strokeWidth', 0, 100)}
-          <select
-            aria-label="Border style"
-            value={shown.strokeStyle}
-            onChange={(event) => commit({ strokeStyle: event.target.value as ElementStyle['strokeStyle'] })}
-          >
-            <option value="solid">Solid</option>
-            <option value="dashed">Dashed</option>
-            <option value="dotted">Dotted</option>
-          </select>
-        </>
-      )}
-      {elements.some((e) => e.kind === 'arrow') && (
-        <>
-          <select
-            aria-label="Link type"
-            title="What kind of link this is"
-            value={shown.link}
-            onChange={(event) => {
-              const link = event.target.value as LinkType
-              commit({ link, ...linkStyles[link].style })
-            }}
-          >
-            {Object.entries(linkStyles).map(([value, { name }]) => (
-              <option key={value} value={value}>
-                {name}
-              </option>
-            ))}
-          </select>
-          {choice('Start', 'startHead', headNames)}
-          {choice('Route', 'route', routeNames)}
-          {choice('End', 'endHead', headNames)}
-        </>
-      )}
-      {elements.some((e) => e.kind === 'rectangle' || e.kind === 'image') && numberField('Corners', 'cornerRadius', 0, 1000)}
-      {elements.every((e) => e.kind === 'coverage') && (
-        <>
-          <label className="field" title="How far it reaches from the antenna">
-            <span className="caption">Range{scale && ` (${scale.unit})`}</span>
-            <LiveInput
-              type="number"
-              aria-label="Range"
-              min={0}
-              step="any"
-              value={String(scale ? Number(((shown.width / 2) * scale.perPixel).toPrecision(5)) : Math.round(shown.width / 2))}
-              onCommit={(text) => {
-                const value = parseNumber(text, 0, Infinity)
-                if (value === null) return
-                const range = Math.min(1_000_000, Math.max(1, scale ? value / scale.perPixel : value))
-                editor.changeSelection((e) => ({
-                  x: e.x + e.width / 2 - range,
-                  y: e.y + e.height / 2 - range,
-                  width: range * 2,
-                  height: range * 2
-                }))
-              }}
-            />
-          </label>
-          {numberField('Beam °', 'beamwidth', 1, 360)}
-          {numberField('Rings', 'rings', 1, maximumRings)}
-          <button
-            type="button"
-            aria-pressed={shown.pattern === 'hatched'}
-            onClick={() => commit({ pattern: shown.pattern === 'hatched' ? 'plain' : 'hatched' })}
-          >
-            Hatched
-          </button>
-        </>
-      )}
-      {elements.some((e) => e.kind === 'polygon') && (
-        <>
-          <label className="field" title="Star: pulls every second corner inwards">
-            <span className="caption">Star</span>
+          {hasColours && (
+            <>
+              {hasShapes && (
+                <ColourButton
+                  label="Fill"
+                  value={shown.fill}
+                  allowNone
+                  onPreview={(fill) => preview({ fill })}
+                  onCommit={(fill) => commit({ fill })}
+                />
+              )}
+              <ColourButton
+                label={hasShapes ? 'Border' : 'Line'}
+                value={shown.stroke}
+                onPreview={(stroke) => preview({ stroke })}
+                // Choosing a border colour for something without a border should show one.
+                onCommit={(stroke) => commit(shown.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke })}
+              />
+              {numberField('Width', 'strokeWidth', 0, 100)}
+              <Field label="Style">
+                <select
+                  aria-label="Border style"
+                  value={shown.strokeStyle}
+                  onChange={(event) => commit({ strokeStyle: event.target.value as ElementStyle['strokeStyle'] })}
+                >
+                  <option value="solid">Solid</option>
+                  <option value="dashed">Dashed</option>
+                  <option value="dotted">Dotted</option>
+                </select>
+              </Field>
+            </>
+          )}
+          {elements.some((e) => e.kind === 'arrow') && (
+            <>
+              <Field label="Link">
+                <select
+                  aria-label="Link type"
+                  title="What kind of link this is"
+                  value={shown.link}
+                  onChange={(event) => {
+                    const link = event.target.value as LinkType
+                    commit({ link, ...linkStyles[link].style })
+                  }}
+                >
+                  {Object.entries(linkStyles).map(([value, { name }]) => (
+                    <option key={value} value={value}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {choice('Start', 'startHead', headNames)}
+              {choice('Route', 'route', routeNames)}
+              {choice('End', 'endHead', headNames)}
+            </>
+          )}
+          {elements.some((e) => e.kind === 'rectangle' || e.kind === 'image') && numberField('Corners', 'cornerRadius', 0, 1000)}
+          {elements.every((e) => e.kind === 'coverage') && (
+            <>
+              <label className="field" title="How far it reaches from the antenna">
+                <span className="caption">Range{scale && ` (${scale.unit})`}</span>
+                <LiveInput
+                  type="number"
+                  aria-label="Range"
+                  min={0}
+                  step="any"
+                  value={String(scale ? Number(((shown.width / 2) * scale.perPixel).toPrecision(5)) : Math.round(shown.width / 2))}
+                  onCommit={(text) => {
+                    const value = parseNumber(text, 0, Infinity)
+                    if (value === null) return
+                    const range = Math.min(1_000_000, Math.max(1, scale ? value / scale.perPixel : value))
+                    editor.changeSelection((e) => ({
+                      x: e.x + e.width / 2 - range,
+                      y: e.y + e.height / 2 - range,
+                      width: range * 2,
+                      height: range * 2
+                    }))
+                  }}
+                />
+              </label>
+              {numberField('Beam °', 'beamwidth', 1, 360)}
+              {numberField('Rings', 'rings', 1, maximumRings)}
+              <Field label="Pattern">
+                <button
+                  type="button"
+                  aria-pressed={shown.pattern === 'hatched'}
+                  onClick={() => commit({ pattern: shown.pattern === 'hatched' ? 'plain' : 'hatched' })}
+                >
+                  Hatched
+                </button>
+              </Field>
+            </>
+          )}
+          {elements.some((e) => e.kind === 'polygon') && (
+            <>
+              <label className="field" title="Star: pulls every second corner inwards">
+                <span className="caption">Star</span>
+                <LiveInput
+                  type="range"
+                  aria-label="Star"
+                  min={0}
+                  max={maximumStarDepth * 100}
+                  value={String(Math.round(shown.starDepth * 100))}
+                  onPreview={(value) => preview({ starDepth: Number(value) / 100 })}
+                  onCommit={(value) => commit({ starDepth: Number(value) / 100 })}
+                />
+              </label>
+            </>
+          )}
+          <label className="field" title="Opacity">
+            <span className="caption">Opacity {Math.round(shown.opacity * 100)}%</span>
             <LiveInput
               type="range"
-              aria-label="Star"
+              aria-label="Opacity"
               min={0}
-              max={maximumStarDepth * 100}
-              value={String(Math.round(shown.starDepth * 100))}
-              onPreview={(value) => preview({ starDepth: Number(value) / 100 })}
-              onCommit={(value) => commit({ starDepth: Number(value) / 100 })}
+              max={100}
+              value={String(Math.round(shown.opacity * 100))}
+              onPreview={(value) => preview({ opacity: Number(value) / 100 })}
+              onCommit={(value) => commit({ opacity: Number(value) / 100 })}
             />
           </label>
+          {hasShapes && elements.every((e) => e.kind !== 'section') && numberField(elements.every((e) => e.kind === 'coverage') ? 'Direction' : 'Rotation', 'rotation', 0, 359.9)}
+          {front.kind === 'image' && elements.length === 1 && (
+            <Field label="Picture">
+              <button type="button" aria-pressed={state.cropping === front.id} onClick={() => editor.toggleCropping(front.id)}>
+                Crop
+              </button>
+              <button
+                type="button"
+                disabled={front.crop.width === 1 && front.crop.height === 1}
+                onClick={() => commit(resetCrop(front))}
+              >
+                Uncrop
+              </button>
+            </Field>
+          )}
+          {front.kind === 'section' && elements.length === 1 && (
+            <Field label="Page size">
+              <select
+                aria-label="Page size"
+                value={front.format}
+                onChange={(event) => {
+                  const format = event.target.value as SceneElement['format']
+                  const size = format === 'free' ? null : pageFormats[format]
+                  commit({ format, ...(size && { width: size.width, height: size.height }) })
+                }}
+              >
+                <option value="free">Any size</option>
+                {Object.entries(pageFormats).map(([format, { label }]) => (
+                  <option key={format} value={format}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          <AlignButton />
         </>
       )}
-      <label className="field" title="Opacity">
-        <span className="caption">Opacity {Math.round(shown.opacity * 100)}%</span>
-        <LiveInput
-          type="range"
-          aria-label="Opacity"
-          min={0}
-          max={100}
-          value={String(Math.round(shown.opacity * 100))}
-          onPreview={(value) => preview({ opacity: Number(value) / 100 })}
-          onCommit={(value) => commit({ opacity: Number(value) / 100 })}
-        />
-      </label>
-      {hasShapes && elements.every((e) => e.kind !== 'section') && numberField(elements.every((e) => e.kind === 'coverage') ? 'Direction' : 'Rotation', 'rotation', 0, 359.9)}
-      {front.kind === 'image' && elements.length === 1 && (
+      {showsText && (
         <>
-          <button type="button" aria-pressed={state.cropping === front.id} onClick={() => editor.toggleCropping(front.id)}>
-            Crop
-          </button>
-          <button
-            type="button"
-            disabled={front.crop.width === 1 && front.crop.height === 1}
-            onClick={() => commit(resetCrop(front))}
-          >
-            Uncrop
-          </button>
-        </>
-      )}
-      {front.kind === 'section' && elements.length === 1 && (
-        <select
-          aria-label="Page size"
-          value={front.format}
-          onChange={(event) => {
-            const format = event.target.value as SceneElement['format']
-            const size = format === 'free' ? null : pageFormats[format]
-            commit({ format, ...(size && { width: size.width, height: size.height }) })
-          }}
-        >
-          <option value="free">Any size</option>
-          {Object.entries(pageFormats).map(([format, { label }]) => (
-            <option key={format} value={format}>
-              {label}
-            </option>
-          ))}
-        </select>
-      )}
-      {!editing && <AlignButton />}
-      {hasText && (
-        <>
-      <span className="divider" />
-      <select aria-label="Font" value={shown.fontFamily} onChange={(event) => commit({ fontFamily: event.target.value })}>
-        {fontFamilies.map((family) => (
-          <option key={family}>{family}</option>
-        ))}
-      </select>
-      {numberField('Size', 'fontSize', 1, 1000)}
-      <ColourButton
-        label="Text"
-        value={shown.textColor}
-        onPreview={(textColor) => preview({ textColor })}
-        onCommit={(textColor) => commit({ textColor })}
-      />
-      {toggle('Bold', 'bold', <b>B</b>)}
-      {toggle('Italic', 'italic', <i>I</i>)}
-      {toggle('Underline', 'underline', <u>U</u>)}
-      {alignments.map(({ value, label, icon }) => (
-        <button
-          key={value}
-          type="button"
-          aria-label={label}
-          title={label}
-          aria-pressed={shown.align === value}
-          onClick={() => commit({ align: value })}
-        >
-          {icon}
-        </button>
-      ))}
-      {elements.some((e) => e.kind !== 'arrow' && e.kind !== 'section' && e.kind !== 'symbol' && e.kind !== 'coverage') && (
-        <select
-          aria-label="Vertical position"
-          value={shown.verticalAlign}
-          onChange={(event) => commit({ verticalAlign: event.target.value as ElementStyle['verticalAlign'] })}
-        >
-          <option value="top">Top</option>
-          <option value="middle">Middle</option>
-          <option value="bottom">Bottom</option>
-        </select>
-      )}
+          {showsShape && <span className="divider" />}
+          <Field label="Font">
+            <select aria-label="Font" value={shown.fontFamily} onChange={(event) => commit({ fontFamily: event.target.value })}>
+              {fontFamilies.map((family) => (
+                <option key={family}>{family}</option>
+              ))}
+            </select>
+          </Field>
+          {numberField('Size', 'fontSize', 1, 1000)}
+          <ColourButton
+            label="Text"
+            value={shown.textColor}
+            onPreview={(textColor) => preview({ textColor })}
+            onCommit={(textColor) => commit({ textColor })}
+          />
+          <Field label="Style">
+            {toggle('Bold', 'bold', <b>B</b>)}
+            {toggle('Italic', 'italic', <i>I</i>)}
+            {toggle('Underline', 'underline', <u>U</u>)}
+          </Field>
+          <Field label="Align">
+            {alignments.map(({ value, label, icon }) => (
+              <button
+                key={value}
+                type="button"
+                aria-label={label}
+                title={label}
+                aria-pressed={shown.align === value}
+                onClick={() => commit({ align: value })}
+              >
+                {icon}
+              </button>
+            ))}
+          </Field>
+          {elements.some((e) => e.kind !== 'arrow' && e.kind !== 'section' && e.kind !== 'symbol' && e.kind !== 'coverage') && (
+            <Field label="Position">
+              <select
+                aria-label="Vertical position"
+                value={shown.verticalAlign}
+                onChange={(event) => commit({ verticalAlign: event.target.value as ElementStyle['verticalAlign'] })}
+              >
+                <option value="top">Top</option>
+                <option value="middle">Middle</option>
+                <option value="bottom">Bottom</option>
+              </select>
+            </Field>
+          )}
         </>
       )}
     </div>

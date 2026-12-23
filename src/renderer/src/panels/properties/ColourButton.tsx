@@ -58,8 +58,8 @@ export function ColourButton({ label, value, allowNone, onPreview, onCommit }: P
   return (
     <div className="colour popover-root" ref={root}>
       <button type="button" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen(!open)}>
-        <Swatch colour={value} />
         <span className="caption">{label}</span>
+        <Swatch colour={value} />
       </button>
       {open && (
         <div className="popover colour-popover" role="dialog" aria-label={`${label} colour`}>
