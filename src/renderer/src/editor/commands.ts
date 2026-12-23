@@ -76,6 +76,7 @@ export const commandGroups = [
 
 /** Things that act on the whole drawing, listed in the Tools menu. */
 export const toolCommands: readonly Command[] = [
+  { label: 'Present', shortcut: 'F5', isAvailable: () => true, run: (e) => e.openDialog('present') },
   { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') }
 ]
 
