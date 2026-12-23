@@ -157,6 +157,15 @@ test('the details line up, and text settings show once there is text', async ({ 
   await expect(fill).toBeVisible()
   await expect(size).toHaveCount(0)
   await lined()
+  // Each name is centred over its controls.
+  const offsets = await details.locator('.field, .colour > button').evaluateAll((fields) =>
+    fields.map((field) => {
+      const middle = (element: Element) => element.getBoundingClientRect().left + element.getBoundingClientRect().width / 2
+      return Math.abs(middle(field.querySelector('.caption')!) - middle(field.querySelector('.caption + *')!))
+    })
+  )
+  expect(offsets.length).toBeGreaterThan(5)
+  expect(Math.max(...offsets)).toBeLessThan(1)
   await page.screenshot({ path: testInfo.outputPath('shape.png') })
 
   await page.keyboard.press('Enter')
