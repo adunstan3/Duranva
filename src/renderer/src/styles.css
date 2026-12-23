@@ -1851,6 +1851,35 @@ button:focus-visible {
   font-size: 13px;
 }
 
+.lock-button {
+  cursor: pointer;
+}
+
+.lock-button circle {
+  fill: #fff;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+}
+
+.lock-button path {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.lock-button.locked circle,
+.lock-button:hover circle {
+  fill: var(--primary);
+}
+
+.lock-button.locked path,
+.lock-button:hover path {
+  stroke: #fff;
+}
+
 .connect-handle circle {
   fill: #fff;
   stroke: var(--primary);

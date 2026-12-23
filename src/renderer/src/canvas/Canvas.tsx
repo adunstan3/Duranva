@@ -26,6 +26,7 @@ import { elementsInOrder, type ElementId, type ElementKind, type SceneElement } 
 import { masterContents } from '../scene/masters'
 import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
 import { ArrowOverlay, SnapOverlay } from './ArrowOverlay'
+import { LockButton } from './LockButton'
 import { findOwnItem } from '../library/ownItems'
 import { ownPrefix } from '../panels/OwnLibrary'
 import { symbolType } from '../panels/symbolType'
@@ -425,7 +426,9 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         if (current.kind === 'note' || current.kind === 'table') editor.startEditing(editor.getState().selection[0]!)
       }
     } else if (current.type === 'marquee') {
-      if (!current.dragging && current.section) {
+      const locked = current.dragging ? null : lockedAt(event, current.initial)
+      if (locked) editor.select(event.shiftKey ? [...new Set([...current.initial, locked])] : [locked])
+      else if (!current.dragging && current.section) {
         editor.select([...(event.shiftKey ? current.initial : []), current.section])
       }
     } else if (current.type === 'move' || current.type === 'resize' || current.type === 'rotate' || current.type === 'crop') {
@@ -445,11 +448,20 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const outline = dragBox?.kind === 'marquee' || dragBox?.kind === 'text' ? dragBox.bounds : null
   const drawing = dragBox && dragBox.kind !== 'marquee' && !outline ? { ...createElement(dragBox.kind, dragBox.bounds), sides } : null
 
+  /** What a click on something locked selects. Dragging and drawing pass straight through it. */
+  function lockedAt(event: ReactMouseEvent, selection: readonly ElementId[]): ElementId | null {
+    const ignored = [...svg.current!.querySelectorAll<SVGElement>('[data-element-id][pointer-events="none"]')]
+    for (const element of ignored) element.style.pointerEvents = 'auto'
+    const top = document.elementsFromPoint(event.clientX, event.clientY).map(elementIdOf).find(Boolean)
+    for (const element of ignored) element.style.pointerEvents = ''
+    return top && isLocked(scene, top) ? clickTarget(scene, top, selection) : null
+  }
+
   function onContextMenu(event: ReactMouseEvent): void {
     event.preventDefault()
     if (gesture.current) return
     const under = elementIdOf(event.target as Element)
-    const id = under && clickTarget(scene, under, state.selection)
+    const id = under ? clickTarget(scene, under, state.selection) : lockedAt(event, state.selection)
     if (id && !state.selection.includes(id)) editor.select([id])
     else if (!id && !(event.target as SVGElement).dataset.handle) editor.select([])
     editor.setTool('select')
@@ -575,6 +587,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           locked={selected.some((e) => isLocked(scene, e.id))}
         />
       )}
+      {tool === 'select' && !editing && !cropping && <LockButton elements={selected.map(shown)} camera={camera} view={state.view} />}
       {outline && <rect className="marquee" {...toScreen(camera, outline)} />}
     </svg>
     {renaming && scene.elements[renaming] && (
