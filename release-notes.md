@@ -6,3 +6,4 @@
 - Linked copies are gone. The ones in your drawings are now ordinary shapes, each edited on its own.
 - Clearer wording for the pen and highlighter, and "Favorites" in American spelling.
 - Dark mode is in the View menu now, as one entry that switches back and forth.
+- A new page or slide goes on empty space, instead of on top of what you already have.

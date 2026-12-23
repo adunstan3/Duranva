@@ -56,12 +56,34 @@ it('resizes and recolours without touching its contents', () => {
 
 it('adds pages side by side, and copies them whole', () => {
   editor.addPage('slide')
-  expect(find('Section 2')).toMatchObject({ x: 480, y: 0, width: 1280, height: 720 })
-  // It opened over the ellipse, so the ellipse is now on it.
+  // Beyond the loose ellipse, which ends at 600.
+  expect(find('Section 2')).toMatchObject({ x: 680, y: 0, width: 1280, height: 720 })
+  expect(homeOf('Ellipse 1')).toBeNull()
+  move('Ellipse 1', 300)
   expect(homeOf('Ellipse 1')).toBe('Section 2')
+  editor.select([find('Section 2').id])
   editor.duplicateSelection()
-  expect(find('Section 3').x).toBe(480 + 1280 + 80)
+  expect(find('Section 3').x).toBe(680 + 1280 + 80)
   expect(homeOf('Ellipse 2')).toBe('Section 3')
+})
+
+it('puts the first page beside loose shapes, and further ones past each of them', () => {
+  editor = new Editor()
+  editor.setView({ width: 1000, height: 800 })
+  editor.addPage('slide')
+  const first = find('Section 1')
+  editor.undo()
+  // With nothing in the way, a page opens in the middle of the view.
+  expect(first).toMatchObject({ x: -140, y: 40 })
+  editor.addShape('rectangle', { x: 400, y: 300, width: 200, height: 100 })
+  editor.addShape('ellipse', { x: 2200, y: 300, width: 100, height: 100 })
+  editor.addShape('ellipse', { x: 3000, y: 5000, width: 100, height: 100 })
+  editor.setView({ width: 1000, height: 800 })
+  editor.addPage('slide')
+  editor.addPage('slide')
+  const pages = all().filter((e) => e.kind === 'section')
+  expect(pages.map((e) => e.x).sort((a, b) => a - b)).toEqual([680, 2380])
+  expect(all().every((e) => e.parent === null)).toBe(true)
 })
 
 it('never ends up inside something else', () => {
