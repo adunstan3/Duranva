@@ -538,6 +538,19 @@ button:focus-visible {
   bottom: 16px;
 }
 
+.zoom button {
+  display: grid;
+  min-width: 42px;
+  height: 42px;
+  place-items: center;
+}
+
+.zoom svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.2;
+}
+
 .zoom button[aria-pressed='true'] {
   background: var(--workspace);
 }
