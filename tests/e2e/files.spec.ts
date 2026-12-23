@@ -24,7 +24,7 @@ test('saves to one file, autosaves, and opens it again from the recent list', as
   expect((await readdir(folder)).filter((name) => name !== 'profile')).toEqual(['Radar plan.drva'])
   expect(await readdir(join(folder, 'profile', 'drafts')).catch(() => [])).toEqual([])
 
-  await page.getByRole('button', { name: 'Files' }).click()
+  await page.getByRole('button', { name: 'Your files' }).click()
   await page.getByRole('button', { name: /Radar plan/ }).waitFor()
   await page.screenshot({ path: testInfo.outputPath('home.png') })
   await page.getByRole('button', { name: /Radar plan/ }).click()
@@ -97,7 +97,7 @@ test('opens a file passed by Windows, and one passed while running', async ({ ap
   await chooseFile(app, path)
   await page.keyboard.press('Control+s')
   await expect(status(page)).toHaveText('Saved')
-  await page.getByRole('button', { name: 'Files' }).click()
+  await page.getByRole('button', { name: 'Your files' }).click()
 
   await app.evaluate(({ app }, path) => void app.emit('second-instance', {}, ['duranva.exe', path]), path)
   await expect(shapes(page)).toHaveCount(1)

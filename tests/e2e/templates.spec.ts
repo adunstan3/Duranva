@@ -15,14 +15,14 @@ test('starts new drawings from a saved template', async ({ page }, testInfo) => 
   await page.getByRole('tab', { name: 'Library' }).click()
   await expect(page.locator('.own-tile')).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Files' }).click()
+  await page.getByRole('button', { name: 'Your files' }).click()
   await page.screenshot({ path: testInfo.outputPath('home.png') })
   await page.getByRole('button', { name: 'Briefing', exact: true }).click()
   await expect(page.locator('.from-master tspan')).toHaveText(['Slide 1', '1 / 1'])
   await expect(shapes(page)).not.toHaveCount(0)
   await expect(page.getByText('Untitled draft')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Files' }).click()
+  await page.getByRole('button', { name: 'Your files' }).click()
   await page.getByRole('button', { name: 'Remove template Briefing' }).click()
   await expect(page.getByRole('region', { name: 'Templates' })).toHaveCount(0)
 })

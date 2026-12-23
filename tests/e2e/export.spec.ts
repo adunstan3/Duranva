@@ -23,7 +23,8 @@ test('exports a selection as a PNG of the right size', async ({ app, page, folde
   await draw(page, 'Rectangle', [100, 100], [300, 200])
   await draw(page, 'Ellipse', [400, 100], [500, 200])
   await page.mouse.click(...(await at(page, 200, 150)))
-  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  await page.getByRole('button', { name: 'File', exact: true }).click()
+  await page.getByRole('button', { name: /^Export or print…/ }).click()
   await expect(dialog(page).getByAltText('Preview')).toBeVisible()
 
   const path = join(folder, 'shape.png')
