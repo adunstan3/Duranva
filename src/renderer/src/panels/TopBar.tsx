@@ -2,6 +2,8 @@ import logo from '@branding/durandal-d-white.svg'
 import type { SaveStatus } from '../document/session'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
+import type { Recorder } from '../recording/recorder'
+import { RecordButton } from './RecordButton'
 import { UpdateButton } from './UpdateButton'
 
 const statusText: Record<SaveStatus, string> = {
@@ -12,7 +14,7 @@ const statusText: Record<SaveStatus, string> = {
   failed: 'Not saved'
 }
 
-export function TopBar() {
+export function TopBar({ recorder }: { recorder: Recorder }) {
   const { editor, state } = useEditor()
   const { session, state: document } = useSession()
   const { location, status } = document
@@ -49,6 +51,7 @@ export function TopBar() {
           </span>
         </>
       )}
+      <RecordButton recorder={recorder} />
       <UpdateButton />
     </header>
   )

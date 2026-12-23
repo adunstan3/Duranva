@@ -14,6 +14,11 @@ const api: DuranvaApi = {
   exportFiles: (type, files) => ipcRenderer.invoke(channels.exportFiles, type, files),
   exportPdf: (name, html) => ipcRenderer.invoke(channels.exportPdf, name, html),
   print: (html, landscape) => ipcRenderer.invoke(channels.print, html, landscape),
+  startRecording: (type) => ipcRenderer.invoke(channels.startRecording, type),
+  writeRecording: (name, data) => ipcRenderer.invoke(channels.writeRecording, name, data),
+  listRecordings: () => ipcRenderer.invoke(channels.listRecordings),
+  saveRecording: (name) => ipcRenderer.invoke(channels.saveRecording, name),
+  removeRecording: (name) => ipcRenderer.invoke(channels.removeRecording, name),
   getUpdateState: () => ipcRenderer.invoke(channels.getUpdateState),
   onUpdateChanged: (listener) => {
     const forward = (_event: unknown, state: UpdateState) => listener(state)
