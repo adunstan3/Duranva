@@ -27,6 +27,8 @@ import { FindPanel } from './panels/FindPanel'
 import { TableDialog } from './panels/TableDialog'
 import { OverviewMap } from './panels/OverviewMap'
 import { ShortcutsDialog } from './panels/ShortcutsDialog'
+import { CrashScreen } from './feedback/CrashScreen'
+import { FeedbackDialog } from './feedback/FeedbackDialog'
 import { VersionsDialog } from './panels/VersionsDialog'
 import { ZoomControls } from './panels/ZoomControls'
 import { Recorder } from './recording/recorder'
@@ -115,11 +117,17 @@ function Workspace() {
   )
 }
 
+/** Outside the rest of the interface, so that a problem there can still be reported. */
+const Feedback = () => useEditor().state.dialog === 'feedback' && <FeedbackDialog />
+
 export function App() {
   return (
     <SessionContext value={session}>
       <EditorContext value={editor}>
-        <Workspace />
+        <CrashScreen editor={editor} session={session}>
+          <Workspace />
+        </CrashScreen>
+        <Feedback />
       </EditorContext>
     </SessionContext>
   )
