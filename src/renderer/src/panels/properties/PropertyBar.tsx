@@ -4,6 +4,7 @@ import type { ArrowHead, ArrowRoute, ElementPatch, ElementStyle } from '../../sc
 import { resetCrop } from '../../images/crop'
 import { maximumSides, maximumStarDepth, minimumSides } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
+import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
 import { LiveInput } from './LiveInput'
 
@@ -173,6 +174,7 @@ export function PropertyBar() {
           </button>
         </>
       )}
+      <AlignButton />
       {hasText && (
         <>
       <span className="divider" />

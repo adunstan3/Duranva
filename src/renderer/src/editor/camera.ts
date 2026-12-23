@@ -46,3 +46,13 @@ export function fitBounds(bounds: Bounds, view: Size, padding = 80): Camera {
     zoom
   }
 }
+
+/** In screen pixels, between numbers on a ruler. */
+const minimumSpacing = 60
+
+/** The smallest of 1, 2, 5, 10, 20, 50… that leaves enough room for the numbers. */
+export function rulerStep(zoom: number): number {
+  const smallest = minimumSpacing / zoom
+  const power = 10 ** Math.floor(Math.log10(smallest))
+  return [1, 2, 5, 10].map((n) => n * power).find((step) => step >= smallest)!
+}

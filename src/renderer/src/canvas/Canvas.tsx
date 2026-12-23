@@ -3,6 +3,8 @@ import { toCanvas, toScreen } from '../editor/camera'
 import { findSnap, type Snap } from '../arrows/attach'
 import { constrainAngle, dragHandle, handlesOf, tidyBends, type ArrowHandle } from '../arrows/handles'
 import { solveArrow } from '../arrows/solve'
+import { usePreferences } from '../editor/preferences'
+import { snapMove, snapResize, type Guide } from '../editor/snapping'
 import { movePatches, resizePatches, rotatePatches } from '../editor/transform'
 import { useEditor } from '../editor/useEditor'
 import {
@@ -11,6 +13,7 @@ import {
   boundsOf,
   centreOf,
   minimumSize,
+  resizeBounds,
   unionBounds,
   type Bounds,
   type Handle,
@@ -25,6 +28,7 @@ import { useSession } from '../document/useSession'
 import { dragCrop, slideImage } from '../images/crop'
 import { importImages } from '../images/importImages'
 import { CropOverlay } from './CropOverlay'
+import { Rulers } from './Rulers'
 import { SelectionOverlay } from './SelectionOverlay'
 import { ShapeView } from './ShapeView'
 import { TextEditor } from './TextEditor'
@@ -32,6 +36,8 @@ import { useShortcuts } from './useShortcuts'
 
 /** Movements shorter than this, in screen pixels, count as a click. */
 const dragThreshold = 3
+/** How close, in screen pixels, something has to be to line up with something else. */
+const snapReach = 6
 const clickSize = { width: 160, height: 120 }
 const textWidth = 240
 
@@ -49,8 +55,8 @@ type Gesture = { pointerId: number; start: Point; last: Point; dragging: boolean
   | { type: 'create'; kind: ElementKind }
   | { type: 'draw-arrow'; arrow: SceneElement }
   | { type: 'reshape'; arrow: SceneElement; handle: ArrowHandle }
-  | { type: 'move'; elements: readonly SceneElement[]; clicked: ElementId | null }
-  | { type: 'resize'; elements: readonly SceneElement[]; bounds: Bounds; handle: Handle }
+  | { type: 'move'; elements: readonly SceneElement[]; targets: readonly Bounds[]; clicked: ElementId | null }
+  | { type: 'resize'; elements: readonly SceneElement[]; targets: readonly Bounds[]; bounds: Bounds; handle: Handle }
   | { type: 'rotate'; elements: readonly SceneElement[]; centre: Point }
   | { type: 'crop'; element: SceneElement; handle: Handle | null }
   | { type: 'marquee'; initial: readonly ElementId[] }
@@ -76,6 +82,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const [dragBox, setDragBox] = useState<{ bounds: Bounds; kind: ElementKind | 'marquee' } | null>(null)
   const [panning, setPanning] = useState(false)
   const [snap, setSnap] = useState<Snap | null>(null)
+  const [guides, setGuides] = useState<readonly Guide[]>([])
+  const { rulers } = usePreferences()
   const [drawnArrow, setDrawnArrow] = useState<SceneElement | null>(null)
   const lookup = (id: ElementId) => scene.elements[id]
 
@@ -83,12 +91,24 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     setDragBox(null)
     setPanning(false)
     setSnap(null)
+    setGuides([])
     setDrawnArrow(null)
   }
 
   /** Holding Ctrl keeps an arrow end from sticking to shapes. */
   function snapFor(event: ReactPointerEvent, point: Point): Snap | null {
     return event.ctrlKey ? null : findSnap(visibleElements(scene), point, camera.zoom)
+  }
+
+  /** What a dragged shape can line up with: everything else in view, except arrows. */
+  function snapTargets(moving: readonly SceneElement[]): Bounds[] {
+    const { x, y, width, height } = { ...toCanvas(camera, { x: 0, y: 0 }), ...state.view }
+    const view = { x, y, width: width / camera.zoom, height: height / camera.zoom }
+    const ids = new Set(moving.map((e) => e.id))
+    return visibleElements(scene)
+      .filter((e) => e.kind !== 'arrow' && !ids.has(e.id))
+      .map(boundsOf)
+      .filter((bounds) => boundsIntersect(view, bounds))
   }
 
   function cancelGesture(): void {
@@ -181,7 +201,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     } else if (handle) {
       const elements = editor.selectedElements()
       const bounds = elements.length === 1 ? elements[0]! : unionBounds(elements.map(boundsOf))!
-      gesture.current = { ...base, type: 'resize', elements, bounds, handle }
+      gesture.current = { ...base, type: 'resize', elements, targets: snapTargets(elements), bounds, handle }
     } else if (target.dataset.rotate !== undefined) {
       const elements = editor.selectedElements()
       gesture.current = { ...base, type: 'rotate', elements, centre: centreOf(unionBounds(elements.map(boundsOf))!) }
@@ -192,7 +212,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       else if (!wasSelected) editor.select([id])
       // Clicking one of several selected shapes picks just that one, unless it turns into a drag.
       const clicked = wasSelected && !event.shiftKey ? id : null
-      gesture.current = { ...base, type: 'move', elements: editor.selectedElements(), clicked }
+      const elements = editor.selectedElements()
+      gesture.current = { ...base, type: 'move', elements, targets: snapTargets(elements), clicked }
     } else {
       const initial = selection
       if (!event.shiftKey) editor.select([])
@@ -237,14 +258,31 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       case 'create':
         setDragBox({ bounds: boundsFromDrag(from, to, event.shiftKey), kind: current.kind })
         break
-      case 'move':
-        editor.setPreview(movePatches(current.elements, delta))
+      case 'move': {
+        const shapes = current.elements.filter((e) => e.kind !== 'arrow')
+        const box = unionBounds(shapes.map(boundsOf))
+        const snapped =
+          box && !event.ctrlKey
+            ? snapMove({ ...box, x: box.x + delta.x, y: box.y + delta.y }, current.targets, snapReach / camera.zoom)
+            : null
+        const { x, y } = snapped?.nudge ?? { x: 0, y: 0 }
+        setGuides(snapped?.guides ?? [])
+        editor.setPreview(movePatches(current.elements, { x: delta.x + x, y: delta.y + y }))
         break
+      }
       case 'resize': {
         // Pictures keep their proportions from the corners unless Shift is held. Shapes do the opposite.
         const { elements, handle } = current
         const isPicture = elements.length === 1 && elements[0]!.kind === 'image' && handle.length === 2
-        editor.setPreview(resizePatches(elements, current.bounds, handle, delta, event.shiftKey !== isPicture))
+        const keepAspect = event.shiftKey !== isPicture
+        const isTurned = elements.length === 1 && elements[0]!.rotation !== 0
+        const snapped =
+          keepAspect || isTurned || event.ctrlKey
+            ? null
+            : snapResize(resizeBounds(current.bounds, handle, delta), handle, current.targets, snapReach / camera.zoom)
+        const { x, y } = snapped?.nudge ?? { x: 0, y: 0 }
+        setGuides(snapped?.guides ?? [])
+        editor.setPreview(resizePatches(elements, current.bounds, handle, { x: delta.x + x, y: delta.y + y }, keepAspect))
         break
       }
       case 'crop': {
@@ -396,6 +434,11 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           </g>
         )}
       </g>
+      {guides.map(({ axis, at, from, to }) => {
+        const box = axis === 'x' ? { x: at, y: from, width: 0, height: to - from } : { x: from, y: at, width: to - from, height: 0 }
+        const { x, y, width, height } = toScreen(camera, box)
+        return <line key={`${axis}${at}`} className="guide" data-testid="guide" x1={x} y1={y} x2={x + width} y2={y + height} />
+      })}
       {snap && <SnapOverlay snap={snap} camera={camera} />}
       {cropping && scene.elements[cropping] ? (
         <CropOverlay element={shown(scene.elements[cropping])} camera={camera} />
@@ -415,6 +458,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       )}
       {outline && <rect className="marquee" {...toScreen(camera, outline)} />}
     </svg>
+    {rulers && <Rulers camera={camera} view={state.view} selection={unionBounds(selected.map(shown).map(boundsOf))} />}
     {editing && <TextEditor key={editing.element.id} element={editing.element} camera={camera} />}
     </>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { findCommand } from '../editor/commands'
+import { changePreferences, getPreferences } from '../editor/preferences'
 import type { Editor, Tool } from '../editor/editor'
 
 const toolKeys: Record<string, Tool> = {
@@ -86,6 +87,7 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
         const step = event.shiftKey ? 10 : 1
         return run(() => editor.moveSelection({ x: arrow.x * step, y: arrow.y * step }))
       }
+      if (event.shiftKey && key === 'r') return run(() => changePreferences({ rulers: !getPreferences().rulers }))
       const tool = toolKeys[key]
       if (tool && !event.shiftKey) return run(() => editor.setTool(tool))
       return false

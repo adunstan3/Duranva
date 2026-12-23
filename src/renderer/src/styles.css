@@ -316,7 +316,7 @@ button:focus-visible {
 
 .toolbar {
   top: 50%;
-  left: 16px;
+  left: 32px;
   flex-direction: column;
   transform: translateY(-50%);
 }
@@ -341,6 +341,10 @@ button:focus-visible {
 .zoom {
   right: 16px;
   bottom: 16px;
+}
+
+.zoom button[aria-pressed='true'] {
+  background: var(--workspace);
 }
 
 .zoom .zoom-level {
@@ -379,7 +383,9 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-.properties > button {
+.properties > button,
+.popover-root > button {
+  min-height: 32px;
   flex: none;
   min-width: 32px;
   padding: 0 7px;
@@ -448,7 +454,7 @@ button:focus-visible {
   background: #d5d5dc;
 }
 
-.colour {
+.popover-root {
   position: relative;
 }
 
@@ -473,16 +479,41 @@ button:focus-visible {
   background: linear-gradient(to top right, #fff 46%, #d33 46% 54%, #fff 54%);
 }
 
-.colour-popover {
+.popover {
   position: absolute;
   z-index: 1;
-  top: 40px;
+  top: 44px;
   left: 0;
-  width: 244px;
   padding: 12px;
   border-radius: 10px;
   background: var(--panel);
   box-shadow: 0 4px 20px rgb(0 24 40 / 25%);
+}
+
+.colour-popover {
+  width: 244px;
+}
+
+.align-menu {
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  gap: 4px;
+  padding: 8px;
+}
+
+.align-menu button {
+  display: grid;
+  height: 36px;
+  place-items: center;
+}
+
+.align-menu button:hover:enabled {
+  background: var(--workspace);
+}
+
+.align-menu button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .colour-popover h3 {
@@ -714,4 +745,55 @@ button:focus-visible {
   stroke: var(--selection);
   stroke-width: 2;
   cursor: move;
+}
+
+.guide {
+  stroke: #d6336c;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  background: var(--panel);
+  pointer-events: none;
+}
+
+.ruler-x {
+  width: 100%;
+  height: 20px;
+  border-bottom: 1px solid #d5d5dc;
+}
+
+.ruler-y {
+  width: 20px;
+  height: 100%;
+  border-right: 1px solid #d5d5dc;
+}
+
+.ruler path {
+  stroke: #8a8a99;
+}
+
+.ruler text {
+  fill: var(--text);
+  font-size: 9px;
+}
+
+.ruler-selection {
+  fill: var(--selection);
+  fill-opacity: 0.18;
+}
+
+.ruler-corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  background: var(--panel);
+  pointer-events: none;
 }

@@ -30,6 +30,7 @@ import {
 } from '../scene/tree'
 import { completePatch } from '../text/layout'
 import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
+import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { completePatches, solveArrow } from '../arrows/solve'
 import { movePatches, rotatePatches, type Patches } from './transform'
 
@@ -47,6 +48,8 @@ export interface EditorState {
   readonly selection: readonly ElementId[]
   readonly tool: Tool
   readonly camera: Camera
+  /** The size of the canvas on screen. */
+  readonly view: Size
   /** Changes shown during a drag. They join the scene and history only when committed. */
   readonly preview: Patches
   /** The element whose text is being typed. A new text box joins the scene once it has text. */
@@ -71,6 +74,7 @@ export class Editor {
     selection: [],
     tool: 'select',
     camera: defaultCamera,
+    view: { width: 0, height: 0 },
     preview: {},
     editing: null,
     cropping: null,
@@ -79,7 +83,6 @@ export class Editor {
   }
   private undoStack: HistoryEntry[] = []
   private redoStack: HistoryEntry[] = []
-  private view: Size = { width: 0, height: 0 }
   private readonly listeners = new Set<() => void>()
 
   readonly getState = (): EditorState => this.state
@@ -173,7 +176,7 @@ export class Editor {
     const gap = 20
     const total = images.reduce((sum, image) => sum + image.width, 0)
     const tallest = Math.max(...images.map((image) => image.height))
-    const scale = Math.min(1, (this.view.width * 0.7) / zoom / total, (this.view.height * 0.7) / zoom / tallest)
+    const scale = Math.min(1, (this.state.view.width * 0.7) / zoom / total, (this.state.view.height * 0.7) / zoom / tallest)
     let x = centre.x - (total * scale + gap * (images.length - 1)) / 2
     const added: SceneElement[] = []
     for (const { asset, name, width, height } of images) {
@@ -324,7 +327,7 @@ export class Editor {
     const bounds = unionBounds(elements.filter((e) => e.kind !== 'group').map(boundsOf))
     if (!bounds) return
     const { camera } = this.state
-    const view = { x: camera.x, y: camera.y, width: this.view.width / camera.zoom, height: this.view.height / camera.zoom }
+    const view = { x: camera.x, y: camera.y, width: this.state.view.width / camera.zoom, height: this.state.view.height / camera.zoom }
     const isVisible = boundsIntersect(view, { ...bounds, x: bounds.x + offset.x, y: bounds.y + offset.y })
     const centred = {
       x: view.x + view.width / 2 - bounds.x - bounds.width / 2,
@@ -379,6 +382,17 @@ export class Editor {
     this.commitPreview()
   }
 
+  /** Lines up what's selected. */
+  alignSelection(alignment: Alignment): void {
+    this.setPreview(alignPatches(unitsIn(this.state.scene, this.editableSelection()), alignment))
+    this.commitPreview()
+  }
+
+  distributeSelection(direction: Direction): void {
+    this.setPreview(distributePatches(unitsIn(this.state.scene, this.editableSelection()), direction))
+    this.commitPreview()
+  }
+
   // Selection and tools
 
   /** The parts of the selection that can be moved and styled, with groups opened up. */
@@ -414,7 +428,7 @@ export class Editor {
   // View
 
   setView(view: Size): void {
-    this.view = view
+    this.set({ view })
   }
 
   panBy(screenDelta: Point): void {
@@ -434,10 +448,10 @@ export class Editor {
 
   zoomToFit(): void {
     const bounds = unionBounds(visibleElements(this.state.scene).map(boundsOf))
-    this.set({ camera: bounds && this.view.width > 0 ? fitBounds(bounds, this.view) : defaultCamera })
+    this.set({ camera: bounds && this.state.view.width > 0 ? fitBounds(bounds, this.state.view) : defaultCamera })
   }
 
   private viewCentre(): Point {
-    return { x: this.view.width / 2, y: this.view.height / 2 }
+    return { x: this.state.view.width / 2, y: this.state.view.height / 2 }
   }
 }
