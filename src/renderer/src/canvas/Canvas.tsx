@@ -39,12 +39,15 @@ import { SelectionOverlay } from './SelectionOverlay'
 import { MarkingBands } from './MarkingBands'
 import { ShapeView } from './ShapeView'
 import { TextEditor } from './TextEditor'
+import { isPenTool, penNames, strokeElement, type PenTool } from './pen'
 import { useShortcuts } from './useShortcuts'
 
 /** Movements shorter than this, in screen pixels, count as a click. */
 const dragThreshold = 3
 /** How close, in screen pixels, something has to be to line up with something else. */
 const snapReach = 6
+/** How far, in screen pixels, a stroke may differ from what was drawn. */
+const penDetail = 0.6
 const clickSize = { width: 160, height: 120 }
 const textWidth = 240
 
@@ -67,6 +70,7 @@ const elementIdOf = (target: Element) => target.closest<SVGElement>('[data-secti
 type Gesture = { pointerId: number; start: Point; last: Point; dragging: boolean } & (
   | { type: 'pan' }
   | { type: 'create'; kind: ElementKind }
+  | { type: 'draw'; tool: PenTool; points: Point[] }
   | { type: 'draw-arrow'; arrow: SceneElement }
   | { type: 'connect'; source: SceneElement; side: number }
   | { type: 'reshape'; arrow: SceneElement; handle: ArrowHandle }
@@ -100,7 +104,9 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const [snap, setSnap] = useState<Snap | null>(null)
   const [renaming, setRenaming] = useState<ElementId | null>(null)
   const [guides, setGuides] = useState<readonly Guide[]>([])
-  const { rulers } = usePreferences()
+  const preferences = usePreferences()
+  const { rulers } = preferences
+  const [stroke, setStroke] = useState<SceneElement | null>(null)
   const [drawnArrow, setDrawnArrow] = useState<SceneElement | null>(null)
   const [connection, setConnection] = useState<Connection | null>(null)
   const lookup = (id: ElementId) => scene.elements[id]
@@ -111,6 +117,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     setSnap(null)
     setGuides([])
     setDrawnArrow(null)
+    setStroke(null)
     setConnection(null)
   }
 
@@ -214,6 +221,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           startAttachment: snapped?.attachment ?? null
         }
       }
+    } else if (isPenTool(tool)) {
+      gesture.current = { ...base, type: 'draw', tool, points: [toCanvas(camera, start)] }
     } else if (tool !== 'select') {
       gesture.current = { ...base, type: 'create', kind: tool }
     } else if (target.dataset.connect) {
@@ -262,6 +271,18 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       case 'pan':
         editor.panBy({ x: current.last.x - point.x, y: current.last.y - point.y })
         break
+      case 'draw': {
+        if (event.shiftKey) current.points = [from, constrainAngle(from, to)]
+        else {
+          // Browsers bundle quick movements together, and leaving any out makes curves look clumsy.
+          const all = event.nativeEvent.getCoalescedEvents?.() ?? []
+          const { left, top } = svg.current!.getBoundingClientRect()
+          const steps = all.map((e) => toCanvas(camera, { x: e.clientX - left, y: e.clientY - top }))
+          current.points.push(...(steps.length > 0 ? steps : [to]))
+        }
+        setStroke(strokeElement(current.points, current.tool, preferences[current.tool], penDetail / camera.zoom))
+        break
+      }
       case 'draw-arrow': {
         const origin = current.arrow.points[0]!
         const found = snapFor(event, to)
@@ -350,7 +371,9 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     if (!current || current.pointerId !== event.pointerId) return
     gesture.current = null
 
-    if (current.type === 'draw-arrow') {
+    if (current.type === 'draw') {
+      editor.addStroke(strokeElement(current.points, current.tool, preferences[current.tool], penDetail / camera.zoom), penNames[current.tool])
+    } else if (current.type === 'draw-arrow') {
       const [origin] = current.arrow.points
       // A click without a drag makes an arrow of a useful length.
       const points = [origin!, { x: origin!.x + clickSize.width, y: origin!.y }]
@@ -493,6 +516,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             .filter((e) => e.kind === 'section')
             .map((page) => <MarkingBands key={page.id} marking={scene.settings.marking!} area={shown(page)} />)}
         {drawnArrow && <ShapeView element={drawnArrow} scale={scene.settings.scale} />}
+        {stroke && <ShapeView element={stroke} />}
         {connection && (
           <g opacity={0.6}>
             {connection.copy && <ShapeView element={connection.copy} />}

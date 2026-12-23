@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { isPenTool } from '../../canvas/pen'
 import { useEditor } from '../../editor/useEditor'
 import { pageFormats, type ArrowHead, type ArrowRoute, type LinkType, type ElementPatch, type ElementStyle, type SceneElement } from '../../scene/model'
 import { canRecolour } from '../../library/library'
@@ -9,6 +10,7 @@ import { fontFamilies } from '../../text/fonts'
 import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
 import { LiveInput } from './LiveInput'
+import { PenProperties } from './PenProperties'
 
 const icon = (path: string) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -41,6 +43,7 @@ export function PropertyBar() {
   const { editor, state } = useEditor()
   const elements = editor.selectedElements()
   const front = elements.at(-1)
+  if (isPenTool(state.tool)) return <PenProperties tool={state.tool} />
   // The bar always takes up its row, so the canvas never jumps when the selection changes.
   if (!front || state.editing || state.tool !== 'select') {
     return (

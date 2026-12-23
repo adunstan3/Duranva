@@ -1,6 +1,9 @@
 import { centreOf, rotatePoint, type Point } from './geometry'
 import type { SceneElement } from './model'
 
+/** Whether a freeform is a line rather than an area, such as a stroke of the pen. */
+export const isOpenLine = ({ kind, outline }: SceneElement) => kind === 'freeform' && !outline.includes('Z')
+
 export const minimumSides = 3
 export const maximumSides = 100
 export const maximumStarDepth = 0.95

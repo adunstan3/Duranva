@@ -51,7 +51,7 @@ import type { Connection } from '../arrows/connect'
 import { completePatches, solveArrow } from '../arrows/solve'
 import { movePatches, rotatePatches, type Patches } from './transform'
 
-export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image' | 'symbol'>
+export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
 export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find'
 
@@ -289,6 +289,12 @@ export class Editor {
     const loose = scene.order.filter((id) => scene.elements[id]!.parent === null)
     this.commit([{ type: 'add', element: section, index: newSectionIndex(scene) }], [section.id], loose)
     this.set({ tool: 'select' })
+  }
+
+  /** Adds a stroke of the pen without selecting it, so that drawing can go on. */
+  addStroke(stroke: SceneElement, label: string): void {
+    this.insert({ ...stroke, name: this.nextName(label) })
+    this.select([])
   }
 
   addArrow(arrow: SceneElement): void {

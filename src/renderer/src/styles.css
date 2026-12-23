@@ -393,7 +393,8 @@ button:focus-visible {
 .toolbar {
   top: 50%;
   left: 32px;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   transform: translateY(-50%);
 }
 
