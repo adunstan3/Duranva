@@ -30,7 +30,9 @@ test('saves to one file, autosaves, and opens it again from the recent list', as
   await page.getByRole('button', { name: /Radar plan/ }).click()
   await expect(shapes(page)).toHaveCount(2)
   await expect(page.locator('tspan')).toHaveText('Site A')
-  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  // Opening a drawing can't be undone.
+  await page.keyboard.press('Control+z')
+  await expect(shapes(page)).toHaveCount(2)
 })
 
 test('cancelling a save keeps the draft', async ({ app, page }) => {

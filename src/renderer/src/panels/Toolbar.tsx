@@ -6,7 +6,6 @@ import { usePreferences } from '../editor/preferences'
 import { useEditor } from '../editor/useEditor'
 import { importImages } from '../images/importImages'
 import { pageFormats, type PageFormat } from '../scene/model'
-import { UndoButtons } from './UndoButtons'
 import { usePopover } from './usePopover'
 
 const tools: { tool: Tool; label: string; icon: ReactNode }[] = [
@@ -93,9 +92,7 @@ export function Toolbar() {
   )
   return (
     <div className="toolbar" role="toolbar" aria-label="Tools">
-      {tools.slice(0, 2).map(button)}
-      <UndoButtons />
-      {tools.slice(2).map(button)}
+      {tools.map(button)}
       <button type="button" aria-label="Equation" title={'Equation' + keysHint('Add equation…')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.startEquation()}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M2 13l3-1 4 8L13 4h9M14 11l6 8M20 11l-6 8" />

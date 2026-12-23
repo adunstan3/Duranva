@@ -37,7 +37,7 @@ test('is typed in on the canvas', async ({ page }, testInfo) => {
   await expect(selection(page)).toHaveAttribute('width', '420')
 
   // All of the typing is undone together.
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.keyboard.press('Control+z')
   await expect(words(page, 'Relay Alpha')).toHaveCount(0)
   await expect(shapes(page)).toHaveCount(1)
 })
@@ -122,7 +122,7 @@ test('adds and removes rows and columns from the right-click menu', async ({ pag
       if (/^Row (\d+), column 1$/.test((await field.getAttribute('aria-label'))!) && before!.startsWith(`Row ${rows},`)) break
     }
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Undo' }).click()
+    await page.keyboard.press('Control+z')
     return all
   }
   let rows = 2

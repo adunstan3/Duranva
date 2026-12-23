@@ -165,7 +165,7 @@ test('removes the background of an image', async ({ page }, testInfo) => {
   expect(side).toBeGreaterThan(0.9)
   await page.screenshot({ path: testInfo.outputPath('removed.png') })
 
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.keyboard.press('Control+z')
   await expect(image).toHaveAttribute('href', before)
 
   // An even colour has no subject, so it's left alone.

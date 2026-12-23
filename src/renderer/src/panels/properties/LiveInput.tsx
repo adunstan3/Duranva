@@ -33,6 +33,7 @@ export function LiveInput({ value, onPreview, onCommit, ...props }: Props) {
       {...props}
       ref={input}
       value={draft ?? value}
+      data-typing={draft !== null || undefined}
       onChange={(event) => {
         setDraft(event.target.value)
         onPreview?.(event.target.value)

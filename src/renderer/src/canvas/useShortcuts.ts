@@ -10,6 +10,9 @@ const arrows: Record<string, { x: number; y: number }> = {
   ArrowDown: { x: 0, y: 1 }
 }
 
+/** These also work from a setting that was just changed, unless a value is still being typed. */
+const isUndo = ({ key, ctrlKey }: KeyboardEvent) => ctrlKey && /^[zy]$/i.test(key)
+
 /** Handles the keyboard for the canvas. Returns whether Space is held, which pans. */
 export function useShortcuts(editor: Editor, session: DocumentSession, isBusy: () => boolean, cancel: () => void): boolean {
   const [spaceHeld, setSpaceHeld] = useState(false)
@@ -24,7 +27,8 @@ export function useShortcuts(editor: Editor, session: DocumentSession, isBusy: (
       // Finding happens beside the drawing, which stays usable.
       const { dialog } = editor.getState()
       if (dialog && dialog !== 'find') return
-      if (target.closest('input:not([type="range"]), textarea, select')) return
+      const isField = target.closest('input:not([type="range"]), textarea, select')
+      if (isField && !(isUndo(event) && target.closest('.properties select, .properties input[type="number"]:not([data-typing])'))) return
 
       // Mid-drag, only Escape does anything: undoing or deleting then would corrupt the drag.
       if (latest.current.isBusy()) {
