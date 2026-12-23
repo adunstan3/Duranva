@@ -1,0 +1,23 @@
+# Duranva: feature list
+
+- **Platform:** Electron desktop app with a React front end and Node backend, works fully offline, Windows installer, and Playwright end-to-end tests.
+- **Look:** Canva-style layout, with a dark blue Durandal identity and logo.
+- **Branding (from [durandal.us](https://www.durandal.us/)):**
+  - Colours: a standard Durandal palette ships with the app, built from Durandal blue `#084A79`. Defined in [durandal-theme.json](branding/durandal-theme.json).
+  - Interface fonts: Space Grotesk for headings and Raleway for everything else. Calibri stays the default for text on the canvas.
+  - App logo: a thicker version of the "D" from the wordmark, with a transparent background, in the app's upper-left corner (blue on light backgrounds, white on dark ones). The Windows taskbar icon is the blue D on a white rounded tile, [durandal-app-icon.ico](branding/durandal-app-icon.ico). Files are in [branding](branding/).
+- **Canvas:** infinite canvas with a light grey dot grid, fixed-size pages and slides, and named white sections that carry their contents when moved.
+- **Shapes:** fill, background, opacity, borders, double-click to add text, and separate text boxes.
+- **Arrows:** snap to shapes, stay attached, draggable bends, and tidy elbow routing.
+- **Organising:** layers and ordering, lock and unlock, named groups, and a layers tree on the left.
+- **Editing basics:** undo and redo, copy, paste and duplicate, multi-select, align and distribute, snapping guides, zoom and pan, and keyboard shortcuts.
+- **Files:** a single `.drva` file with images embedded, a file picker on launch, switching files, recent files, autosave and crash recovery.
+- **Images:** import from a file or paste from the clipboard with Ctrl+V. Resize with the aspect ratio locked or free, crop, rotate, and set opacity and borders.
+- **Colour:** colour picker with saved palettes, including the standard Durandal palette.
+- **Fonts:** a standard set of fonts, with Calibri as the default. Calibri can't be bundled, so the app uses the copy installed with Windows and falls back to Carlito, a free font with matching spacing.
+- **Rulers:** rulers along the edges of the workspace.
+- **Export:** from a selection, a section or an individual slide. PNG is the priority, then PDF, then SVG if time allows.
+- **Printing:** send a page or slide straight to a printer through the Windows print dialog.
+- **Library:** milsymbol military symbols, free icons for cars, planes and soldiers, a large custom antenna set, and terrain icons.
+- **Updates:** on launch, checks a private releases-only repo with a read-only token, with a manual update file as the offline fallback.
+- **Future:** collaborative editing server, with stable IDs designed in now.
