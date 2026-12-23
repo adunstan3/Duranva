@@ -35,6 +35,7 @@ import {
   type Arrangement,
   type DropPosition
 } from '../scene/tree'
+import type { Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
 import { symbolArt, symbolName } from '../library/library'
@@ -46,7 +47,7 @@ import { movePatches, rotatePatches, type Patches } from './transform'
 
 export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image' | 'symbol'>
 
-export type Dialog = 'export'
+export type Dialog = 'export' | 'marking'
 
 export interface NewImage {
   readonly asset: string
@@ -149,6 +150,10 @@ export class Editor {
     this.undoStack.push({ undo: [...inverses, ...changed.inverses], redo: [...operations, ...rehomed] })
     this.redoStack = []
     this.set({ scene, preview: {}, selection })
+  }
+
+  changeSettings(patch: Partial<Settings>): void {
+    this.commit([{ type: 'settings', patch }])
   }
 
   undo(): void {

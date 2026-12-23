@@ -32,6 +32,7 @@ import { CropOverlay } from './CropOverlay'
 import { Rulers } from './Rulers'
 import { SectionLabels, SectionNameField } from './SectionLabels'
 import { SelectionOverlay } from './SelectionOverlay'
+import { MarkingBands } from './MarkingBands'
 import { ShapeView } from './ShapeView'
 import { TextEditor } from './TextEditor'
 import { useShortcuts } from './useShortcuts'
@@ -453,6 +454,10 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         {visibleElements(scene).map((element) => (
           <ShapeView key={element.id} element={shown(element)} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} />
         ))}
+        {scene.settings.marking &&
+          visibleElements(scene)
+            .filter((e) => e.kind === 'section')
+            .map((page) => <MarkingBands key={page.id} marking={scene.settings.marking!} area={shown(page)} />)}
         {drawnArrow && <ShapeView element={drawnArrow} />}
         {drawing && (
           <g opacity={0.6}>

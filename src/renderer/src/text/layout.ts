@@ -50,6 +50,8 @@ const simpleMeasurer: Measurer = {
 
 const measurer = typeof document === 'undefined' ? simpleMeasurer : browserMeasurer
 
+export const textWidth = (text: string, font: Font): number => measurer.width(text, font)
+
 export function wrapText(text: string, maxWidth: number, width: (text: string) => number): string[] {
   const lines: string[] = []
   for (const paragraph of text.split('\n')) {

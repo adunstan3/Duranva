@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Unzipped, type Zippable } from 'fflate'
 import { elementsInOrder, type Scene } from '../scene/model'
+import { parseSettings } from '../scene/settings'
 import { parseElements, sceneFromElements } from '../scene/validate'
 import { assetFileName, getAsset, registerAsset } from './assets'
 
@@ -13,7 +14,7 @@ const maximumSize = 512 * 1024 * 1024
 export class UnreadableFileError extends Error {}
 
 export function encodeDrawing(scene: Scene): Uint8Array {
-  const content = { format: 'duranva', version: formatVersion, elements: elementsInOrder(scene) }
+  const content = { format: 'duranva', version: formatVersion, settings: scene.settings, elements: elementsInOrder(scene) }
   const files: Zippable = { [entryName]: strToU8(JSON.stringify(content)) }
   for (const { asset: id } of content.elements) {
     const asset = id && getAsset(id)
@@ -40,7 +41,7 @@ export function decodeDrawing(data: Uint8Array): Scene {
     if (error instanceof UnreadableFileError) throw error
     throw new UnreadableFileError("This isn't a Duranva drawing, or the file is damaged.")
   }
-  const { format, version, elements } = (content ?? {}) as Record<string, unknown>
+  const { format, version, settings, elements } = (content ?? {}) as Record<string, unknown>
   if (format !== 'duranva' || typeof version !== 'number') {
     throw new UnreadableFileError("This isn't a Duranva drawing, or the file is damaged.")
   }
@@ -51,5 +52,5 @@ export function decodeDrawing(data: Uint8Array): Scene {
     const id = imageName.exec(name)?.[1]
     if (id) registerAsset(id, bytes)
   }
-  return sceneFromElements(parseElements(elements))
+  return sceneFromElements(parseElements(elements), parseSettings(settings))
 }

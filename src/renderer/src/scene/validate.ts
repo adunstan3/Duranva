@@ -3,6 +3,7 @@ import { solveArrow } from '../arrows/solve'
 import { isAssetId } from '../document/assets'
 import { applyOperations, arrowHeads, arrowRoutes, elementKinds, linkTypes, pageFormats, type Bounds, type ElementId, type Scene, type SceneElement } from './model'
 import { maximumRings, maximumSides, maximumStarDepth, minimumSides } from './outline'
+import { defaultSettings } from './settings'
 import { isContainer, restructure } from './tree'
 
 const choices: Record<string, readonly string[]> = {
@@ -92,7 +93,7 @@ export function parseElements(input: unknown): SceneElement[] {
 }
 
 /** Builds a scene from checked elements, repairing links to parents that are missing or circular. */
-export function sceneFromElements(elements: readonly SceneElement[]): Scene {
+export function sceneFromElements(elements: readonly SceneElement[], settings = defaultSettings): Scene {
   const byId: Record<ElementId, SceneElement> = Object.fromEntries(elements.map((e) => [e.id, e]))
   for (const element of elements) {
     if (element.kind === 'section') byId[element.id] = { ...element, parent: null }
@@ -113,6 +114,6 @@ export function sceneFromElements(elements: readonly SceneElement[]): Scene {
   for (const { id, kind } of elements) {
     if (kind === 'arrow') byId[id] = { ...byId[id]!, ...solveArrow(byId[id]!, (other) => byId[other]) }
   }
-  const scene: Scene = { elements: byId, order: elements.map((e) => e.id) }
+  const scene: Scene = { elements: byId, order: elements.map((e) => e.id), settings }
   return applyOperations(scene, restructure(scene)).scene
 }

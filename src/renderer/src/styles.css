@@ -1109,3 +1109,150 @@ button:focus-visible {
 .properties select[aria-label='Font'] {
   max-width: 124px;
 }
+
+.dialog {
+  width: 440px;
+  max-height: 86vh;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 12px 48px rgb(0 24 40 / 40%);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog.wide {
+  width: 720px;
+}
+
+.dialog::backdrop {
+  background: rgb(0 24 40 / 45%);
+}
+
+.dialog h2 {
+  padding: 20px 24px 8px;
+  font-size: 20px;
+}
+
+.dialog-body {
+  overflow: auto;
+  padding: 0 24px 16px;
+}
+
+.dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid #d5d5dc;
+}
+
+.dialog footer button,
+.dialog-body button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #c9c9d2;
+}
+
+.dialog .primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
+.dialog .primary:disabled {
+  opacity: 0.5;
+}
+
+.dialog input[type='text'],
+.dialog input[type='number'],
+.dialog input[type='search'],
+.dialog textarea,
+.dialog select {
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid #c9c9d2;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.marking-sample {
+  flex: 1;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font: 700 13px Arial, sans-serif;
+  text-align: center;
+}
+
+.custom-marking {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.custom-marking input[type='text'] {
+  flex: 1;
+}
+
+.custom-marking input[type='color'] {
+  width: 44px;
+  height: 36px;
+}
+
+.marking-tag {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  max-width: 50%;
+  padding: 3px 14px;
+  overflow: hidden;
+  border-radius: 4px;
+  font: 700 12px Arial, sans-serif;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.top-bar .popover {
+  z-index: 5;
+  color: var(--text);
+}
+
+.tools-menu {
+  display: grid;
+  min-width: 260px;
+  padding: 6px;
+}
+
+.tools-menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px 10px;
+}
+
+.tools-menu kbd {
+  opacity: 0.6;
+  font: inherit;
+}

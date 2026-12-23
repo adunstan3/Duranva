@@ -1,6 +1,7 @@
 import { boundsOf, boundsOfPoints, centreOf, rotatePoint, unionBounds, type Bounds } from '../scene/geometry'
 import type { ElementId, Scene, SceneElement } from '../scene/model'
 import { isHidden, movablesIn, visibleElements } from '../scene/tree'
+import { bandHeight, type Marking } from '../scene/settings'
 import { layoutText } from '../text/layout'
 
 /** One picture or page to export. */
@@ -8,6 +9,7 @@ export interface ExportTarget {
   readonly name: string
   readonly bounds: Bounds
   readonly elements: readonly SceneElement[]
+  readonly marking: Marking | null
 }
 
 const grow = ({ x, y, width, height }: Bounds, by: number): Bounds => ({
@@ -37,7 +39,7 @@ export function visualBounds(element: SceneElement): Bounds {
 function pageTarget(scene: Scene, section: SceneElement): ExportTarget {
   const { x, y, width, height, name } = section
   const elements = movablesIn(scene, [section.id]).filter((e) => !isHidden(scene, e.id))
-  return { name, bounds: { x, y, width, height }, elements }
+  return { name, bounds: { x, y, width, height }, elements, marking: scene.settings.marking }
 }
 
 export function pagesIn(scene: Scene): SceneElement[] {
@@ -59,5 +61,10 @@ export function pictureTarget(scene: Scene, name: string, ids: readonly ElementI
   const [x, y] = [Math.floor(bounds.x), Math.floor(bounds.y)]
   const width = Math.max(1, Math.ceil(bounds.x + bounds.width) - x)
   const height = Math.max(1, Math.ceil(bounds.y + bounds.height) - y)
-  return { name, bounds: { x, y, width, height }, elements }
+  const { marking } = scene.settings
+  const tight = { x, y, width, height }
+  if (!marking) return { name, bounds: tight, elements, marking }
+  // Room for the bands, so they never cover the drawing.
+  const band = Math.ceil(bandHeight({ width, height: height * 1.1 }))
+  return { name, bounds: { ...tight, y: y - band, height: height + band * 2 }, elements, marking }
 }

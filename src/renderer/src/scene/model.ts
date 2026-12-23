@@ -1,3 +1,5 @@
+import { defaultSettings, type Settings } from './settings'
+
 /**
  * The scene is plain data and knows nothing about React or SVG, so the renderer can be replaced
  * later. Every change is a small operation on an element with a stable ID, which keeps the door
@@ -127,6 +129,7 @@ export interface Scene {
   readonly elements: Readonly<Record<ElementId, SceneElement>>
   /** Back to front. */
   readonly order: readonly ElementId[]
+  readonly settings: Settings
 }
 
 export type Operation =
@@ -134,8 +137,9 @@ export type Operation =
   | { readonly type: 'remove'; readonly id: ElementId }
   | { readonly type: 'reorder'; readonly id: ElementId; readonly index: number }
   | { readonly type: 'update'; readonly id: ElementId; readonly patch: ElementPatch }
+  | { readonly type: 'settings'; readonly patch: Partial<Settings> }
 
-export const emptyScene: Scene = { elements: {}, order: [] }
+export const emptyScene: Scene = { elements: {}, order: [], settings: defaultSettings }
 
 export function elementsInOrder(scene: Scene): SceneElement[] {
   return scene.order.map((id) => getElement(scene, id))
@@ -155,6 +159,7 @@ export function applyOperation(scene: Scene, operation: Operation): { scene: Sce
       if (scene.elements[element.id]) throw new Error(`Element ${element.id} already exists`)
       return {
         scene: {
+          ...scene,
           elements: { ...scene.elements, [element.id]: element },
           order: scene.order.toSpliced(index, 0, element.id)
         },
@@ -167,7 +172,7 @@ export function applyOperation(scene: Scene, operation: Operation): { scene: Sce
       const elements = { ...scene.elements }
       delete elements[operation.id]
       return {
-        scene: { elements, order: scene.order.toSpliced(index, 1) },
+        scene: { ...scene, elements, order: scene.order.toSpliced(index, 1) },
         inverse: { type: 'add', element, index }
       }
     }
@@ -177,6 +182,15 @@ export function applyOperation(scene: Scene, operation: Operation): { scene: Sce
       return {
         scene: { ...scene, order: scene.order.toSpliced(previous, 1).toSpliced(index, 0, id) },
         inverse: { type: 'reorder', id, index: previous }
+      }
+    }
+    case 'settings': {
+      const previous = Object.fromEntries(
+        Object.keys(operation.patch).map((key) => [key, scene.settings[key as keyof Settings]])
+      ) as Partial<Settings>
+      return {
+        scene: { ...scene, settings: { ...scene.settings, ...operation.patch } },
+        inverse: { type: 'settings', patch: previous }
       }
     }
     case 'update': {
