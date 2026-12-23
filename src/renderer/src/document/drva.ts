@@ -10,7 +10,7 @@ const entryName = 'document.json'
 const imageName = /^images\/([0-9a-f]{64})\.[a-z]+$/
 const formatVersion = 1
 /** Far beyond any real drawing. Stops a tiny malicious file from expanding to fill the memory. */
-const maximumSize = 512 * 1024 * 1024
+const largestDrawing = 512 * 1024 * 1024
 
 export class UnreadableFileError extends Error {}
 
@@ -26,7 +26,13 @@ export function encodeDrawing(scene: Scene): Uint8Array {
   return zipSync(files)
 }
 
-export function decodeDrawing(data: Uint8Array): Scene {
+interface DecodeOptions {
+  /** What to do with each picture. The app keeps them to show. */
+  readonly onPicture?: (id: string, bytes: Uint8Array) => void
+  readonly maximumSize?: number
+}
+
+export function decodeDrawing(data: Uint8Array, { onPicture = registerAsset, maximumSize = largestDrawing }: DecodeOptions = {}): Scene {
   let content: unknown
   let entries: Unzipped
   try {
@@ -52,7 +58,7 @@ export function decodeDrawing(data: Uint8Array): Scene {
   }
   for (const [name, bytes] of Object.entries(entries)) {
     const id = imageName.exec(name)?.[1]
-    if (id) registerAsset(id, bytes)
+    if (id) onPicture(id, bytes)
   }
   return sceneFromElements(parseElements(elements, settings), { ...parseSettings(settings), versions: parseVersions((settings as { versions?: unknown } | undefined)?.versions) })
 }
