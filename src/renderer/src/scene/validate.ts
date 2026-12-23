@@ -44,7 +44,7 @@ function isPoint(value: unknown): boolean {
   return Number.isFinite(x) && Number.isFinite(y)
 }
 
-function isField(value: unknown): boolean {
+function isField(value: unknown): value is { name: string; value: string } {
   const { name, value: content } = (value ?? {}) as Record<string, unknown>
   return typeof name === 'string' && typeof content === 'string'
 }
@@ -81,7 +81,6 @@ function isValid(key: string, value: unknown, fallback: unknown): boolean {
     const isTable = (fallback as unknown[]).length > 0
     return isTable && Array.isArray(value) && areCells(value)
   }
-  if (key === 'data') return Array.isArray(value) && value.length <= maximumFields && value.every(isField)
   if (key === 'outline') return typeof value === 'string' && outlinePattern.test(value)
   // Always worked out again from the points.
   if (key === 'path') return false
@@ -95,12 +94,15 @@ function isValid(key: string, value: unknown, fallback: unknown): boolean {
   return true
 }
 
-/** Objects used to have data that could show below their text. That becomes ordinary text, which can be edited. */
-function withDataAsText(element: SceneElement, showsData: boolean): SceneElement {
-  const { kind, text, data } = element
-  if (!showsData || kind === 'text' || kind === 'table') return element
+/**
+ * Objects used to have data, which could show below their text. What showed becomes ordinary text.
+ * The rest is dropped, so that a drawing never holds facts that nobody can see.
+ */
+function textWithData({ text }: SceneElement, { kind, data, showData }: Record<string, unknown>): string {
+  if (showData !== true || kind === 'text' || kind === 'table') return text
+  if (!Array.isArray(data) || data.length > maximumFields || !data.every(isField)) return text
   const lines = data.map(({ name, value }) => (name && value ? `${name}: ${value}` : name || value))
-  return { ...element, text: [text, ...lines].filter(Boolean).join('\n'), data: [] }
+  return [text, ...lines].filter(Boolean).join('\n')
 }
 
 /**
@@ -119,10 +121,10 @@ export function parseElements(input: unknown): SceneElement[] {
     // Polygons from before this setting keep the way they stood. Highlights used to be known only by name.
     const isHighlight = kind === 'freeform' && /^Highlight \d+$/.test(String(source.name))
     const defaults = { ...createElement(kind, { x: 0, y: 0, width: 100, height: 100 }), standsFlat: false, isHighlight }
-    const element = Object.fromEntries(
+    const element = { ...Object.fromEntries(
       Object.entries(defaults).map(([key, fallback]) => [key, isValid(key, source[key], fallback) ? source[key] : fallback])
-    )
-    return [withDataAsText({ ...element, id: source.id, kind } as SceneElement, source.showData === true)]
+    ), id: source.id, kind } as SceneElement
+    return [{ ...element, text: textWithData(element, source) }]
   })
 }
 
