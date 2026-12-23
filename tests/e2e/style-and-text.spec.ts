@@ -290,9 +290,31 @@ test('new shapes are blue without a border, and a border colour gives them one',
   await expect(shape).toHaveAttribute('fill', '#C1D2DE')
   await expect(page.getByLabel('Width', { exact: true })).toHaveValue('0')
   await page.screenshot({ path: testInfo.outputPath('blue.png') })
-  await page.getByRole('button', { name: 'Border', exact: true }).click()
+  // Its swatch says there's no colour, like the one of the fill does.
+  const border = page.getByRole('button', { name: 'Border', exact: true })
+  const width = page.getByLabel('Width', { exact: true })
+  await expect(border.locator('.swatch')).toHaveClass(/none/)
+  await border.click()
+  await page.screenshot({ path: testInfo.outputPath('no-border.png') })
   await page.getByRole('button', { name: 'Red', exact: true }).click()
-  await expect(page.getByLabel('Width', { exact: true })).toHaveValue('2')
+  await expect(width).toHaveValue('2')
+  await expect(border.locator('.swatch')).not.toHaveClass(/none/)
+  await expect(shape).toHaveAttribute('stroke', '#D32F2F')
+
+  await page.getByRole('button', { name: 'No colour' }).click()
+  await expect(width).toHaveValue('0')
+  await expect(border.locator('.swatch')).toHaveClass(/none/)
+  await expect(shape).toHaveAttribute('stroke', 'none')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+z')
+  await expect(width).toHaveValue('2')
+
+  // An arrow without a line would be nothing at all.
+  await page.getByRole('button', { name: 'Arrow', exact: true }).click()
+  await drag(page, [600, 400], [750, 480])
+  await page.getByRole('button', { name: 'Line', exact: true }).last().click()
+  await expect(page.getByRole('dialog', { name: 'Line colour' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'No colour' })).toHaveCount(0)
 })
 
 test('offers the Durandal colours from lightest to darkest', async ({ page }, testInfo) => {
