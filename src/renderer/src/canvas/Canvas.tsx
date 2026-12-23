@@ -365,6 +365,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             : { x: from.x - clickSize.width / 2, y: from.y - clickSize.height / 2, ...clickSize }
         )
         editor.setTool('select')
+        // An empty note is no use, so typing starts straight away.
+        if (current.kind === 'note') editor.startEditing(editor.getState().selection[0]!)
       }
     } else if (current.type === 'marquee') {
       if (!current.dragging && current.section) {

@@ -48,10 +48,13 @@ const arrowStyle: ElementStyle = {
   endHead: 'triangle'
 }
 
+const noteStyle: ElementStyle = { ...shapeStyle, fill: '#FFE98A', strokeWidth: 0, fontSize: 16, align: 'left', verticalAlign: 'top' }
+
 const styles: Partial<Record<ElementKind, ElementStyle>> = {
   text: textStyle,
   arrow: arrowStyle,
   image: imageStyle,
+  note: noteStyle,
   section: sectionStyle,
   symbol: { ...shapeStyle, verticalAlign: 'top' }
 }

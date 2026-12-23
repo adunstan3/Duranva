@@ -35,10 +35,10 @@ export type LinkType = (typeof linkTypes)[number]
 /**
  * A `text` element is a box whose height always follows its text. A `group` has no position or
  * style of its own: those belong to the elements inside it. A `section` is a named area that carries
- * its contents. `coverage` is what an antenna in the middle of its box reaches, pointing up before
+ * its contents. A `note` is a comment for other people working on the drawing, left out of exports. `coverage` is what an antenna in the middle of its box reaches, pointing up before
  * it's rotated. A `freeform` is any other shape, drawn from its outline. Sections are never inside anything else. Pages and slides are sections of a fixed size.
  */
-export const elementKinds = [...shapeKinds, 'freeform', 'text', 'image', 'symbol', 'coverage', 'arrow', 'group', 'section'] as const
+export const elementKinds = [...shapeKinds, 'freeform', 'text', 'image', 'symbol', 'coverage', 'note', 'arrow', 'group', 'section'] as const
 export type ElementKind = (typeof elementKinds)[number]
 
 export interface ElementStyle {

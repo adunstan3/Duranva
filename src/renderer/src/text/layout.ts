@@ -96,6 +96,10 @@ function textRegion(element: SceneElement): Bounds {
     case 'freeform':
     case 'image':
       return inset(0, 0, 1, 1)
+    case 'note': {
+      const padding = Math.min(12, width / 4, height / 4)
+      return { x: x + padding, y: y + padding, width: Math.max(1, width - padding * 2), height: height - padding * 2 }
+    }
     case 'ellipse':
     case 'polygon':
       return inset(0.146, 0.146, 0.708, 0.708)

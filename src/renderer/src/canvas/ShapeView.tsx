@@ -124,6 +124,16 @@ function Outline({ element }: { element: SceneElement }) {
         </>
       )
     }
+    case 'note': {
+      const fold = Math.min(18, w / 3, h / 3)
+      const [right, bottom] = [x + w, y + h]
+      return (
+        <>
+          <path {...common} strokeLinejoin="round" d={`M${x} ${y}H${right}V${bottom - fold}L${right - fold} ${bottom}H${x}Z`} />
+          <path d={`M${right} ${bottom - fold}H${right - fold}V${bottom}Z`} fill="#000000" fillOpacity={0.18} />
+        </>
+      )
+    }
     case 'freeform':
       return <path {...common} strokeLinejoin="round" fillRule="evenodd" d={scaledOutline(element)} />
     case 'triangle':

@@ -22,7 +22,8 @@ const tools: { tool: Tool; label: string; shortcut: string; icon: ReactNode }[] 
   { tool: 'arrow', label: 'Arrow', shortcut: 'A', icon: <path d="M4 20L20 4M11 4h9v9" /> },
   { tool: 'line', label: 'Line', shortcut: 'L', icon: <path d="M4 20L20 4" /> },
   { tool: 'section', label: 'Section', shortcut: 'S', icon: <path d="M4 8h16v12H4zM4 4h7" /> },
-  { tool: 'text', label: 'Text', shortcut: 'T', icon: <path d="M5 7V5h14v2M12 5v14M9 19h6" /> }
+  { tool: 'text', label: 'Text', shortcut: 'T', icon: <path d="M5 7V5h14v2M12 5v14M9 19h6" /> },
+  { tool: 'note', label: 'Sticky note', shortcut: 'N', icon: <path d="M4 4h16v11l-5 5H4zM20 15h-5v5M8 9h8M8 13h4" /> }
 ]
 
 function PageButton() {

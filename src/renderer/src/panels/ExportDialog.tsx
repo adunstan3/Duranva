@@ -28,6 +28,9 @@ export function ExportDialog() {
   const [format, setFormat] = useState<ExportType>('png')
   const [scale, setScale] = useState(2)
   const [transparent, setTransparent] = useState(false)
+  const hasNotes = Object.values(scene.elements).some((e) => e.kind === 'note')
+  // Someone who picked only notes surely wants to see them.
+  const [notes, setNotes] = useState(() => selection.length > 0 && selection.every((id) => scene.elements[id]?.kind === 'note'))
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -35,12 +38,12 @@ export function ExportDialog() {
   const close = () => editor.openDialog(null)
 
   const targets = useMemo((): ExportTarget[] => {
-    if (source === 'pages') return pageTargets(scene)
+    if (source === 'pages') return pageTargets(scene, undefined, notes)
     const onlyPages = selection.every((id) => scene.elements[id]?.kind === 'section')
-    if (source === 'selection' && onlyPages) return pageTargets(scene, selection)
-    const picture = pictureTarget(scene, documentName, source === 'selection' ? selection : undefined)
+    if (source === 'selection' && onlyPages) return pageTargets(scene, selection, notes)
+    const picture = pictureTarget(scene, documentName, source === 'selection' ? selection : undefined, notes)
     return picture ? [picture] : []
-  }, [source, scene, selection, documentName])
+  }, [source, scene, selection, documentName, notes])
 
   const isClear = transparent && format !== 'pdf'
   const [first] = targets
@@ -157,6 +160,12 @@ export function ExportDialog() {
           <label>
             <input type="checkbox" checked={transparent} onChange={(event) => setTransparent(event.target.checked)} />
             Transparent background
+          </label>
+        )}
+        {hasNotes && (
+          <label>
+            <input type="checkbox" checked={notes} onChange={(event) => setNotes(event.target.checked)} />
+            Include sticky notes
           </label>
         )}
       </div>
