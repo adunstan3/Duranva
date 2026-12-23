@@ -77,14 +77,15 @@ export function snapResize(box: Bounds, handle: Handle, targets: readonly Bounds
 }
 
 /**
- * How much further to drag a handle to make a nearly square box exactly square. A corner can change
- * either side, so it leaves alone the one that has already lined up with something.
+ * How much further to drag a handle to make a nearly square box exactly square, or as tall as
+ * `proportion` says, compared to its width. A corner can change either side, so it leaves alone the
+ * one that has already lined up with something.
  */
-export function squareNudge(box: Bounds, handle: Handle, reach: number, linedUp?: Axis): Point | null {
-  const gap = box.height - box.width
-  if (Math.abs(gap) > reach) return null
+export function squareNudge(box: Bounds, handle: Handle, reach: number, linedUp?: Axis, proportion = 1): Point | null {
   const changesWidth = handle.length === 1 ? handle === 'e' || handle === 'w' : linedUp !== 'x'
+  const gap = changesWidth ? box.height / proportion - box.width : box.width * proportion - box.height
+  if (Math.abs(gap) > reach) return null
   return changesWidth
     ? { x: handle.includes('w') ? -gap : gap, y: 0 }
-    : { x: 0, y: handle.includes('n') ? gap : -gap }
+    : { x: 0, y: handle.includes('n') ? -gap : gap }
 }

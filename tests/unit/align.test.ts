@@ -71,6 +71,14 @@ describe('snapping', () => {
     expect(squareNudge(box, 'ne', 6, 'x')).toEqual({ x: 0, y: 4 })
     expect(squareNudge(box, 'se', 3)).toBeNull()
   })
+
+  it('makes a box as tall as asked, compared to its width', () => {
+    const box = { x: 0, y: 0, width: 196, height: 100 }
+    expect(squareNudge(box, 'e', 6, undefined, 0.5)).toEqual({ x: 4, y: 0 })
+    expect(squareNudge(box, 's', 6, undefined, 0.5)).toEqual({ x: 0, y: -2 })
+    expect(squareNudge(box, 'n', 6, undefined, 0.5)).toEqual({ x: 0, y: 2 })
+    expect(squareNudge({ ...box, width: 100 }, 'e', 6, undefined, 0.5)).toBeNull()
+  })
 })
 
 it('spaces ruler numbers sensibly at any zoom', () => {

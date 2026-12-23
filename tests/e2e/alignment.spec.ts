@@ -98,3 +98,40 @@ test('catches at one to one on turned shapes and when cropping', async ({ page }
   await pull('w', 197, 0)
   expect(await size()).toEqual([200, 200])
 })
+
+test('catches polygons and triangles when their sides are all as long', async ({ page }, testInfo) => {
+  const mark = page.getByTestId('square-mark')
+  const size = async () => {
+    const box = page.getByTestId('selection-box')
+    return [Number(await box.getAttribute('width')), Number(await box.getAttribute('height'))].map(Math.round)
+  }
+  const pullSide = (from: number, to: number) => drag(page, [from, 235], [to, 235], false)
+  // Six sides: 0.87 times as tall as it's wide.
+  await page.getByRole('button', { name: 'Polygon', exact: true }).click()
+  await drag(page, [200, 150], [400, 320], false)
+  await expect(mark).toHaveText('Equal sides')
+  await page.screenshot({ path: testInfo.outputPath('hexagon.png') })
+  await page.mouse.up()
+  await expect(mark).toHaveCount(0)
+  expect(await size()).toEqual([196, 170])
+
+  // As wide as it's tall is nothing special for this one.
+  await pullSide(396, 371)
+  await expect(mark).toHaveCount(0)
+  await page.mouse.up()
+  expect((await size())[0]).toBeLessThan(175)
+  await pullSide(371, 394)
+  await expect(mark).toHaveText('Equal sides')
+  await page.mouse.up()
+  expect(await size()).toEqual([196, 170])
+
+  await page.getByLabel('Shape', { exact: true }).selectOption('triangle')
+  await pullSide(396, 420)
+  await expect(mark).toHaveCount(0)
+  await page.mouse.up()
+  await pullSide(420, 399)
+  await expect(mark).toHaveText('Equal sides')
+  await page.screenshot({ path: testInfo.outputPath('triangle.png') })
+  await page.mouse.up()
+  expect(await size()).toEqual([196, 170])
+})
