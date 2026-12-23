@@ -7,7 +7,6 @@ import { canRecolour } from '../../library/library'
 import { linkStyles } from '../../arrows/links'
 import { maximumRings, maximumStarDepth } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
-import { Toolbar } from '../Toolbar'
 import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
 import { Field } from './Field'
@@ -53,37 +52,18 @@ const canHoldText = ({ kind, equation }: SceneElement) => !equation && kind !== 
 
 const backToTyping = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('.text-editor')?.focus())
 
-/** The tools or, while something is selected, its style. With several elements, it shows the front one and changes all. */
+/** Floats over the canvas with the style of what is selected, or the settings of a tool. With several elements, it shows the front one and changes all. */
 export function PropertyBar() {
   const { editor, state } = useEditor()
-  const { editing } = state
+  const { editing, tool } = state
   const { sides } = usePreferences()
   const elements = editing ? [editing.element] : editor.selectedElements()
   const front = elements.at(-1)
-  if (!front || state.tool !== 'select') {
-    return (
-      <div className="properties">
-        <Toolbar />
-        {isPenTool(state.tool) && (
-          <>
-            <span className="divider" />
-            <PenProperties tool={state.tool} />
-          </>
-        )}
-        {state.tool === 'table' && (
-          <>
-            <span className="divider" />
-            <span className="hint">Drag to draw a table, or press Ctrl+V to paste one from Excel.</span>
-          </>
-        )}
-        {state.tool === 'polygon' && (
-          <>
-            <span className="divider" />
-            <SidesField sides={sides} onChange={(next) => changePreferences({ sides: next })} />
-          </>
-        )}
-      </div>
-    )
+  if (!front || tool !== 'select') {
+    if (isPenTool(tool)) return <div className="properties"><PenProperties tool={tool} /></div>
+    if (tool === 'polygon') return <div className="properties"><SidesField sides={sides} onChange={(next) => changePreferences({ sides: next })} /></div>
+    if (tool === 'table') return <div className="properties"><span className="hint">Drag to draw a table, or press Ctrl+V to paste one from Excel.</span></div>
+    return null
   }
 
   // While typing, only the text matters. A shape without words has no use for text settings.
@@ -143,19 +123,6 @@ export function PropertyBar() {
         else if (!relatedTarget.closest('.properties, .text-editor')) editor.finishEditing()
       }}
     >
-      <button
-        type="button"
-        aria-label="Back to the tools"
-        title="Back to the tools (Escape)"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => {
-          editor.finishEditing()
-          editor.select([])
-        }}
-      >
-        {icon('M15 5l-7 7 7 7')}
-      </button>
-      <span className="divider" />
       {showsShape && (
         <>
           {elements.length === 1 && shown.equation && (
@@ -309,9 +276,9 @@ export function PropertyBar() {
           <AlignButton />
         </>
       )}
+      {showsShape && showsText && <span className="divider" />}
       {showsText && (
-        <>
-          {showsShape && <span className="divider" />}
+        <div className="text-settings">
           <Field label="Font">
             <select aria-label="Font" value={shown.fontFamily} onChange={(event) => commit({ fontFamily: event.target.value })}>
               {fontFamilies.map((family) => (
@@ -375,7 +342,7 @@ export function PropertyBar() {
               </select>
             </Field>
           )}
-        </>
+        </div>
       )}
     </div>
   )

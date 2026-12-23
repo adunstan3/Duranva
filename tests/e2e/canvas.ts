@@ -20,15 +20,8 @@ export async function drag(page: Page, from: [number, number], to: [number, numb
   if (release) await page.mouse.up()
 }
 
-/** The tools make room for the details of whatever is selected. */
-export async function showTools(page: Page): Promise<void> {
-  const back = page.getByRole('button', { name: 'Back to the tools' })
-  if (await back.isVisible()) await back.click()
-}
-
 export async function draw(page: Page, tool: string, from: [number, number], to: [number, number]): Promise<void> {
-  await showTools(page)
-  await page.getByRole('button', { name: tool, exact: true }).click()
+  await page.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name: tool, exact: true }).click()
   if (tool === 'Section') await page.getByRole('button', { name: 'Custom' }).click()
   await drag(page, from, to)
 }

@@ -12,7 +12,7 @@ import { EquationDialog } from './equations/EquationDialog'
 import { ExportDialog } from './panels/ExportDialog'
 import { HomeScreen } from './panels/HomeScreen'
 import { DataDialog } from './panels/DataDialog'
-import { SidePanel, type Panel } from './panels/SidePanel'
+import { PanelButtons, SidePanel, type Panel } from './panels/SidePanel'
 import { loadOwnItems } from './library/ownItems'
 import { MarkingDialog } from './panels/MarkingDialog'
 import { MarkingStrip } from './panels/MarkingStrip'
@@ -22,6 +22,7 @@ import { ScaleDialog } from './panels/ScaleDialog'
 import { SaveItemDialog } from './panels/SaveItemDialog'
 import { Presenter } from './panels/Presenter'
 import { RecordingNotice } from './panels/RecordButton'
+import { Toolbar } from './panels/Toolbar'
 import { TopBar } from './panels/TopBar'
 import { SearchDialog } from './panels/SearchDialog'
 import { FindPanel } from './panels/FindPanel'
@@ -82,15 +83,19 @@ function Workspace() {
 
   return (
     <div className={state.location ? 'app' : 'app at-home'}>
-      <TopBar recorder={recorder} panel={panel} onPanel={setPanel} />
+      <TopBar recorder={recorder} />
       {state.location ? (
         <>
-          <PropertyBar />
+          <div className="rail">
+            <PanelButtons panel={panel} onChange={setPanel} />
+            <Toolbar />
+          </div>
           {panel && <SidePanel panel={panel} onClose={() => setPanel(null)} onMenu={setMenu} />}
           <main className="workspace" aria-label="Canvas">
             <MarkingStrip canChange />
             <div className="canvas-area">
               <Canvas onMenu={setMenu} />
+              <PropertyBar />
               {map && <OverviewMap />}
               <ZoomIndicator zoom={camera.zoom} />
               {dialog === 'find' && <FindPanel />}

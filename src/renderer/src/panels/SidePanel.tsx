@@ -150,13 +150,19 @@ function LibraryPanel() {
   )
 }
 
-const names = { layers: 'Layers', library: 'Library' } as const
-export type Panel = keyof typeof names
+const panels = {
+  layers: { name: 'Layers', icon: 'M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5' },
+  library: { name: 'Library', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13l3.5 7h-7z' }
+} as const
+export type Panel = keyof typeof panels
 
-/** Opened and closed from the top bar. */
+/** Above the tools. Each opens and closes its panel. */
 export function PanelButtons({ panel, onChange }: { panel: Panel | null; onChange: (panel: Panel | null) => void }) {
-  return Object.entries(names).map(([value, name]) => (
-    <button key={value} type="button" aria-pressed={panel === value} onClick={() => onChange(panel === value ? null : (value as Panel))}>
+  return Object.entries(panels).map(([value, { name, icon }]) => (
+    <button key={value} type="button" className="panel-button" aria-pressed={panel === value} onMouseDown={(event) => event.preventDefault()} onClick={() => onChange(panel === value ? null : (value as Panel))}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={icon} />
+      </svg>
       {name}
     </button>
   ))
@@ -167,7 +173,7 @@ export function SidePanel({ panel, onClose, onMenu }: { panel: Panel; onClose: (
   return (
     <div className="side-panel">
       <div className="side-header">
-        <h2>{names[panel]}</h2>
+        <h2>{panels[panel].name}</h2>
         <button type="button" aria-label={`Close ${panel}`} title="Close" onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />

@@ -61,7 +61,7 @@ test('picks any colour, and the dropper lets go over the picker', async ({ page 
 
   await dropper.click()
   await cover.waitFor()
-  await page.mouse.click(600, 88)
+  await page.mouse.click(600, 42)
   await expect(fill).toHaveAttribute('fill', '#007A33')
   await expect(page.getByRole('dialog', { name: 'Fill colour' })).toBeVisible()
 })

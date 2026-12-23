@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { at, drag, expectBox, layer, selection, shapes, showTools } from './canvas'
+import { at, drag, expectBox, layer, selection, shapes } from './canvas'
 import { expect, firstPage, kill, test } from './fixtures'
 
 const svg = (colour: string) =>
@@ -42,7 +42,6 @@ test('adds images from files, pasting and dropping', async ({ page }) => {
   await expect(layer(page, 'Image 2')).toBeVisible()
   await expectBox(shapes(page).nth(2), { x: 140, y: 110, width: 120, height: 80 })
 
-  await showTools(page)
   await addFile(page, 'notes.svg', 'just some text')
   await expect(page.getByRole('alert')).toContainText("Couldn't add notes.svg")
 })
@@ -169,7 +168,6 @@ test('removes the background of an image', async ({ page }, testInfo) => {
   await expect(image).toHaveAttribute('href', before)
 
   // An even colour has no subject, so it's left alone.
-  await showTools(page)
   await addFile(page, 'Plain.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#8EC5E8"/></svg>')
   await expect(image).toHaveCount(2)
   await page.getByRole('button', { name: 'BG remove' }).click()

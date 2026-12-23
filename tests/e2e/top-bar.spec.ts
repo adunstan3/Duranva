@@ -20,34 +20,34 @@ test('every button in the top bar reacts to the mouse', async ({ page }, testInf
   await expect.poll(background).not.toBe(before)
 })
 
-test('the name is in the middle, and the tools start at the left', async ({ page }, testInfo) => {
+test('the name is in the middle, and the tools are down the left, two to a row', async ({ page }, testInfo) => {
   const middle = () =>
     page.locator('.document-name').evaluate((name) => {
       const { left, right } = name.getBoundingClientRect()
       return Math.abs((left + right) / 2 - innerWidth / 2)
     })
   await expect.poll(middle).toBeLessThan(1)
-  await expect(page.locator('.bar-start .actions button')).toHaveText(['File', 'View', 'Layers', 'Library', 'Tools', 'Help'])
-  const names = () => page.locator('.properties button').evaluateAll((all) => all.slice(0, 5).map((button) => button.getAttribute('aria-label')))
-  expect(await names()).toEqual(['Select', 'Pan', 'Rectangle', 'Ellipse', 'Polygon'])
+  await expect(page.locator('.bar-start .actions button')).toHaveText(['File', 'View', 'Tools', 'Help'])
+  const place = async (selector: string) => (await page.locator(selector).first().boundingBox())!
+  const [logo, menus, rail, strip] = [await place('.top-bar h1'), await place('.top-bar'), await place('.rail'), await place('.marking-strip')]
+  expect(logo.y + logo.height).toBeLessThanOrEqual(menus.height)
+  expect(rail).toMatchObject({ x: 0, y: menus.height })
+  // The classification is right below the top bar.
+  expect(strip.y).toBe(menus.height)
+
+  const button = async (name: string) => (await page.getByRole('button', { name, exact: true }).boundingBox())!
+  const [layers, library, select, pan, rectangle] = [await button('Layers'), await button('Library'), await button('Select'), await button('Pan'), await button('Rectangle')]
+  expect(library.y).toBeGreaterThanOrEqual(layers.y + layers.height)
+  expect(select.y).toBeGreaterThan(library.y + library.height)
+  expect(pan.y).toBe(select.y)
+  expect(pan.x).toBeGreaterThan(select.x)
+  expect(rectangle).toMatchObject({ x: select.x })
+  expect(rectangle.y).toBeGreaterThan(select.y)
+  // The sizes of a section open beside the tools.
+  await page.getByRole('button', { name: 'Section', exact: true }).click()
+  expect((await page.getByRole('dialog', { name: 'Add a section' }).boundingBox())!.x).toBeGreaterThanOrEqual(rail.width)
   await page.screenshot({ path: testInfo.outputPath('tools.png') })
-  // The logo is inside the dark bar, and the white bar starts at the edge of the window.
-  const [logo, menus, tools] = await Promise.all(
-    ['.top-bar h1', '.top-bar', '.properties'].map(async (part) => (await page.locator(part).boundingBox())!)
-  )
-  expect(logo!.y + logo!.height).toBeLessThanOrEqual(menus!.height)
-  expect(tools).toMatchObject({ x: 0, y: menus!.height })
-  expect((await page.getByRole('button', { name: 'Select', exact: true }).boundingBox())!.x).toBeLessThan(20)
-  await draw(page, 'Rectangle', [300, 200], [500, 300])
-  expect((await names())[0]).toBe('Back to the tools')
-  await page.screenshot({ path: testInfo.outputPath('selected.png') })
-  await page.keyboard.press('Control+z')
-  await expect(page.locator('.canvas [data-element-id]')).toHaveCount(0)
-  await page.keyboard.press('Control+Shift+z')
-  await expect(page.locator('.canvas [data-element-id]')).toHaveCount(1)
-  expect(await middle()).toBeLessThan(1)
-  await page.getByRole('button', { name: 'Help' }).click()
-  await page.screenshot({ path: testInfo.outputPath('bar.png') })
+  await page.keyboard.press('Escape')
 })
 
 test('the top bar is the title bar', async ({ app, page }, testInfo) => {
@@ -98,24 +98,31 @@ test('the File menu saves, imports and exports, and the logo leads to the files'
   await expect(page.getByRole('main', { name: 'Home' })).toBeVisible()
 })
 
-test('the bar shows the tools, or the details of what is selected', async ({ page }, testInfo) => {
+test('the details float over the canvas while something is selected', async ({ page }, testInfo) => {
   const tools = page.getByRole('toolbar', { name: 'Tools' })
   const details = page.getByRole('toolbar', { name: 'Properties' })
-  await expect(tools).toBeVisible()
-  await page.screenshot({ path: testInfo.outputPath('tools.png') })
+  await expect(details).toHaveCount(0)
+  const before = (await page.locator('.canvas').boundingBox())!
   await draw(page, 'Rectangle', [300, 200], [500, 300])
   await expect(details).toBeVisible()
-  await expect(tools).toHaveCount(0)
+  await expect(tools).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Back to the tools' })).toHaveCount(0)
+  // In the middle, below the classification, without moving the canvas.
+  const canvas = (await page.locator('.canvas').boundingBox())!
+  const pill = (await details.boundingBox())!
+  expect(canvas).toEqual(before)
+  expect(pill.y).toBeGreaterThan(canvas.y)
+  expect(Math.abs(pill.x + pill.width / 2 - canvas.x - canvas.width / 2)).toBeLessThan(1)
   await page.screenshot({ path: testInfo.outputPath('details.png') })
   await page.mouse.click(...(await at(page, 700, 500)))
-  await expect(tools).toBeVisible()
   await expect(details).toHaveCount(0)
-  await page.mouse.click(...(await at(page, 400, 250)))
-  await details.getByRole('button', { name: 'Back to the tools' }).click()
-  await expect(tools).toBeVisible()
-  // A pen has settings of its own, beside the tools.
+  // Other tools can be chosen while something is selected or being typed.
+  await page.mouse.dblclick(...(await at(page, 400, 250)))
+  await page.keyboard.type('Relay')
   await tools.getByRole('button', { name: 'Pen' }).click()
-  await expect(tools).toBeVisible()
+  await expect(page.getByLabel('Edit text')).toHaveCount(0)
+  await expect(page.locator('.canvas [data-element-id] tspan')).toHaveText('Relay')
+  // A pen has settings of its own.
   await expect(details.getByLabel('Width')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('pen.png') })
 })
@@ -124,11 +131,11 @@ test('the details line up, and text settings show once there is text', async ({ 
   const details = page.getByRole('toolbar', { name: 'Properties' })
   const fill = details.getByRole('button', { name: 'Fill' })
   const size = details.getByLabel('Size', { exact: true })
-  const lined = async () => {
+  const lined = async (rows = 1) => {
     const boxes = details.locator('select, input, .swatch, .field-row button')
     const edges = await boxes.evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map(({ top, bottom }) => `${Math.round(top)}-${Math.round(bottom)}`))
     expect(edges.length).toBeGreaterThan(4)
-    expect(new Set(edges).size).toBe(1)
+    expect(new Set(edges).size).toBeLessThanOrEqual(rows)
   }
   await draw(page, 'Polygon', [300, 200], [500, 340])
   await expect(fill).toBeVisible()
@@ -146,11 +153,24 @@ test('the details line up, and text settings show once there is text', async ({ 
   await page.keyboard.press('Escape')
   await expect(size).toBeVisible()
   await expect(fill).toBeVisible()
-  await lined()
+  // Too much for one row beside the open layers.
+  await lined(2)
   await page.screenshot({ path: testInfo.outputPath('both.png') })
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1000, 600))
   await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(1000)
   await page.screenshot({ path: testInfo.outputPath('narrow.png') })
+  const [pill, canvas] = [(await details.boundingBox())!, (await page.locator('.canvas').boundingBox())!]
+  expect(pill.x).toBeGreaterThanOrEqual(canvas.x)
+  expect(pill.x + pill.width).toBeLessThanOrEqual(canvas.x + canvas.width)
+  // The menus stay inside the canvas too, where they would otherwise be cut off.
+  for (const name of ['Fill', 'Border', 'Text']) {
+    await details.getByRole('button', { name, exact: true }).click()
+    const menu = (await page.getByRole('dialog', { name: `${name} colour` }).boundingBox())!
+    await page.screenshot({ path: testInfo.outputPath(`menu-${name}.png`) })
+    expect.soft(menu.x + menu.width, name).toBeLessThanOrEqual(canvas.x + canvas.width)
+    expect.soft(menu.y + menu.height, name).toBeLessThanOrEqual(canvas.y + canvas.height)
+    await page.keyboard.press('Escape')
+  }
 })
 
 test('a rotation with a decimal fits its box', async ({ page }, testInfo) => {
@@ -168,5 +188,5 @@ test('a rotation with a decimal fits its box', async ({ page }, testInfo) => {
   })
   expect(spare).toBeGreaterThanOrEqual(0)
   await rotation.hover()
-  await page.screenshot({ path: testInfo.outputPath('rotation.png'), clip: { x: 0, y: 50, width: 1440, height: 60 } })
+  await page.screenshot({ path: testInfo.outputPath('rotation.png'), clip: { x: 0, y: 50, width: 1440, height: 80 } })
 })
