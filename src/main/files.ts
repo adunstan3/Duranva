@@ -42,6 +42,17 @@ const describe = async (path: string): Promise<FileInfo> => ({
   modified: (await stat(path)).mtimeMs
 })
 
+/** What stops Windows from using this name for a file, if anything. */
+function nameProblem(name: string): string | null {
+  if (!name) return 'A file needs a name.'
+  if (name.length > 200) return 'That name is too long.'
+  // eslint-disable-next-line no-control-regex
+  if (/[\\/:*?"<>|\u0000-\u001f]/.test(name)) return 'A name can\'t contain any of these: \\ / : * ? " < > |'
+  if (/[. ]$/.test(name)) return "A name can't end with a full stop or a space."
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)) return 'Windows keeps that name for itself.'
+  return null
+}
+
 export function explain(error: unknown): string {
   const code = (error as NodeJS.ErrnoException).code
   if (code === 'ENOENT') return 'The file is no longer there.'
@@ -150,6 +161,27 @@ export function registerFileHandlers(getWindow: () => BrowserWindow): void {
       const file = await describe(path)
       await remember(file)
       return { status: 'saved', file }
+    } catch (error) {
+      return { status: 'failed', message: explain(error) }
+    }
+  })
+
+  ipcMain.handle(channels.renameFile, async (_event, path: string, name: string): Promise<SaveResult> => {
+    const modified = known.get(path)
+    if (modified === undefined) return { status: 'failed', message: 'Choose this file with Open first.' }
+    const problem = nameProblem(name)
+    if (problem) return { status: 'failed', message: problem }
+    const next = join(dirname(path), name + extension)
+    try {
+      // Windows treats capitals and small letters as the same, so changing only those is fine.
+      const isTaken = next.toLowerCase() !== path.toLowerCase() && (await stat(next).then(() => true, () => false))
+      if (isTaken) return { status: 'failed', message: 'There is already a file with that name.' }
+      await rename(path, next)
+      known.delete(path)
+      // Keeps the time last seen, so that a change by someone else is still noticed.
+      known.set(next, modified)
+      await writeRecent([next, ...(await readRecent()).filter((other) => other !== path && other !== next)])
+      return { status: 'saved', file: { ...(await describe(next)), modified } }
     } catch (error) {
       return { status: 'failed', message: explain(error) }
     }

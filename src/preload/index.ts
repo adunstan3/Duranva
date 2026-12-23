@@ -7,6 +7,7 @@ const api: DuranvaApi = {
   listFiles: () => ipcRenderer.invoke(channels.listFiles),
   openFile: (path) => ipcRenderer.invoke(channels.openFile, path),
   saveFile: (request) => ipcRenderer.invoke(channels.saveFile, request),
+  renameFile: (path, name) => ipcRenderer.invoke(channels.renameFile, path, name),
   forgetRecent: (path) => ipcRenderer.invoke(channels.forgetRecent, path),
   readDraft: (id) => ipcRenderer.invoke(channels.readDraft, id),
   writeDraft: (id, data) => ipcRenderer.invoke(channels.writeDraft, id, data),

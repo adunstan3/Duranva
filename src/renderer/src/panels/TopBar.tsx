@@ -2,6 +2,7 @@ import logo from '@branding/duranva-logo-white.svg'
 import type { SaveStatus } from '../document/session'
 import { useSession } from '../document/useSession'
 import type { Recorder } from '../recording/recorder'
+import { DocumentName } from './DocumentName'
 import { FileMenu } from './FileMenu'
 import { HelpMenu } from './HelpMenu'
 import { RecordButton } from './RecordButton'
@@ -51,7 +52,7 @@ export function TopBar({ recorder, panel, onPanel }: Props) {
           <HelpMenu />
         </div>
       </div>
-      {location && <b className="document-name">{'file' in location ? location.file.name : 'Untitled draft'}</b>}
+      <DocumentName />
       <div className="bar-end">
         {location && <span role="status">{statusText[status]}</span>}
         <RecordButton recorder={recorder} />

@@ -74,6 +74,8 @@ export interface DuranvaApi {
   /** Opens a file the user has used before, or asks for one. */
   openFile(path: string | null): Promise<OpenResult>
   saveFile(request: SaveRequest): Promise<SaveResult>
+  /** Gives a file another name in the same folder. */
+  renameFile(path: string, name: string): Promise<SaveResult>
   forgetRecent(path: string): Promise<void>
   readDraft(id: string): Promise<Uint8Array | null>
   writeDraft(id: string, data: Uint8Array): Promise<void>
@@ -135,6 +137,7 @@ export const channels = {
   listFiles: 'files:list',
   openFile: 'files:open',
   saveFile: 'files:save',
+  renameFile: 'files:rename',
   forgetRecent: 'files:forget-recent',
   readDraft: 'drafts:read',
   writeDraft: 'drafts:write',
