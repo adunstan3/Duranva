@@ -2089,36 +2089,45 @@ input.document-name {
   stroke: #fff;
 }
 
-.pick-colour {
-  width: 100%;
-  min-height: 30px;
-  margin-top: 10px;
-  border: 1px solid var(--fieldLine);
-  font-size: 13px;
-}
-
 .colour-picker {
   position: fixed;
   z-index: 30;
   inset: 0;
 }
 
+/* The enlarged pixels take the place of the mouse pointer. */
 .colour-picker.ready {
-  cursor: crosshair;
+  cursor: none;
+}
+
+.colour-picker div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.colour-picker canvas {
+  position: absolute;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #001828, 0 2px 12px rgb(0 24 40 / 45%);
+  translate: -50% -50%;
 }
 
 .colour-picker span {
   position: absolute;
-  top: 0;
-  left: 0;
-  padding: 5px 10px;
+  top: 70px;
+  padding: 3px 9px;
   border-radius: 6px;
-  border-left: 28px solid var(--sample);
-  background: #fff;
-  box-shadow: 0 2px 10px rgb(0 24 40 / 35%);
-  color: #001828;
-  font-size: 13px;
-  pointer-events: none;
+  background: #001828;
+  color: #fff;
+  font-size: 12px;
+  translate: -50% 0;
+}
+
+.colour-picker .above span {
+  top: -94px;
 }
 
 .search-dialog {
