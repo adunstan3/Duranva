@@ -39,3 +39,9 @@ it('recolours, and numbers symbols by name', () => {
   editor.duplicateSelection()
   expect(elementsInOrder(editor.getState().scene).map((e) => e.name)).toEqual(['Yagi 1', 'Yagi 2'])
 })
+
+it('draws the SUV without its loose spare wheel', () => {
+  const { body } = symbolArt('icon/car-suv')!
+  expect(body).toContain('M3 9h14')
+  expect(body).not.toContain('M2 7v4')
+})

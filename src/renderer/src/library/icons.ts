@@ -100,6 +100,14 @@ const entries: Partial<Record<Category, readonly Entry[]>> = {
 
 const contents = new Map(Object.entries(files).map(([path, svg]) => [path.split('/').at(-1)!.replace('.svg', ''), svg]))
 
+// Drawn again, because the original has a spare wheel that floats behind the car.
+contents.set(
+  'car-suv',
+  '<path d="M5 17a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M15 17a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />' +
+    '<path d="M5 17h-2v-10a2 2 0 0 1 2 -2h8.3a2 2 0 0 1 1.7 .95l2 3.05h2a2 2 0 0 1 2 2v6h-2" /><path d="M9 17h6" />' +
+    '<path d="M3 9h14" /><path d="M7 5v4" /><path d="M12 5v4" />'
+)
+
 /** Keeps the drawing inside the file, without its wrapper and blank background. */
 function artOf(file: string): string {
   const svg = contents.get(file) ?? ''
