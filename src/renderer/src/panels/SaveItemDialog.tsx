@@ -15,7 +15,7 @@ export function SaveItemDialog({ asTemplate }: { asTemplate: boolean }) {
   const save = () => {
     close()
     const item = asTemplate
-      ? { ...scene, settings: { ...scene.settings, template: name.trim() } }
+      ? { ...scene, settings: { ...scene.settings, versions: [], template: name.trim() } }
       : itemFrom(scene, selection, name.trim())
     saveOwnItem(item).then(
       () => session.tell(`“${name.trim()}” is ${asTemplate ? 'with your templates on the home screen' : 'in your library'}.`),

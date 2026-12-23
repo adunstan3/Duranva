@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Unzipped, type Zippable } from 'fflate'
 import { elementsInOrder, type Scene } from '../scene/model'
 import { parseSettings } from '../scene/settings'
+import { parseVersions } from '../scene/versions'
 import { parseElements, sceneFromElements } from '../scene/validate'
 import { assetFileName, getAsset, registerAsset } from './assets'
 
@@ -16,7 +17,8 @@ export class UnreadableFileError extends Error {}
 export function encodeDrawing(scene: Scene): Uint8Array {
   const content = { format: 'duranva', version: formatVersion, settings: scene.settings, elements: elementsInOrder(scene) }
   const files: Zippable = { [entryName]: strToU8(JSON.stringify(content)) }
-  for (const { asset: id } of content.elements) {
+  const everything = [...content.elements, ...scene.settings.versions.flatMap((version) => version.elements)]
+  for (const id of new Set(everything.map((e) => e.asset))) {
     const asset = id && getAsset(id)
     // Pictures are compressed already.
     if (asset) files[assetFileName(id, asset)] = [asset.bytes, { level: 0 }]
@@ -52,5 +54,5 @@ export function decodeDrawing(data: Uint8Array): Scene {
     const id = imageName.exec(name)?.[1]
     if (id) registerAsset(id, bytes)
   }
-  return sceneFromElements(parseElements(elements), parseSettings(settings))
+  return sceneFromElements(parseElements(elements), { ...parseSettings(settings), versions: parseVersions((settings as { versions?: unknown } | undefined)?.versions) })
 }

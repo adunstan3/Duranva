@@ -155,6 +155,7 @@ export type Operation =
   | { readonly type: 'reorder'; readonly id: ElementId; readonly index: number }
   | { readonly type: 'update'; readonly id: ElementId; readonly patch: ElementPatch }
   | { readonly type: 'settings'; readonly patch: Partial<Settings> }
+  | { readonly type: 'replace'; readonly scene: Scene }
 
 export const emptyScene: Scene = { elements: {}, order: [], settings: defaultSettings }
 
@@ -201,6 +202,8 @@ export function applyOperation(scene: Scene, operation: Operation): { scene: Sce
         inverse: { type: 'reorder', id, index: previous }
       }
     }
+    case 'replace':
+      return { scene: operation.scene, inverse: { type: 'replace', scene } }
     case 'settings': {
       const previous = Object.fromEntries(
         Object.keys(operation.patch).map((key) => [key, scene.settings[key as keyof Settings]])
