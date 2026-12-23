@@ -1370,6 +1370,13 @@ button:focus-visible {
   font: inherit;
 }
 
+.whats-new {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 16px;
+  padding-left: 20px;
+}
+
 .choices {
   display: grid;
   gap: 8px;

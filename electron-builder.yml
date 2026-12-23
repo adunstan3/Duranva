@@ -26,6 +26,9 @@ nsis:
   oneClick: true
   perMachine: false
   artifactName: Duranva-Setup-${version}.${ext}
+# What the update message says is new.
+releaseInfo:
+  releaseNotesFile: release-notes.md
 publish:
   provider: github
   owner: adunstan3

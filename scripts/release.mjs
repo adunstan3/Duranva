@@ -16,6 +16,11 @@ const files = [installer, `${installer}.blockmap`, 'latest.yml']
 const run = (command, args, options = {}) => execFileSync(command, args, { stdio: 'inherit', ...options })
 const read = (command, args) => execFileSync(command, args, { encoding: 'utf8' }).trim()
 
+// Shown to everyone who's offered the update, so they must be about this version.
+if (readFileSync('release-notes.md', 'utf8').split(/\r?\n/)[0] !== `# ${version}`) {
+  throw new Error(`Describe version ${version} in release-notes.md first, under the heading "# ${version}".`)
+}
+
 if (publish) {
   if (read('git', ['status', '--porcelain'])) throw new Error('Commit or remove your changes first.')
   run('git', ['fetch', '--quiet', 'origin', 'main'])
@@ -55,6 +60,6 @@ if (publish) {
   cpSync(join('release', installer), join('release', permanentName))
   const paths = [...files, permanentName].map((file) => join('release', file))
   const target = read('git', ['rev-parse', 'HEAD'])
-  run('gh', ['release', 'create', `v${version}`, ...paths, '--target', target, '--title', `Duranva ${version}`, '--generate-notes'])
+  run('gh', ['release', 'create', `v${version}`, ...paths, '--target', target, '--title', `Duranva ${version}`, '--notes-file', 'release-notes.md', '--generate-notes'])
 }
 console.log(`Finished: release/${installer}`)
