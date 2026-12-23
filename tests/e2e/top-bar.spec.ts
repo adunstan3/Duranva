@@ -136,3 +136,21 @@ test('the details line up, and text settings show once there is text', async ({ 
   await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(1000)
   await page.screenshot({ path: testInfo.outputPath('narrow.png') })
 })
+
+test('a rotation with a decimal fits its box', async ({ page }, testInfo) => {
+  await draw(page, 'Rectangle', [300, 200], [500, 300])
+  const rotation = page.getByRole('toolbar', { name: 'Properties' }).getByLabel('Rotation')
+  await rotation.fill('347.2')
+  await rotation.press('Enter')
+  await expect(rotation).toHaveValue('347.2')
+  const spare = await rotation.evaluate((input: HTMLInputElement) => {
+    const { font, paddingLeft, paddingRight } = getComputedStyle(input)
+    const context = document.createElement('canvas').getContext('2d')!
+    context.font = font
+    const arrows = 16
+    return input.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - arrows - context.measureText(input.value).width
+  })
+  expect(spare).toBeGreaterThanOrEqual(0)
+  await rotation.hover()
+  await page.screenshot({ path: testInfo.outputPath('rotation.png'), clip: { x: 0, y: 50, width: 1440, height: 60 } })
+})
