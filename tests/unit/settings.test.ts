@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest'
 import { decodeDrawing, encodeDrawing } from '../../src/renderer/src/document/drva'
 import { Editor } from '../../src/renderer/src/editor/editor'
+import { elementsInOrder } from '../../src/renderer/src/scene/model'
 import { pageTargets, pictureTarget } from '../../src/renderer/src/export/targets'
+import { markingBands } from '../../src/renderer/src/text/marking'
 import { markings, parseSettings, readableOn } from '../../src/renderer/src/scene/settings'
 
 const secret = markings.find((m) => m.text === 'SECRET')!
@@ -19,7 +21,7 @@ it('saves, undoes and redoes the classification with the drawing', () => {
 
 it('marks every export, and leaves room for the bands around a picture', () => {
   const editor = new Editor()
-  editor.addPage('slide')
+  editor.addSymbol('antenna/yagi', { x: 0, y: 0 })
   editor.changeSettings({ marking: null })
   const plain = pictureTarget(editor.getState().scene, 'All')!
   editor.changeSettings({ marking: secret })
@@ -29,7 +31,24 @@ it('marks every export, and leaves room for the bands around a picture', () => {
   expect(marked.bounds.y).toBeLessThan(plain.bounds.y)
   expect(marked.bounds.height).toBeGreaterThan(plain.bounds.height)
   // Pages keep their size, so slides still fit the screen.
-  expect(pageTargets(scene)[0]).toMatchObject({ marking: secret, bounds: { width: 1280, height: 720 } })
+  editor.addPage('slide')
+  expect(pageTargets(editor.getState().scene)[0]).toMatchObject({ marking: secret, bounds: { width: 1280, height: 720 } })
+})
+
+it('keeps the shape of a section, with the bands inside it', () => {
+  const editor = new Editor()
+  editor.changeSettings({ marking: secret })
+  editor.addPage('slide')
+  const page = elementsInOrder(editor.getState().scene)[0]!
+  const { x, y } = page
+  const size = { x, y, width: 1280, height: 720 }
+  editor.addSymbol('antenna/yagi', { x: x + 300, y: y + 300 })
+  const { scene } = editor.getState()
+  expect(pictureTarget(scene, 'All')!.bounds).toEqual(size)
+  expect(pictureTarget(scene, 'Both', scene.order)!.bounds).toEqual(size)
+  const { bands } = markingBands(secret, size)
+  expect(bands[0]!.y).toBe(y)
+  expect(bands[1]!.y + bands[1]!.height).toBeCloseTo(y + 720)
 })
 
 it('ignores damaged settings', () => {
