@@ -4,6 +4,7 @@ import icon from '../../branding/durandal-app-icon.ico?asset'
 import { channels } from '../shared/api'
 import { registerExportHandlers } from './export'
 import { allowFile, registerFileHandlers } from './files'
+import { cancelInstall, registerUpdateHandlers, runInstall } from './updates'
 
 // End-to-end tests set this so that no window ever appears on the developer's screen.
 const headless = process.env.DURANVA_HEADLESS === '1'
@@ -35,6 +36,7 @@ function createWindow(): void {
 
   if (!headless) window.once('ready-to-show', () => window.show())
   saveBeforeClosing(window)
+  window.on('closed', runInstall)
 
   // The app is offline and single-page: never open windows or leave the page.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -71,6 +73,7 @@ function saveBeforeClosing(window: BrowserWindow): void {
         })
         if (response === 0) {
           closing = false
+          cancelInstall()
           return
         }
       }
@@ -113,6 +116,7 @@ else {
     })
     registerFileHandlers(() => window)
     registerExportHandlers(() => window)
+    registerUpdateHandlers(() => window)
     createWindow()
   })
   app.on('window-all-closed', () => app.quit())

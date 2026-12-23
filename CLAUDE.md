@@ -11,6 +11,7 @@ The agreed features are in [feature-list.md](feature-list.md). Colours, fonts an
 - `npm run typecheck` and `npm run lint`: static checks
 - `npm run test:unit`: unit tests for the scene, geometry and history
 - `npm run test:e2e`: build the app and run the Playwright tests
+- `npm run release`: build the installer into `release/`. Add `-- --publish` to put it on GitHub Releases
 
 End-to-end tests must run without showing app windows on the user's screen. The test fixture sets `DURANVA_HEADLESS=1`, which keeps the window hidden and renders it off-screen. Launch the app through that fixture in every test.
 
@@ -25,6 +26,13 @@ When checking the app by hand, drive it through Playwright too. Never take over 
 5. Title pull requests `type: short description`, for example `feat: snap arrow ends to shapes`. Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `perf`, `build`, `ci`.
 6. Fill in every section of the [pull request template](.github/pull_request_template.md).
 7. Squash merge, using the pull request title as the commit title, then delete the branch. Who approves depends on the phase below.
+
+### Releases
+
+1. Raise the version in `package.json` in a `chore: release x.y.z` pull request and merge it.
+2. From an up-to-date `main`, run `npm run release -- --publish`. Installed copies offer the new version the next time they start.
+
+The script builds from a clean copy in a short temporary folder, because the installer tools can't open very long paths. It adds the read-only update token, so installers must only be shared inside the company.
 
 ### Review phases
 

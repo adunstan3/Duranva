@@ -6,6 +6,8 @@ import { _electron as electron, test as base, type ElectronApplication, type Pag
 interface Options {
   /** Stay on the home screen instead of starting a new drawing. */
   startAtHome: boolean
+  /** Extra environment variables for the app. */
+  environment: Record<string, string>
 }
 
 interface Fixtures {
@@ -20,7 +22,7 @@ interface Fixtures {
 /** The first page, once its interface has loaded and is listening for input. */
 export async function firstPage(app: ElectronApplication): Promise<Page> {
   const page = await app.firstWindow()
-  await page.getByText(/^v\d/).waitFor()
+  await page.getByText(/^(Update to )?v\d/).waitFor()
   return page
 }
 
@@ -41,13 +43,14 @@ export const chooseFile = (app: ElectronApplication, path: string | null) =>
 
 export const test = base.extend<Options & Fixtures>({
   startAtHome: [false, { option: true }],
+  environment: [{}, { option: true }],
   // eslint-disable-next-line no-empty-pattern
   folder: async ({}, use) => {
     const folder = await mkdtemp(join(tmpdir(), 'duranva-e2e-'))
     await use(folder)
     await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   },
-  launch: async ({ folder }, use) => {
+  launch: async ({ folder, environment }, use) => {
     const running = new Set<ElectronApplication>()
     const env = Object.fromEntries(
       Object.entries(process.env).filter((e): e is [string, string] => e[1] !== undefined)
@@ -56,7 +59,7 @@ export const test = base.extend<Options & Fixtures>({
     await use(async (...args) => {
       const app = await electron.launch({
         args: [resolve('.'), `--user-data-dir=${join(folder, 'profile')}`, ...args],
-        env: { ...env, DURANVA_HEADLESS: '1' }
+        env: { ...env, ...environment, DURANVA_HEADLESS: '1' }
       })
       running.add(app)
       app.on('close', () => running.delete(app))

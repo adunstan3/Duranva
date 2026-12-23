@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
 import logo from '@branding/durandal-d-white.svg'
 import type { SaveStatus } from '../document/session'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
+import { UpdateButton } from './UpdateButton'
 
 const statusText: Record<SaveStatus, string> = {
   saved: 'Saved',
@@ -15,12 +15,7 @@ const statusText: Record<SaveStatus, string> = {
 export function TopBar() {
   const { editor, state } = useEditor()
   const { session, state: document } = useSession()
-  const [version, setVersion] = useState('')
   const { location, status } = document
-
-  useEffect(() => {
-    void window.duranva.getVersion().then(setVersion)
-  }, [])
 
   return (
     <header className="top-bar">
@@ -54,7 +49,7 @@ export function TopBar() {
           </span>
         </>
       )}
-      {version && <span className="version">v{version}</span>}
+      <UpdateButton />
     </header>
   )
 }

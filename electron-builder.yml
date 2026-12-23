@@ -1,0 +1,33 @@
+appId: us.durandal.duranva
+productName: Duranva
+copyright: Copyright © Durandal
+files:
+  - out/**
+  - package.json
+directories:
+  output: release
+asar: true
+electronLanguages: [en-US]
+electronFuses:
+  runAsNode: false
+  onlyLoadAppFromAsar: true
+  enableNodeOptionsEnvironmentVariable: false
+fileAssociations:
+  - ext: drva
+    name: Duranva drawing
+    icon: branding/durandal-app-icon.ico
+win:
+  icon: branding/durandal-app-icon.ico
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  # Installs for the current user, so nobody needs an administrator.
+  oneClick: true
+  perMachine: false
+  artifactName: Duranva-Setup-${version}.${ext}
+publish:
+  provider: github
+  owner: adunstan3
+  repo: Duranva
+  private: true
