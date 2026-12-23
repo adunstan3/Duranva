@@ -226,6 +226,20 @@ test('custom classifications are red, are kept for other drawings, and can be pu
   await add('ALPHA')
   await add('BRAVO')
 
+  // Typed in capitals, with the cursor staying where it is.
+  await openMenu()
+  await item('Something else').click()
+  const words = dialog.getByRole('textbox', { name: 'Marking', exact: true })
+  await words.pressSequentially('company use')
+  for (let i = 0; i < 3; i++) await words.press('ArrowLeft')
+  await words.pressSequentially('only ')
+  await expect(words).toHaveValue('COMPANY ONLY USE')
+  await dialog.getByRole('button', { name: 'Apply' }).click()
+  await openMenu()
+  await expect(item('COMPANY ONLY USE')).toBeChecked()
+  await page.getByRole('menuitem', { name: 'Remove COMPANY ONLY USE from the menu' }).click()
+  await page.keyboard.press('Escape')
+
   // The greyed-out one can't be typed instead.
   await openMenu()
   await item('Something else').click()

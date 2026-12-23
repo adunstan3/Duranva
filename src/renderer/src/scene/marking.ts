@@ -26,11 +26,12 @@ const usualPlace = (text: string) => (keyOf(text).startsWith(topSecret) ? topSec
 export const markingsInOrder = (custom: readonly CustomMarking[]): Marking[] =>
   [null, ...markings].flatMap((provided) => [...(provided ? [provided] : []), ...custom.filter((m) => m.after === (provided?.text ?? null))])
 
-/** Remembers a classification, above the user's others. One with the same words gets its colour. */
+/** Remembers a classification in capitals, above the user's others. One with the same words gets its colour. */
 export function withCustom(custom: readonly CustomMarking[], { text, colour }: Marking): CustomMarking[] {
   if (providedMarking(text)) return [...custom]
-  if (custom.some((m) => isSameText(m, { text, colour }))) return custom.map((m) => (isSameText(m, { text, colour }) ? { ...m, text, colour } : m))
-  return [...custom, { text, colour, after: usualPlace(text) }]
+  const added = { text: keyOf(text), colour }
+  if (custom.some((m) => isSameText(m, added))) return custom.map((m) => (isSameText(m, added) ? { ...m, ...added } : m))
+  return [...custom, { ...added, after: usualPlace(text) }]
 }
 
 /** Moves one of the user's own just below or above another one. The provided ones never move. */
@@ -56,7 +57,7 @@ export function parseCustomMarkings(input: unknown): CustomMarking[] {
     seen.add(keyOf(marking.text))
     const { after } = raw as Record<string, unknown>
     const isPlace = after === null || markings.some((m) => m.text === after)
-    return [{ ...marking, after: isPlace ? (after as string | null) : usualPlace(marking.text) }]
+    return [{ ...marking, text: keyOf(marking.text), after: isPlace ? (after as string | null) : usualPlace(marking.text) }]
   })
 }
 
