@@ -1,5 +1,5 @@
 import { createElement } from '../scene/defaults'
-import { boundsIntersect, boundsOf, centreOf, unionBounds, type Bounds, type Point } from '../scene/geometry'
+import { boundsIntersect, boundsOf, centreOf, rotatePoint, unionBounds, type Bounds, type Point } from '../scene/geometry'
 import {
   applyOperations,
   elementsInOrder,
@@ -46,12 +46,13 @@ import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
 import { symbolArt, symbolName } from '../library/library'
 import { presets, type Preset } from '../library/presets'
-import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
+import { fitBounds, maximumZoom, toCanvas, toScreen, zoomAt, type Camera, type Size } from './camera'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { matchStyle } from './copiedStyle'
 import { changeCells, tableHeight, writeInto, type CellPlace, type Cells } from '../text/table'
 import { tidyPatches } from './tidy'
 import { countMatches, replaceMatches, type FindOptions } from './find'
+import { findMarks } from './findMarks'
 import { buildLegend, legendName } from './legend'
 import type { Connection } from '../arrows/connect'
 import { completePatches, solveArrow } from '../arrows/solve'
@@ -71,6 +72,18 @@ export interface NewImage {
   readonly height: number
 }
 
+/** One match: the element it's in, and its number among the matches there. */
+export interface FoundMatch {
+  readonly id: ElementId
+  readonly index: number
+}
+
+export interface FindState extends FindOptions {
+  readonly query: string
+  /** The match that was gone to. */
+  readonly current: FoundMatch | null
+}
+
 export interface EditorState {
   readonly scene: Scene
   readonly selection: readonly ElementId[]
@@ -87,6 +100,8 @@ export interface EditorState {
   /** The image being cropped. */
   readonly cropping: ElementId | null
   readonly dialog: Dialog | null
+  /** What's being looked for, which the canvas marks. */
+  readonly find: FindState | null
   /** The classification being chosen, and the section it's for. Without a section it's for the drawing. */
   readonly markingRequest: { readonly section: ElementId | null; readonly marking: Marking | null } | null
   readonly canUndo: boolean
@@ -104,6 +119,10 @@ const symbolSize = 96
 /** The space left between pages. */
 const pageGap = 80
 
+/** Of the titles above sections, on screen. */
+export const titleHeight = 20
+export const titleLetterWidth = 7.5
+
 const defaultCamera: Camera = { x: 0, y: 0, zoom: 1 }
 
 /** Holds the open document and everything the interface needs to show it. */
@@ -119,6 +138,7 @@ export class Editor {
     pointedCell: null,
     cropping: null,
     dialog: null,
+    find: null,
     markingRequest: null,
     canUndo: false,
     canRedo: false
@@ -496,12 +516,13 @@ export class Editor {
   }
 
   /** Replaces words in the given elements as one step, and says how many were replaced or skipped. */
-  replaceText(ids: readonly ElementId[], query: string, replacement: string, options: FindOptions): { replaced: number; locked: number } {
+  /** Replaces every match, or `only` the one with that number in each element. */
+  replaceText(ids: readonly ElementId[], query: string, replacement: string, options: FindOptions, only?: number): { replaced: number; locked: number } {
     const { scene } = this.state
     const count = (some: readonly ElementId[]) =>
-      some.reduce((total, id) => total + countMatches(scene.elements[id]!, query, options), 0)
+      some.reduce((total, id) => total + (only === undefined ? countMatches(scene.elements[id]!, query, options) : 1), 0)
     const free = ids.filter((id) => !isLocked(scene, id))
-    this.setPreview(Object.fromEntries(free.map((id) => [id, replaceMatches(scene.elements[id]!, query, replacement, options)])))
+    this.setPreview(Object.fromEntries(free.map((id) => [id, replaceMatches(scene.elements[id]!, query, replacement, options, only)])))
     this.commitPreview()
     return { replaced: count(free), locked: count(ids) - count(free) }
   }
@@ -940,7 +961,7 @@ export class Editor {
   }
 
   openDialog(dialog: Dialog | null): void {
-    this.set({ dialog, markingRequest: null })
+    this.set({ dialog, markingRequest: null, find: null })
   }
 
   setTool(tool: Tool): void {
@@ -997,6 +1018,50 @@ export class Editor {
     const zoom = Math.min(1, fitted.zoom)
     const { x, y } = centreOf(bounds)
     this.set({ camera: { zoom, x: x - view.width / zoom / 2, y: y - view.height / zoom / 2 } })
+  }
+
+  lookFor(query: string, matchCase: boolean): void {
+    this.set({ find: { query, matchCase, current: null } })
+  }
+
+  /** Selects what a match is in, and moves the view if the match itself can't be read there. */
+  goToMatch(match: FoundMatch): void {
+    const { scene, find, camera } = this.state
+    const element = scene.elements[match.id]
+    if (!find || !element) return
+    this.set({ find: { ...find, current: match }, selection: [match.id], tool: 'select' })
+    const mark = findMarks(element, find.query, find, scene.settings.scale)[match.index]
+    if (mark?.inTitle) return this.showTitle(element)
+    const box = unionBounds(mark?.boxes ?? [])
+    if (!box) return
+    const middle = rotatePoint(centreOf(box), centreOf(element), element.rotation)
+    const turned = { ...box, x: middle.x - box.width / 2, y: middle.y - box.height / 2 }
+    const letters = mark!.boxes[0]!.height
+    // Letters too small to read are brought closer.
+    const wanted = letters * camera.zoom < 10 ? 14 / letters : camera.zoom
+    const zoom = Math.min(wanted, fitBounds(turned, this.state.view, 48, maximumZoom).zoom)
+    this.bringIntoView(turned, zoom)
+  }
+
+  /** Titles are the same size at any zoom, but are cut short above a section that looks narrow. */
+  private showTitle({ x, y, width, name }: SceneElement): void {
+    const { camera, view } = this.state
+    const onScreen = Math.min((name.length + 1) * titleLetterWidth, view.width * 0.8)
+    const zoom = Math.min(maximumZoom, Math.max(camera.zoom, onScreen / width))
+    this.bringIntoView({ x, y: y - titleHeight / zoom, width: onScreen / zoom, height: titleHeight / zoom }, zoom)
+  }
+
+  private bringIntoView(bounds: Bounds, zoom: number): void {
+    const { camera, view } = this.state
+    if (view.width === 0) return
+    const { x, y, width, height } = toScreen({ ...camera, zoom }, bounds)
+    const edge = 24
+    // The settings and the find window cover the top.
+    const top = Math.min(190, view.height / 3)
+    const isReadable = zoom === camera.zoom && x >= edge && y >= top && x + width <= view.width - edge && y + height <= view.height - edge
+    if (isReadable) return
+    const middle = centreOf(bounds)
+    this.set({ camera: { zoom, x: middle.x - view.width / zoom / 2, y: middle.y - view.height / zoom / 2 } })
   }
 
   private showBounds(bounds: Bounds | null): void {

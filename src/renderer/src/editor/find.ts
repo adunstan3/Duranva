@@ -17,17 +17,24 @@ export const textsOf = ({ kind, name, text, cells }: SceneElement) => [
   ...(kind === 'section' ? [name] : [])
 ]
 
-export function countMatches(element: SceneElement, query: string, options: FindOptions): number {
-  if (!query) return 0
-  const wanted = pattern(query, options)
-  return textsOf(element).reduce((total, text) => total + [...text.matchAll(wanted)].length, 0)
+export interface TextRange {
+  readonly start: number
+  readonly end: number
 }
 
-/** What changes when every match in an element is replaced. */
-export function replaceMatches(element: SceneElement, query: string, replacement: string, options: FindOptions): ElementPatch {
+export const rangesIn = (text: string, query: string, options: FindOptions): TextRange[] =>
+  query ? [...text.matchAll(pattern(query, options))].map((match) => ({ start: match.index, end: match.index + match[0].length })) : []
+
+export function countMatches(element: SceneElement, query: string, options: FindOptions): number {
+  return textsOf(element).reduce((total, text) => total + rangesIn(text, query, options).length, 0)
+}
+
+/** What changes when every match in an element is replaced, or `only` the one with that number. */
+export function replaceMatches(element: SceneElement, query: string, replacement: string, options: FindOptions, only?: number): ElementPatch {
   const wanted = pattern(query, options)
   // A function, so that characters like $ in the replacement are taken as they are.
-  const swap = (text: string) => text.replace(wanted, () => replacement)
+  let index = 0
+  const swap = (text: string) => text.replace(wanted, (found) => (only === undefined || only === index++ ? replacement : found))
   return {
     ...(element.text && { text: swap(element.text) }),
     ...(element.cells.length > 0 && { cells: element.cells.map((row) => row.map(swap)) }),
