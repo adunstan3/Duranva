@@ -44,6 +44,12 @@ export type ExportResult =
   | { readonly status: 'cancelled' }
   | { readonly status: 'failed'; readonly message: string }
 
+export type UpdateState =
+  | { readonly status: 'idle' | 'checking' | 'current' }
+  | { readonly status: 'available'; readonly version: string }
+  | { readonly status: 'downloading'; readonly version: string; readonly percent: number }
+  | { readonly status: 'failed'; readonly message: string }
+
 /** The only surface the renderer can use to reach the desktop side of the app. */
 export interface DuranvaApi {
   getVersion(): Promise<string>
@@ -66,6 +72,15 @@ export interface DuranvaApi {
   /** Opens the Windows print dialog. */
   print(html: string, landscape: boolean): Promise<ExportResult>
 
+  getUpdateState(): Promise<UpdateState>
+  onUpdateChanged(listener: (state: UpdateState) => void): () => void
+  /** A quiet check says nothing when there's no connection. */
+  checkForUpdates(quietly: boolean): Promise<void>
+  /** Downloads the update, saves the user's work, then restarts into the new version. */
+  installUpdate(): Promise<void>
+  /** The same, from an installer the user picks. */
+  installUpdateFile(): Promise<void>
+
   /** The file that Windows asked the app to open, if there is one waiting. */
   takeRequestedFile(): Promise<string | null>
   onFileRequested(listener: () => void): void
@@ -86,6 +101,11 @@ export const channels = {
   exportFiles: 'export:files',
   exportPdf: 'export:pdf',
   print: 'export:print',
+  getUpdateState: 'updates:get-state',
+  updateChanged: 'updates:changed',
+  checkForUpdates: 'updates:check',
+  installUpdate: 'updates:install',
+  installUpdateFile: 'updates:install-file',
   takeRequestedFile: 'files:take-requested',
   fileRequested: 'files:requested',
   closing: 'window:closing',

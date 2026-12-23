@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { channels, type DuranvaApi } from '../shared/api'
+import { channels, type DuranvaApi, type UpdateState } from '../shared/api'
 
 const api: DuranvaApi = {
   getVersion: () => ipcRenderer.invoke(channels.getVersion),
@@ -14,6 +14,15 @@ const api: DuranvaApi = {
   exportFiles: (type, files) => ipcRenderer.invoke(channels.exportFiles, type, files),
   exportPdf: (name, html) => ipcRenderer.invoke(channels.exportPdf, name, html),
   print: (html, landscape) => ipcRenderer.invoke(channels.print, html, landscape),
+  getUpdateState: () => ipcRenderer.invoke(channels.getUpdateState),
+  onUpdateChanged: (listener) => {
+    const forward = (_event: unknown, state: UpdateState) => listener(state)
+    ipcRenderer.on(channels.updateChanged, forward)
+    return () => void ipcRenderer.removeListener(channels.updateChanged, forward)
+  },
+  checkForUpdates: (quietly) => ipcRenderer.invoke(channels.checkForUpdates, quietly),
+  installUpdate: () => ipcRenderer.invoke(channels.installUpdate),
+  installUpdateFile: () => ipcRenderer.invoke(channels.installUpdateFile),
   takeRequestedFile: () => ipcRenderer.invoke(channels.takeRequestedFile),
   onFileRequested: (listener) => void ipcRenderer.on(channels.fileRequested, () => listener()),
   onClosing: (save) =>
