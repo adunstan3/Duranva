@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { findCommand } from '../editor/commands'
 import { changePreferences, getPreferences } from '../editor/preferences'
+import type { DocumentSession } from '../document/session'
 import type { Editor, Tool } from '../editor/editor'
 
 const toolKeys: Record<string, Tool> = {
@@ -26,7 +27,7 @@ const arrows: Record<string, { x: number; y: number }> = {
 }
 
 /** Handles the keyboard for the canvas. Returns whether Space is held, which pans. */
-export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () => void): boolean {
+export function useShortcuts(editor: Editor, session: DocumentSession, isBusy: () => boolean, cancel: () => void): boolean {
   const [spaceHeld, setSpaceHeld] = useState(false)
   const latest = useRef({ isBusy, cancel })
   useEffect(() => {
@@ -53,7 +54,7 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
       const key = event.key.toLowerCase()
       if (event.altKey || event.defaultPrevented) return false
       const command = findCommand(event, editor)
-      if (command) return run(() => command.run(editor))
+      if (command) return run(() => command.run(editor, session))
 
       if (event.ctrlKey) {
         if (key === 'p') return run(() => editor.openDialog('export'))
@@ -113,7 +114,7 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
     }
-  }, [editor])
+  }, [editor, session])
 
   return spaceHeld
 }
