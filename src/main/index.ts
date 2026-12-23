@@ -16,7 +16,7 @@ const savingTimeout = 10_000
 let window: BrowserWindow
 let requestedFile: string | null = null
 /** The app's own top bar is the title bar. Windows only draws the buttons at its right end. */
-let titleBar = { color: '#052136', symbolColor: '#FFFFFF', height: 52 }
+let titleBar = { color: '#052136', symbolColor: '#FFFFFF', height: 32 }
 
 function createWindow(): void {
   window = new BrowserWindow({
