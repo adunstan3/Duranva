@@ -1,7 +1,6 @@
-export interface Point {
-  readonly x: number
-  readonly y: number
-}
+import type { Point } from './model'
+
+export type { Point }
 
 export interface Bounds extends Point {
   readonly width: number
@@ -20,6 +19,20 @@ export function unionBounds(items: readonly Bounds[]): Bounds | null {
   const right = Math.max(...items.map((b) => b.x + b.width))
   const bottom = Math.max(...items.map((b) => b.y + b.height))
   return { x, y, width: right - x, height: bottom - y }
+}
+
+export function boundsOfPoints(points: readonly Point[]): Bounds {
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  const [x, y] = [Math.min(...xs), Math.min(...ys)]
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
+}
+
+export function closestOnSegment(point: Point, a: Point, b: Point): Point {
+  const [dx, dy] = [b.x - a.x, b.y - a.y]
+  const squared = dx * dx + dy * dy
+  const t = squared === 0 ? 0 : Math.min(1, Math.max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / squared))
+  return { x: a.x + dx * t, y: a.y + dy * t }
 }
 
 export function boundsIntersect(a: Bounds, b: Bounds): boolean {
@@ -53,7 +66,7 @@ export function resizeBounds(start: Bounds, handle: Handle, delta: Point, keepAs
   let width = Math.max(minimumSize, start.width + (east ? delta.x : west ? -delta.x : 0))
   let height = Math.max(minimumSize, start.height + (south ? delta.y : north ? -delta.y : 0))
 
-  if (keepAspect) {
+  if (keepAspect && start.width > 0 && start.height > 0) {
     const scaleX = width / start.width
     const scaleY = height / start.height
     const isCorner = (west || east) && (north || south)
@@ -71,8 +84,9 @@ export function resizeBounds(start: Bounds, handle: Handle, delta: Point, keepAs
 
 /** Moves and scales a box in the same way that `from` becomes `to`. */
 export function mapBounds(item: Bounds, from: Bounds, to: Bounds): Bounds {
-  const scaleX = to.width / from.width
-  const scaleY = to.height / from.height
+  // Straight arrows can make a box with no width or no height.
+  const scaleX = from.width > 0 ? to.width / from.width : 1
+  const scaleY = from.height > 0 ? to.height / from.height : 1
   return {
     x: to.x + (item.x - from.x) * scaleX,
     y: to.y + (item.y - from.y) * scaleY,

@@ -7,11 +7,26 @@ export type ElementId = string
 
 export const shapeKinds = ['rectangle', 'ellipse', 'triangle', 'diamond', 'polygon'] as const
 export type ShapeKind = (typeof shapeKinds)[number]
+export interface Point {
+  readonly x: number
+  readonly y: number
+}
+
+/** Ties an arrow end to a shape, at a fraction of the shape's width and height. */
+export interface Attachment extends Point {
+  readonly id: ElementId
+}
+
+export const arrowHeads = ['none', 'triangle', 'open', 'circle', 'bar'] as const
+export type ArrowHead = (typeof arrowHeads)[number]
+export const arrowRoutes = ['straight', 'elbow', 'curved'] as const
+export type ArrowRoute = (typeof arrowRoutes)[number]
+
 /**
  * A `text` element is a box whose height always follows its text. A `group` has no position or
  * style of its own: those belong to the elements inside it.
  */
-export const elementKinds = [...shapeKinds, 'text', 'group'] as const
+export const elementKinds = [...shapeKinds, 'text', 'arrow', 'group'] as const
 export type ElementKind = (typeof elementKinds)[number]
 
 export interface ElementStyle {
@@ -36,6 +51,10 @@ export interface ElementStyle {
   readonly underline: boolean
   readonly align: 'left' | 'center' | 'right'
   readonly verticalAlign: 'top' | 'middle' | 'bottom'
+  // These are only for arrows.
+  readonly route: ArrowRoute
+  readonly startHead: ArrowHead
+  readonly endHead: ArrowHead
 }
 
 export interface SceneElement extends ElementStyle {
@@ -51,6 +70,12 @@ export interface SceneElement extends ElementStyle {
   readonly width: number
   readonly height: number
   readonly text: string
+  /** An arrow's start, bends and end. Empty for everything else. */
+  readonly points: readonly Point[]
+  /** The line an arrow is drawn along, worked out from its points, route and attachments. */
+  readonly path: readonly Point[]
+  readonly startAttachment: Attachment | null
+  readonly endAttachment: Attachment | null
 }
 
 export type ElementPatch = Partial<Omit<SceneElement, 'id' | 'kind'>>

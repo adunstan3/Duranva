@@ -5,6 +5,27 @@ export const minimumSides = 3
 export const maximumSides = 100
 export const maximumStarDepth = 0.95
 
+const ellipseSteps = 64
+
+/** The edge of a shape as straight lines, which is close enough to attach arrows to. */
+export function outlineOf(element: SceneElement): Point[] {
+  const { kind, x, y, width, height } = element
+  if (kind === 'ellipse') {
+    return Array.from({ length: ellipseSteps }, (_, i) => {
+      const angle = (i / ellipseSteps) * 2 * Math.PI
+      return { x: x + (width * (1 + Math.cos(angle))) / 2, y: y + (height * (1 + Math.sin(angle))) / 2 }
+    })
+  }
+  const corners = cornersOf(element)
+  if (corners.length > 0) return corners
+  return [
+    { x, y },
+    { x: x + width, y },
+    { x: x + width, y: y + height },
+    { x, y: y + height }
+  ]
+}
+
 /** The corners of a straight-sided shape, clockwise from the top. */
 export function cornersOf({ kind, x, y, width, height, sides, starDepth }: SceneElement): Point[] {
   const centre = { x: x + width / 2, y: y + height / 2 }

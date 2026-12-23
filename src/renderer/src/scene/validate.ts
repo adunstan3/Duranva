@@ -1,12 +1,16 @@
 import { createElement } from './defaults'
-import { applyOperations, elementKinds, type ElementId, type Scene, type SceneElement } from './model'
+import { solveArrow } from '../arrows/solve'
+import { applyOperations, arrowHeads, arrowRoutes, elementKinds, type ElementId, type Scene, type SceneElement } from './model'
 import { maximumSides, maximumStarDepth, minimumSides } from './outline'
 import { isContainer, restructure } from './tree'
 
 const choices: Record<string, readonly string[]> = {
   strokeStyle: ['solid', 'dashed', 'dotted'],
   align: ['left', 'center', 'right'],
-  verticalAlign: ['top', 'middle', 'bottom']
+  verticalAlign: ['top', 'middle', 'bottom'],
+  route: arrowRoutes,
+  startHead: arrowHeads,
+  endHead: arrowHeads
 }
 const colourKeys = ['fill', 'stroke', 'textColor']
 const ranges: Record<string, readonly [minimum: number, maximum: number]> = {
@@ -20,9 +24,25 @@ const ranges: Record<string, readonly [minimum: number, maximum: number]> = {
   fontSize: [1, Infinity]
 }
 
+const maximumPoints = 1000
+
+function isPoint(value: unknown): boolean {
+  const { x, y } = (value ?? {}) as Record<string, unknown>
+  return Number.isFinite(x) && Number.isFinite(y)
+}
+
 /** Checks one value from outside against the type of its default. */
 function isValid(key: string, value: unknown, fallback: unknown): boolean {
   if (key === 'parent') return value === null || typeof value === 'string'
+  if (key === 'startAttachment' || key === 'endAttachment') {
+    return value === null || (isPoint(value) && typeof (value as Record<string, unknown>).id === 'string')
+  }
+  if (key === 'points') {
+    const isArrow = (fallback as unknown[]).length > 0
+    return isArrow && Array.isArray(value) && value.length >= 2 && value.length <= maximumPoints && value.every(isPoint)
+  }
+  // Always worked out again from the points.
+  if (key === 'path') return false
   if (typeof value !== typeof fallback) return false
   if (typeof value === 'number') {
     const [minimum, maximum] = ranges[key] ?? [-Infinity, Infinity]
@@ -69,6 +89,9 @@ export function sceneFromElements(elements: readonly SceneElement[]): Scene {
       seen.add(parent)
       parent = next.parent
     }
+  }
+  for (const { id, kind } of elements) {
+    if (kind === 'arrow') byId[id] = { ...byId[id]!, ...solveArrow(byId[id]!, (other) => byId[other]) }
   }
   const scene: Scene = { elements: byId, order: elements.map((e) => e.id) }
   return applyOperations(scene, restructure(scene)).scene

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEditor } from '../../editor/useEditor'
-import type { ElementPatch, ElementStyle } from '../../scene/model'
+import type { ArrowHead, ArrowRoute, ElementPatch, ElementStyle } from '../../scene/model'
 import { maximumSides, maximumStarDepth, minimumSides } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
 import { ColourButton } from './ColourButton'
@@ -17,6 +17,15 @@ const alignments: { value: ElementStyle['align']; label: string; icon: ReactNode
   { value: 'center', label: 'Align centre', icon: icon('M4 6h16M7 11h10M5 16h14') },
   { value: 'right', label: 'Align right', icon: icon('M4 6h16M10 11h10M7 16h13') }
 ]
+
+const headNames: Record<ArrowHead, string> = {
+  none: 'No head',
+  triangle: 'Arrow',
+  open: 'Open arrow',
+  circle: 'Dot',
+  bar: 'Bar'
+}
+const routeNames: Record<ArrowRoute, string> = { straight: 'Straight', elbow: 'Square corners', curved: 'Curved' }
 
 function parseNumber(text: string, minimum: number, maximum: number): number | null {
   const value = Number(text)
@@ -39,6 +48,7 @@ export function PropertyBar() {
     )
   }
 
+  const hasShapes = elements.some((e) => e.kind !== 'arrow')
   const shown = { ...front, ...state.preview[front.id] }
   const preview = (patch: ElementPatch) => editor.styleSelection(patch, true)
   const commit = (patch: ElementPatch) => editor.styleSelection(patch)
@@ -65,6 +75,16 @@ export function PropertyBar() {
     </label>
   )
 
+  const choice = (label: string, key: 'startHead' | 'endHead' | 'route', names: Record<string, string>) => (
+    <select aria-label={label} title={label} value={shown[key]} onChange={(event) => commit({ [key]: event.target.value })}>
+      {Object.entries(names).map(([value, name]) => (
+        <option key={value} value={value}>
+          {name}
+        </option>
+      ))}
+    </select>
+  )
+
   const toggle = (label: string, key: 'bold' | 'italic' | 'underline', content: ReactNode) => (
     <button type="button" aria-label={label} title={label} aria-pressed={shown[key]} onClick={() => commit({ [key]: !shown[key] })}>
       {content}
@@ -73,6 +93,7 @@ export function PropertyBar() {
 
   return (
     <div className="properties" role="toolbar" aria-label="Properties">
+      {hasShapes && (
       <ColourButton
         label="Fill"
         value={shown.fill}
@@ -80,8 +101,9 @@ export function PropertyBar() {
         onPreview={(fill) => preview({ fill })}
         onCommit={(fill) => commit({ fill })}
       />
+      )}
       <ColourButton
-        label="Border"
+        label={hasShapes ? 'Border' : 'Line'}
         value={shown.stroke}
         onPreview={(stroke) => preview({ stroke })}
         // Choosing a border colour for something without a border should show one.
@@ -97,6 +119,13 @@ export function PropertyBar() {
         <option value="dashed">Dashed</option>
         <option value="dotted">Dotted</option>
       </select>
+      {elements.some((e) => e.kind === 'arrow') && (
+        <>
+          {choice('Start', 'startHead', headNames)}
+          {choice('Route', 'route', routeNames)}
+          {choice('End', 'endHead', headNames)}
+        </>
+      )}
       {elements.some((e) => e.kind === 'rectangle') && numberField('Corners', 'cornerRadius', 0, 1000)}
       {elements.some((e) => e.kind === 'polygon') && (
         <>
@@ -156,7 +185,7 @@ export function PropertyBar() {
           {icon}
         </button>
       ))}
-      {elements.some((e) => e.kind !== 'text') && (
+      {elements.some((e) => e.kind !== 'text' && e.kind !== 'arrow') && (
         <select
           aria-label="Vertical position"
           value={shown.verticalAlign}

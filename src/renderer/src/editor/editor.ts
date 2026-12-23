@@ -4,6 +4,7 @@ import {
   applyOperations,
   elementsInOrder,
   emptyScene,
+  type Attachment,
   type ElementId,
   type ElementKind,
   type ElementPatch,
@@ -29,9 +30,10 @@ import {
 } from '../scene/tree'
 import { completePatch } from '../text/layout'
 import { fitBounds, zoomAt, type Camera, type Size } from './camera'
+import { completePatches, solveArrow } from '../arrows/solve'
 import { movePatches, type Patches } from './transform'
 
-export type Tool = 'select' | 'hand' | ElementKind
+export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group'>
 
 export interface EditorState {
   readonly scene: Scene
@@ -125,8 +127,9 @@ export class Editor {
     this.set({ scene, preview: {}, selection: this.state.selection.filter((id) => scene.elements[id]) })
   }
 
-  setPreview(preview: Patches): void {
-    this.set({ preview })
+  /** Shows a change, with everything that follows from it, such as arrows staying attached. */
+  setPreview(patches: Patches): void {
+    this.set({ preview: completePatches(this.state.scene, patches) })
   }
 
   commitPreview(): void {
@@ -144,6 +147,11 @@ export class Editor {
     this.insert(createElement(kind, bounds, this.nextName(kind)))
   }
 
+  addArrow(arrow: SceneElement): void {
+    const { scene } = this.state
+    this.insert({ ...arrow, name: this.nextName('arrow'), ...solveArrow(arrow, (id) => scene.elements[id]) })
+  }
+
   private insert(element: SceneElement): void {
     this.commit([{ type: 'add', element, index: this.state.scene.order.length }], [element.id])
   }
@@ -157,7 +165,7 @@ export class Editor {
 
   /** Changes how the selection looks. A preview is shown but isn't recorded. */
   styleSelection(patch: ElementPatch, previewOnly = false): void {
-    this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, completePatch(e, patch)])))
+    this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, patch])))
     if (!previewOnly) this.commitPreview()
   }
 
@@ -193,8 +201,8 @@ export class Editor {
     } else if (isEmptyBox) {
       this.commit(removeOperations(scene, [element.id]), [])
     } else if (element.text !== scene.elements[element.id]?.text) {
-      const { id, text, height } = element
-      this.commit([{ type: 'update', id, patch: { text, height } }])
+      this.setPreview({ [element.id]: { text: element.text } })
+      this.commitPreview()
     }
   }
 
@@ -276,13 +284,21 @@ export class Editor {
     for (const element of elements) {
       const outside = keepParents ? element.parent : null
       const isAutoNamed = new RegExp(`^${element.kind} \\d+$`, 'i').test(element.name)
+      const moveAttachment = (attachment: Attachment | null) => {
+        const id = attachment && ids.get(attachment.id)
+        return id ? { ...attachment, id } : null
+      }
+      const shift = (p: Point) => ({ x: p.x + offset.x, y: p.y + offset.y })
       copies.push({
         ...element,
         id: ids.get(element.id)!,
         parent: (element.parent && ids.get(element.parent)) ?? outside,
         name: isAutoNamed ? this.nextName(element.kind, copies) : element.name,
-        x: element.x + offset.x,
-        y: element.y + offset.y
+        ...shift(element),
+        points: element.points.map(shift),
+        path: element.path.map(shift),
+        startAttachment: moveAttachment(element.startAttachment),
+        endAttachment: moveAttachment(element.endAttachment)
       })
     }
     const adds: Operation[] = copies.map((element, i) => ({ type: 'add', element, index: scene.order.length + i }))
