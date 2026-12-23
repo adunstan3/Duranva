@@ -1271,6 +1271,19 @@ input.document-name {
   pointer-events: none;
 }
 
+/* What find and replace has found. It shows on light and on dark objects. */
+.found {
+  fill: #ffd54a;
+  fill-opacity: 0.45;
+}
+
+.found.current {
+  fill: #ff8c00;
+  fill-opacity: 0.4;
+  stroke: #d95f00;
+  stroke-width: 2px;
+}
+
 .section-label {
   fill: #001828;
   font: 600 13px var(--font-body);

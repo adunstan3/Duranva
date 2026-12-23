@@ -39,6 +39,7 @@ import { useSession } from '../document/useSession'
 import { dragCrop, dragEdge, fullImageBounds, slideImage } from '../images/crop'
 import { importFiles } from '../import/importFiles'
 import { CropOverlay } from './CropOverlay'
+import { FindHighlights } from './FindHighlights'
 import { Rulers } from './Rulers'
 import { SectionLabels, SectionNameField } from './SectionLabels'
 import { SelectionOverlay } from './SelectionOverlay'
@@ -678,6 +679,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             const marking = markingOf(page, scene.settings)
             return marking && <MarkingBands key={page.id} marking={marking} area={shown(page)} />
           })}
+        {state.find?.query && <FindHighlights elements={visibleElements(scene).map(shown)} find={state.find} scale={scene.settings.scale} />}
         {croppedNow && (
           <image
             className="cropped-away"
@@ -703,7 +705,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           </g>
         )}
       </g>
-      <SectionLabels sections={visibleElements(scene).filter((e) => e.kind === 'section').map(shown)} camera={camera} hidden={renaming} />
+      <SectionLabels sections={visibleElements(scene).filter((e) => e.kind === 'section').map(shown)} camera={camera} hidden={renaming} find={state.find} />
       {guides.map(({ axis, at, from, to }) => {
         const box = axis === 'x' ? { x: at, y: from, width: 0, height: to - from } : { x: from, y: at, width: to - from, height: 0 }
         const { x, y, width, height } = toScreen(camera, box)
