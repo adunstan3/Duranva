@@ -19,7 +19,7 @@ test('dark mode is remembered and leaves the drawing as it is', async ({ app, pa
   await page.locator('.canvas').press('Control+e')
   await page.screenshot({ path: testInfo.outputPath('export.png') })
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Files', exact: true }).click()
+  await page.getByRole('button', { name: 'Your files' }).click()
   await page.getByRole('button', { name: 'New drawing' }).waitFor()
   await page.screenshot({ path: testInfo.outputPath('home.png') })
 

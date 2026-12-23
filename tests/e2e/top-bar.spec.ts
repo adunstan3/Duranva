@@ -4,7 +4,7 @@ import { expect, test } from './fixtures'
 test('every button in the top bar reacts to the mouse', async ({ page }, testInfo) => {
   const colour = (name: string) =>
     page.getByRole('button', { name, exact: true }).evaluate((button) => getComputedStyle(button).backgroundColor)
-  for (const name of ['Files', 'Tools', 'Record']) {
+  for (const name of ['Your files', 'File', 'Tools', 'Record']) {
     const before = await colour(name)
     await page.getByRole('button', { name, exact: true }).hover()
     await expect.poll(() => colour(name)).not.toBe(before)
@@ -42,6 +42,25 @@ test('the top bar is the title bar', async ({ app, page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath('small.png') })
   const box = (await page.locator('.help > button').boundingBox())!
   expect(box.x + box.width).toBeLessThanOrEqual(1000 - 138)
+})
+
+test('the File menu saves, imports and exports, and the logo leads to the files', async ({ page }, testInfo) => {
+  const menu = page.getByRole('dialog', { name: 'File' })
+  const file = page.getByRole('button', { name: 'File', exact: true })
+  await file.click()
+  await expect(menu.getByRole('button').locator('span:first-child')).toHaveText(['Save', 'Save as…', 'Import', 'Export or print…'])
+  await menu.getByRole('button', { name: 'Import' }).click()
+  await expect(menu.getByRole('button', { name: 'Choose files…' })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('file.png') })
+  await menu.getByRole('button', { name: /^Export or print…/ }).click()
+  await expect(menu).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: /Export/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Your files' }).click()
+  await expect(page.getByRole('main', { name: 'Home' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Your files' })).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'Duranva' })).toBeVisible()
 })
 
 test('the bar shows the tools, or the details of what is selected', async ({ page }, testInfo) => {

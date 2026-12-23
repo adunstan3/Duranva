@@ -5,8 +5,8 @@ import { keysHint } from '../editor/commands'
 import { usePreferences } from '../editor/preferences'
 import { useEditor } from '../editor/useEditor'
 import type { Recorder } from '../recording/recorder'
+import { FileMenu } from './FileMenu'
 import { HelpMenu } from './HelpMenu'
-import { ImportButton } from './ImportButton'
 import { RecordButton } from './RecordButton'
 import { ToolsMenu } from './ToolsMenu'
 
@@ -28,24 +28,18 @@ export function TopBar({ recorder }: { recorder: Recorder }) {
   return (
     <header className="top-bar">
       <h1>
-        <img className="logo" src={logo} alt="Duranva" />
+        {location ? (
+          <button type="button" className="home-button" aria-label="Your files" title="Save and go to your files" onClick={() => void session.goHome()}>
+            <img className="logo" src={logo} alt="Duranva" />
+          </button>
+        ) : (
+          <img className="logo" src={logo} alt="Duranva" />
+        )}
       </h1>
       {location && (
         <>
           <div className="actions" onMouseDown={(event) => event.preventDefault()}>
-            <button type="button" title="Save and go to your files" onClick={() => void session.goHome()}>
-              Files
-            </button>
-            <button type="button" title={'Save' + keysHint('Save')} onClick={() => void session.save()}>
-              Save
-            </button>
-            <button type="button" title={'Save a copy' + keysHint('Save as…')} onClick={() => void session.saveAs()}>
-              Save as…
-            </button>
-            <ImportButton />
-            <button type="button" title={'Export or print' + keysHint('Export or print…')} onClick={() => editor.openDialog('export')}>
-              Export
-            </button>
+            <FileMenu />
             <ToolsMenu />
             <button type="button" title={'Undo' + keysHint('Undo')} disabled={!state.canUndo} onClick={() => editor.undo()}>
               Undo
