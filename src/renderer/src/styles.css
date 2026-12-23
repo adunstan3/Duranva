@@ -18,8 +18,7 @@ h2 {
 
 .app {
   display: grid;
-  /* The top bar, then the rest with the classification above and below. */
-  grid-template: 32px auto minmax(0, 1fr) auto / auto auto 1fr;
+  grid-template: 32px 1fr / auto auto 1fr;
   height: 100vh;
 }
 
@@ -237,7 +236,6 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   grid-column: 2;
-  grid-row: 3;
   width: 260px;
   min-height: 0;
   background: var(--panel);
@@ -429,7 +427,6 @@ button:focus-visible {
 
 .workspace {
   grid-column: 3;
-  grid-row: 3;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -518,7 +515,6 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   grid-column: 1;
-  grid-row: 3;
   gap: 4px;
   min-height: 0;
   padding: 8px 6px;
@@ -1737,15 +1733,6 @@ input.document-name {
 .custom-marking input[type='color'] {
   width: 44px;
   height: 36px;
-}
-
-.app > .marking-strip {
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-
-.app > .workspace ~ .marking-strip {
-  grid-row: 4;
 }
 
 .marking-strip {
