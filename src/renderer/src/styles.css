@@ -1734,3 +1734,56 @@ button:focus-visible {
 .find-panel button {
   height: 32px;
 }
+
+.table-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.table-tools .check {
+  margin-left: 8px;
+}
+
+.table-grid {
+  max-height: 46vh;
+  overflow: auto;
+}
+
+.table-grid table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-grid td {
+  min-width: 90px;
+  padding: 0;
+  border: 1px solid #c9c9d2;
+}
+
+.table-grid td:last-child {
+  width: 28px;
+  min-width: 0;
+  border: 0;
+}
+
+.dialog .table-grid textarea {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  border: 0;
+  border-radius: 0;
+  resize: none;
+}
+
+.table-grid .heading textarea {
+  font-weight: 700;
+}
+
+.dialog-body .table-grid button {
+  width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+}

@@ -43,10 +43,10 @@ export function SearchDialog() {
       }))
     const objects = elementsInOrder(scene)
       .filter((element) => !isHidden(scene, element.id))
-      .map(({ id, name, text, data }) => ({
+      .map(({ id, name, text, data, cells }) => ({
         key: `object ${id}`,
         name: text.trim().split('\n')[0] || name,
-        extra: `${name} ${text} ${data.map((field) => `${field.name} ${field.value}`).join(' ')}`,
+        extra: `${name} ${text} ${cells.flat().join(' ')} ${data.map((field) => `${field.name} ${field.value}`).join(' ')}`,
         hint: 'On the canvas',
         run: () => editor.reveal(id)
       }))

@@ -2,6 +2,7 @@ import { getAsset } from '../document/assets'
 import { importImages } from '../images/importImages'
 import type { SceneElement } from '../scene/model'
 import { parseElements } from '../scene/validate'
+import { readCells } from '../text/table'
 import type { Editor } from './editor'
 
 const elementsType = 'application/x-duranva'
@@ -39,6 +40,7 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
     const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').trimEnd()
     if (!data) {
       if (files.length > 0) importImages(editor, files).catch(report)
+      else if (text.includes('\t')) editor.addTable(readCells(text))
       else if (text) editor.addText(text)
       else return
       event.preventDefault()

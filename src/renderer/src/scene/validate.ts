@@ -2,6 +2,7 @@ import { createElement } from './defaults'
 import { solveArrow } from '../arrows/solve'
 import { isAssetId } from '../document/assets'
 import { applyOperations, arrowHeads, arrowRoutes, elementKinds, linkTypes, pageFormats, type Bounds, type ElementId, type Scene, type SceneElement } from './model'
+import { maximumColumns, maximumRows } from '../text/table'
 import { maximumRings, maximumSides, maximumStarDepth, minimumSides } from './outline'
 import { defaultSettings } from './settings'
 import { isContainer, restructure } from './tree'
@@ -47,6 +48,16 @@ function isField(value: unknown): boolean {
   return typeof name === 'string' && typeof content === 'string'
 }
 
+function areCells(rows: readonly unknown[]): boolean {
+  const columns = Array.isArray(rows[0]) ? rows[0].length : 0
+  return (
+    rows.length <= maximumRows &&
+    columns > 0 &&
+    columns <= maximumColumns &&
+    rows.every((row) => Array.isArray(row) && row.length === columns && row.every((text) => typeof text === 'string'))
+  )
+}
+
 /** Checks one value from outside against the type of its default. */
 function isValid(key: string, value: unknown, fallback: unknown): boolean {
   if (key === 'parent' || key === 'layerSet' || key === 'master' || key === 'linkedTo') return value === null || typeof value === 'string'
@@ -63,6 +74,10 @@ function isValid(key: string, value: unknown, fallback: unknown): boolean {
   if (key === 'points') {
     const isArrow = (fallback as unknown[]).length > 0
     return isArrow && Array.isArray(value) && value.length >= 2 && value.length <= maximumPoints && value.every(isPoint)
+  }
+  if (key === 'cells') {
+    const isTable = (fallback as unknown[]).length > 0
+    return isTable && Array.isArray(value) && areCells(value)
   }
   if (key === 'data') return Array.isArray(value) && value.length <= maximumFields && value.every(isField)
   if (key === 'outline') return typeof value === 'string' && outlinePattern.test(value)

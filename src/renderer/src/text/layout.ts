@@ -1,9 +1,11 @@
 import { middleOf } from '../arrows/drawing'
 import { placeRotated, type Bounds } from '../scene/geometry'
 import type { ElementPatch, SceneElement } from '../scene/model'
-import { fontStack } from './fonts'
+import { lineSpacing, textBaseline, textWidth, wrapText } from './measure'
+import { tableHeight } from './table'
 
-const lineSpacing = 1.2
+export { textWidth, wrapText }
+
 /** Labels on arrows wrap at this width. */
 const labelWidth = 200
 /** Captions under symbols can be wider than the symbol. */
@@ -16,66 +18,6 @@ export interface TextLayout {
   readonly lineHeight: number
   /** Distance from the top of a line to its baseline. */
   readonly baseline: number
-}
-
-type Font = Pick<SceneElement, 'fontFamily' | 'fontSize' | 'bold' | 'italic'>
-
-interface Measurer {
-  width(text: string, font: Font): number
-  baseline(font: Font): number
-}
-
-let context: CanvasRenderingContext2D | null = null
-
-function setFont(font: Font): CanvasRenderingContext2D {
-  context ??= document.createElement('canvas').getContext('2d')!
-  // Measured at a fixed size so that wrapping doesn't change as text is scaled.
-  context.font = `${font.italic ? 'italic ' : ''}${font.bold ? 700 : 400} 100px ${fontStack(font.fontFamily)}`
-  return context
-}
-
-const browserMeasurer: Measurer = {
-  width: (text, font) => (setFont(font).measureText(text).width * font.fontSize) / 100,
-  baseline: (font) => {
-    const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = setFont(font).measureText('x')
-    return (font.fontSize * (lineSpacing * 100 + ascent - descent)) / 200
-  }
-}
-
-/** Every letter is half as wide as it is tall. Used outside a browser, in unit tests. */
-const simpleMeasurer: Measurer = {
-  width: (text, font) => text.length * font.fontSize * 0.5,
-  baseline: (font) => font.fontSize
-}
-
-const measurer = typeof document === 'undefined' ? simpleMeasurer : browserMeasurer
-
-export const textWidth = (text: string, font: Font): number => measurer.width(text, font)
-
-export function wrapText(text: string, maxWidth: number, width: (text: string) => number): string[] {
-  const lines: string[] = []
-  for (const paragraph of text.split('\n')) {
-    let line = ''
-    // Each piece is a word with the spaces that follow it. Trailing spaces may hang over the edge.
-    for (const piece of paragraph.match(/\s*\S+\s*|\s+/g) ?? []) {
-      if (width((line + piece).trimEnd()) <= maxWidth) {
-        line += piece
-        continue
-      }
-      if (line) lines.push(line.trimEnd())
-      line = ''
-      // Break a word only when it can't fit on a line of its own.
-      for (const letter of piece) {
-        if (line && width((line + letter).trimEnd()) > maxWidth) {
-          lines.push(line)
-          line = ''
-        }
-        line += letter
-      }
-    }
-    lines.push(line.trimEnd())
-  }
-  return lines
 }
 
 /** The part of a shape that text is wrapped inside. */
@@ -120,6 +62,7 @@ function textRegion(element: SceneElement): Bounds {
       const room = Math.max(1, width * 0.45)
       return { x: x + (width - room) / 2, y: element.beamwidth === 360 ? y + height / 2 + 8 : y + height * 0.25, width: room, height: 0 }
     }
+    case 'table':
     case 'section':
     case 'group':
       return { x, y, width, height }
@@ -132,7 +75,7 @@ export function layoutText(element: SceneElement): TextLayout {
   const cached = cache.get(element)
   if (cached) return cached
   const region = textRegion(element)
-  const lines = wrapText(element.text, region.width + 0.01, (text) => measurer.width(text, element))
+  const lines = wrapText(element.text, region.width + 0.01, (text) => textWidth(text, element))
   const lineHeight = element.fontSize * lineSpacing
   const height = lines.length * lineHeight
   const spare = region.height - height
@@ -141,17 +84,18 @@ export function layoutText(element: SceneElement): TextLayout {
     box: { ...region, y: element.kind === 'text' ? region.y : region.y + offset, height },
     lines,
     lineHeight,
-    baseline: measurer.baseline(element)
+    baseline: textBaseline(element)
   }
   cache.set(element, layout)
   return layout
 }
 
-/** Adds the new height to a change that makes a text box re-wrap. */
+/** Adds the new height to a change that makes a text box or table re-wrap. */
 export function completePatch(element: SceneElement, patch: ElementPatch): ElementPatch {
-  if (element.kind !== 'text') return patch
+  if (element.kind !== 'text' && element.kind !== 'table') return patch
   const before = { ...element, ...patch }
-  const { height } = layoutText(before).box
+  // A table can be taller than its words need.
+  const height = element.kind === 'table' ? Math.max(before.height, tableHeight(before)) : layoutText(before).box.height
   // The top stays put as the box grows.
   const { x, y } = placeRotated(before, { ...before, height }, before.rotation)
   return { ...patch, x, y, height }
