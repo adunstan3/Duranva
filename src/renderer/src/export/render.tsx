@@ -18,7 +18,7 @@ const toDataUrl = (blob: Blob) =>
   })
 
 /** Draws a page or picture as a complete SVG file, with its pictures and fonts inside it. */
-export async function renderSvg({ bounds, elements, marking, scale }: ExportTarget, transparent: boolean): Promise<string> {
+export async function renderSvg({ bounds, elements, marking }: ExportTarget, transparent: boolean): Promise<string> {
   const { x, y, width, height } = bounds
   const shown = transparent ? elements.filter((e) => e.kind !== 'section') : elements
   // React can't draw at once while it's in the middle of drawing something else, so let it finish.
@@ -30,7 +30,7 @@ export async function renderSvg({ bounds, elements, marking, scale }: ExportTarg
       <svg xmlns={svgNamespace} width={width} height={height} viewBox={`${x} ${y} ${width} ${height}`}>
         {!transparent && <rect x={x} y={y} width={width} height={height} fill="#FFFFFF" />}
         {shown.map((element) => (
-          <ShapeView key={element.id} element={element} scale={scale} />
+          <ShapeView key={element.id} element={element} />
         ))}
         {marking && <MarkingBands marking={marking} area={bounds} />}
       </svg>
@@ -97,7 +97,7 @@ export async function renderPng(target: ExportTarget, scale: number, transparent
 export const rasteriser: Rasteriser = {
   async symbol(element) {
     const { x, y, width, height, name } = element
-    const target = { name, bounds: { x, y, width, height }, elements: [element], marking: null, scale: null }
+    const target = { name, bounds: { x, y, width, height }, elements: [element], marking: null }
     const scale = Math.min(4, 2000 / Math.max(width, height))
     return { png: await renderPng(target, scale, true), svg: new TextEncoder().encode(await renderSvg(target, true)) }
   },

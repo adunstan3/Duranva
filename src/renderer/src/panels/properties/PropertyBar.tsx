@@ -85,7 +85,6 @@ export function PropertyBar() {
   const hasColours = elements.some((e) => e.kind !== 'symbol' || canRecolour(e.symbol))
   // Arrows, strokes and symbols are nothing but lines, so those can't do without.
   const hasBorder = (e: SceneElement) => e.kind !== 'arrow' && e.kind !== 'symbol' && !e.isHighlight && !isOpenLine(e)
-  const { scale } = state.scene.settings
   const shown = { ...front, ...state.preview[front.id] }
   const preview = (patch: ElementPatch) => editor.styleSelection(patch, true)
   const commit = (patch: ElementPatch) => {
@@ -209,17 +208,17 @@ export function PropertyBar() {
           {elements.every((e) => e.kind === 'coverage') && (
             <>
               <label className="field" title="How far it reaches from the antenna">
-                <span className="caption">Range{scale && ` (${scale.unit})`}</span>
+                <span className="caption">Range</span>
                 <LiveInput
                   type="number"
                   aria-label="Range"
                   min={0}
                   step="any"
-                  value={String(scale ? Number(((shown.width / 2) * scale.perPixel).toPrecision(5)) : Math.round(shown.width / 2))}
+                  value={String(Math.round(shown.width / 2))}
                   onCommit={(text) => {
                     const value = parseNumber(text, 0, Infinity)
                     if (value === null) return
-                    const range = Math.min(1_000_000, Math.max(1, scale ? value / scale.perPixel : value))
+                    const range = Math.min(1_000_000, Math.max(1, value))
                     editor.changeSelection((e) => ({
                       x: e.x + e.width / 2 - range,
                       y: e.y + e.height / 2 - range,

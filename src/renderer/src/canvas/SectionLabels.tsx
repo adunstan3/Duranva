@@ -24,7 +24,7 @@ export function SectionLabels({ sections, camera, hidden, find }: Props) {
       const room = Math.floor(width / titleLetterWidth)
       if (room < 3) return null
       const shown = name.length > room ? `${name.slice(0, room - 1)}…` : name
-      const marks = find ? findMarks(section, find.query, find, null).filter((mark) => mark.inTitle) : []
+      const marks = find ? findMarks(section, find.query, find).filter((mark) => mark.inTitle) : []
       return (
         <g key={id}>
           <text className="section-label" data-section-label={id} x={x} y={y - titleHeight / 3} pointerEvents={locked ? 'none' : undefined}>

@@ -1,10 +1,9 @@
 import { drawArrow } from '../arrows/drawing'
 import { getAsset } from '../document/assets'
 import { boundsOfPoints, centreOf, rotatePoint, type Bounds, type Point } from '../scene/geometry'
-import { formatDistance, labelled } from '../scene/labels'
 import type { ArrowHead, SceneElement } from '../scene/model'
 import { cornersOf, scaledOutline, simplestKind } from '../scene/outline'
-import { readableOn, type MapScale } from '../scene/settings'
+import { readableOn } from '../scene/settings'
 import { layoutTable } from '../text/table'
 import { layoutText } from '../text/layout'
 import { markingBands, markingFont } from '../text/marking'
@@ -268,8 +267,8 @@ class SlideWriter {
     )
   }
 
-  private coverage(element: SceneElement, scale: MapScale | null): void {
-    const { width, height, beamwidth, rings, rotation, fill, stroke, opacity, pattern, name, strokeWidth, showDistance } = element
+  private coverage(element: SceneElement): void {
+    const { width, height, beamwidth, rings, rotation, fill, stroke, opacity, pattern, name, strokeWidth } = element
     const centre = centreOf(element)
     const isRound = beamwidth === 360
     const ring = (part: number) => arc(centre, (width / 2) * part, (height / 2) * part, -beamwidth / 2, beamwidth / 2)
@@ -283,23 +282,15 @@ class SlideWriter {
     const dot = Math.max(3, strokeWidth * 1.5)
     const spot = { x: centre.x - dot, y: centre.y - dot, width: dot * 2, height: dot * 2 }
     this.shape(`${name} centre`, `${this.place(spot)}<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>${fillOf(stroke, opacity)}<a:ln><a:noFill/></a:ln>`)
-    if (!showDistance || !scale) return
-    const fontSize = Math.max(8, element.fontSize * 0.7)
-    for (let i = 1; i <= rings; i++) {
-      const at = rotatePoint({ x: centre.x, y: centre.y - ((height / 2) * i) / rings }, centre, rotation)
-      const box = { x: at.x - 60, y: at.y - fontSize * 0.6, width: 120, height: fontSize * 1.2 }
-      this.label(`${name} range`, formatDistance(((width / 2) * i) / rings, scale), box, { ...element, fontSize, textColor: stroke, align: 'center', bold: false, italic: false, underline: false, strikethrough: false, list: 'none' })
-    }
   }
 
-  async add(plain: SceneElement, scale: MapScale | null): Promise<void> {
-    const element = labelled(plain, { scale })
+  async add(element: SceneElement): Promise<void> {
     const { kind, name, text, rotation, width, height, fill, opacity } = element
     if (kind === 'group') return
     if (kind === 'arrow' || kind === 'symbol' || kind === 'coverage') {
       if (kind === 'arrow') this.arrow(element)
       else if (kind === 'symbol') await this.symbol(element)
-      else this.coverage(element, scale)
+      else this.coverage(element)
       if (!text) return
       const { box } = layoutText(element)
       const middle = rotatePoint(centreOf(box), centreOf(element), kind === 'arrow' ? 0 : rotation)
@@ -344,7 +335,7 @@ export async function renderPptx(targets: readonly ExportTarget[], rasteriser: R
   const { width, height } = targets[0]!.bounds
   const factor = Math.max(1, smallestSide / Math.min(width, height)) * Math.min(1, largestSide / Math.max(width, height))
   const slides: Slide[] = []
-  for (const { bounds, elements, marking, scale } of targets) {
+  for (const { bounds, elements, marking } of targets) {
     const fit = Math.min(width / bounds.width, height / bounds.height)
     const origin = {
       x: bounds.x - (width / fit - bounds.width) / 2,
@@ -356,7 +347,7 @@ export async function renderPptx(targets: readonly ExportTarget[], rasteriser: R
     const isExact = fills && Math.abs(bounds.width / bounds.height / (width / height) - 1) < 0.001 && page.strokeWidth === 0 && page.opacity === 1
     const background =
       isExact && page.fill !== 'transparent' ? `<p:bg><p:bgPr>${fillOf(page.fill, 1)}<a:effectLst/></p:bgPr></p:bg>` : ''
-    for (const element of background ? contents : elements) await writer.add(element, scale)
+    for (const element of background ? contents : elements) await writer.add(element)
     if (marking) {
       const { text, fontSize, bands } = markingBands(marking, bounds)
       for (const band of bands) {

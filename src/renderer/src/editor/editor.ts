@@ -63,7 +63,7 @@ const equationSize = 32
 
 export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
-export type Dialog = 'export' | 'marking' | 'marking-change' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
+export type Dialog = 'export' | 'marking' | 'marking-change' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
 
 export interface NewImage {
   readonly asset: string
@@ -1030,7 +1030,7 @@ export class Editor {
     const element = scene.elements[match.id]
     if (!find || !element) return
     this.set({ find: { ...find, current: match }, selection: [match.id], tool: 'select' })
-    const mark = findMarks(element, find.query, find, scene.settings.scale)[match.index]
+    const mark = findMarks(element, find.query, find)[match.index]
     if (mark?.inTitle) return this.showTitle(element)
     const box = unionBounds(mark?.boxes ?? [])
     if (!box) return

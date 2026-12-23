@@ -103,8 +103,6 @@ export interface SceneElement extends ElementStyle {
   readonly cells: readonly (readonly string[])[]
   /** Whether a table's first row is a heading. */
   readonly hasHeader: boolean
-  /** Whether an arrow's length or the ranges of coverage are drawn, once the map has a scale. */
-  readonly showDistance: boolean
   /** Which library symbol to draw. Its text is a caption underneath. */
   readonly symbol: string
   /** The picture an image shows, stored alongside the drawing. */
