@@ -1,4 +1,4 @@
-import { defaultSettings, type Settings } from './settings'
+import { defaultSettings, type Marking, type Settings } from './settings'
 
 /**
  * The scene is plain data and knows nothing about React or SVG, so the renderer can be replaced
@@ -120,6 +120,8 @@ export interface SceneElement extends ElementStyle {
   readonly crop: Bounds
   /** The fixed size of a page or slide. A `free` section can be any size. */
   readonly format: PageFormat | 'free'
+  /** The classification of a section, if it isn't simply that of the drawing. */
+  readonly marking: Marking | null
   /** Whether this section is a master, whose contents appear on the pages that use it. */
   readonly isMaster: boolean
   /** Whether a drawn line came from the highlighter, which never has a fill. */

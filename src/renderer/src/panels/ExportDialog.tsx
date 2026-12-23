@@ -43,11 +43,10 @@ export function ExportDialog() {
   const close = () => editor.openDialog(null)
 
   const targets = useMemo((): ExportTarget[] => {
-    const drawn = banners ? scene : { ...scene, settings: { ...scene.settings, marking: null } }
-    if (source === 'pages') return pageTargets(drawn, undefined, notes)
+    if (source === 'pages') return pageTargets(scene, undefined, notes, banners)
     const onlyPages = selection.every((id) => scene.elements[id]?.kind === 'section')
-    if (source === 'selection' && onlyPages) return pageTargets(drawn, selection, notes)
-    const picture = pictureTarget(drawn, documentName, source === 'selection' ? selection : undefined, notes)
+    if (source === 'selection' && onlyPages) return pageTargets(scene, selection, notes, banners)
+    const picture = pictureTarget(scene, documentName, source === 'selection' ? selection : undefined, notes, banners)
     return picture ? [picture] : []
   }, [source, scene, selection, documentName, notes, banners])
 

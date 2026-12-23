@@ -13,6 +13,7 @@ import { ExportDialog } from './panels/ExportDialog'
 import { HomeScreen } from './panels/HomeScreen'
 import { PanelButtons, SidePanel, type Panel } from './panels/SidePanel'
 import { loadOwnItems } from './library/ownItems'
+import { MarkingChangeDialog } from './panels/MarkingChangeDialog'
 import { MarkingDialog } from './panels/MarkingDialog'
 import { MarkingStrip } from './panels/MarkingStrip'
 import { Notices } from './panels/Notices'
@@ -111,6 +112,7 @@ function Workspace() {
       <RecordingNotice recorder={recorder} />
       {state.location && dialog === 'export' && <ExportDialog />}
       {state.location && dialog === 'marking' && <MarkingDialog />}
+      {state.location && dialog === 'marking-change' && <MarkingChangeDialog />}
       {state.location && dialog === 'scale' && <ScaleDialog />}
       {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}
       {state.location && dialog === 'versions' && <VersionsDialog />}

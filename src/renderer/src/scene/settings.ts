@@ -71,18 +71,23 @@ function parseLayerSets(input: unknown): LayerSet[] {
   })
 }
 
+/** Checks a classification from a file. Never guesses one. */
+export function parseMarking(input: unknown): Marking | null {
+  const { text, colour } = (input ?? {}) as Record<string, unknown>
+  const isMarked = typeof text === 'string' && text.trim() !== '' && isColour(colour)
+  return isMarked ? { text: text.slice(0, longestMarking), colour } : null
+}
+
 /** Rebuilds settings from a file, dropping anything that makes no sense. */
 export function parseSettings(input: unknown): Settings {
   const { marking, scale, layerSets, template } = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
   const { perPixel, unit } = (scale ?? {}) as Record<string, unknown>
   const isScaled = typeof perPixel === 'number' && Number.isFinite(perPixel) && perPixel > 0 && typeof unit === 'string' && Object.hasOwn(distanceUnits, unit)
-  const { text, colour } = (marking ?? {}) as Record<string, unknown>
-  // Never guesses a classification: a drawing without one stays unmarked until someone chooses.
-  const isMarked = typeof text === 'string' && text.trim() !== '' && isColour(colour)
   return {
     // Read separately, because each one holds a drawing of its own.
     versions: [],
-    marking: isMarked ? { text: text.slice(0, longestMarking), colour } : null,
+    // A drawing without one stays unmarked until someone chooses.
+    marking: parseMarking(marking),
     scale: isScaled ? { perPixel, unit: unit as DistanceUnit } : null,
     layerSets: parseLayerSets(layerSets),
     template: typeof template === 'string' && template.trim() ? template.slice(0, 100) : null
