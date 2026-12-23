@@ -1826,3 +1826,42 @@ button:focus-visible {
   stroke: var(--selection);
   stroke-width: 2;
 }
+
+.dialog .shortcut-search {
+  width: 100%;
+}
+
+.shortcuts {
+  max-height: 48vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.shortcuts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.shortcuts li span {
+  flex: 1;
+}
+
+.dialog-body .shortcuts button {
+  min-width: 130px;
+  min-height: 32px;
+}
+
+.dialog-body .shortcuts button[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
+.dialog-body .shortcuts button:last-child {
+  min-width: 32px;
+  padding: 0;
+}

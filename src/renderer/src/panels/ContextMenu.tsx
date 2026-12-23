@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { commandGroups, type Command } from '../editor/commands'
+import { shortcutOf, commandGroups, type Command } from '../editor/commands'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 
@@ -64,7 +64,7 @@ export function ContextMenu({ position, onClose }: { position: MenuPosition; onC
               }}
             >
               {command.label}
-              <kbd>{command.shortcut}</kbd>
+              <kbd>{shortcutOf(command)}</kbd>
             </button>
           ))}
         </div>

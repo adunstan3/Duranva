@@ -128,6 +128,7 @@ export const toolCommands: readonly Command[] = [
     run: (e) => e.openDialog('save-template')
   },
   { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') },
+  { label: 'Keyboard shortcuts…', isAvailable: () => true, run: (e) => e.openDialog('shortcuts') },
   { label: 'Dark mode', isAvailable: () => !getPreferences().dark, run: () => changePreferences({ dark: true }) },
   { label: 'Light mode', isAvailable: () => getPreferences().dark, run: () => changePreferences({ dark: false }) }
 ]
@@ -212,5 +213,36 @@ export function findCommand(event: KeyboardEvent, editor: Editor): Command | und
   const pressed = pressedKeys(event)
   // The browser turns these keys into clipboard events by itself.
   if (clipboardShortcuts.includes(pressed)) return undefined
-  return allCommands.find((command) => command.shortcut === pressed && command.isAvailable(editor))
+  return allCommands.find((command) => shortcutOf(command) === pressed && command.isAvailable(editor))
+}
+
+/** Keys that always do the same thing, or that the browser handles by itself. */
+const reserved = [...clipboardShortcuts, 'Ctrl+P', 'Ctrl+Shift+Z', 'Escape', 'Enter', 'Tab', ' ', 'Backspace', 'F2', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
+
+export const isReservedKey = (keys: string) => reserved.includes(keys) || reserved.includes(keys.replace(/^(?:Ctrl\+)?(?:Shift\+)?(?=Escape|Enter|Tab| |Backspace|Arrow)/, ''))
+
+export const canChangeShortcut = ({ shortcut }: Command) => !clipboardShortcuts.includes(shortcut ?? '')
+
+/** The keys for a command, as chosen by the user or as they come. */
+export const shortcutOf = ({ label, shortcut }: Command): string | undefined => (getPreferences().shortcuts[label] ?? shortcut) || undefined
+
+/** The keys for a command in brackets, to put after its name. */
+export function keysHint(label: string): string {
+  const command = allCommands.find((c) => c.label === label)
+  const keys = command && shortcutOf(command)
+  return keys ? ` (${keys})` : ''
+}
+
+/** Gives a command other keys, or none. Returns the name of the command that had them before. */
+export function changeShortcut(label: string, keys: string): string | null {
+  const chosen = allCommands.find((command) => command.label === label)!
+  const isTogether = (command: Command) => command === chosen || (!!chosen.shortcut && command.shortcut === chosen.shortcut)
+  const taken = keys ? allCommands.filter((command) => !isTogether(command) && shortcutOf(command) === keys) : []
+  const next = { ...getPreferences().shortcuts }
+  for (const command of allCommands.filter(isTogether)) next[command.label] = keys
+  for (const command of taken) next[command.label] = ''
+  // Whatever is back to normal needn't be remembered.
+  for (const command of allCommands) if (next[command.label] === (command.shortcut ?? '')) delete next[command.label]
+  changePreferences({ shortcuts: next })
+  return taken[0]?.label.replace(/…$/, '') ?? null
 }

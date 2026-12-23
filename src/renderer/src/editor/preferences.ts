@@ -11,6 +11,8 @@ interface Preferences {
   /** The overview map. */
   readonly map: boolean
   readonly dark: boolean
+  /** Changed keyboard shortcuts, by the name of the command. Empty for none. */
+  readonly shortcuts: Readonly<Record<string, string>>
   readonly pen: Pen
   readonly highlighter: Pen
 }
@@ -20,6 +22,7 @@ const defaults: Preferences = {
   rulers: true,
   map: false,
   dark: false,
+  shortcuts: {},
   pen: { stroke: '#D32F2F', strokeWidth: 4 },
   highlighter: { stroke: '#FBC02D', strokeWidth: 24 }
 }
@@ -36,6 +39,7 @@ function load(): Preferences {
       rulers: typeof saved.rulers === 'boolean' ? saved.rulers : defaults.rulers,
       map: saved.map === true,
       dark: saved.dark === true,
+      shortcuts: Object.fromEntries(Object.entries(saved.shortcuts ?? {}).filter((entry) => typeof entry[1] === 'string')),
       pen: isPen(saved.pen) ? saved.pen : defaults.pen,
       highlighter: isPen(saved.highlighter) ? saved.highlighter : defaults.highlighter
     }
