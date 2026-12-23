@@ -1,4 +1,5 @@
 import type { DocumentSession } from '../document/session'
+import { openFeedback } from '../feedback/report'
 import { selectedDrawing, turnIntoShapes } from '../import/toShapes'
 import { isLocked } from '../scene/tree'
 import { pageFormats, type PageFormat } from '../scene/model'
@@ -128,6 +129,7 @@ export const toolCommands: readonly Command[] = [
     run: (e) => e.openDialog('save-template')
   },
   { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') },
+  { label: 'Report a problem…', isAvailable: () => true, run: (e, session) => void openFeedback(e).catch(session.report) },
   { label: 'Keyboard shortcuts…', isAvailable: () => true, run: (e) => e.openDialog('shortcuts') },
   { label: 'Dark mode', isAvailable: () => !getPreferences().dark, run: () => changePreferences({ dark: true }) },
   { label: 'Light mode', isAvailable: () => getPreferences().dark, run: () => changePreferences({ dark: false }) }

@@ -72,6 +72,8 @@ export class DocumentSession {
 
   /** Tells the user about a problem that doesn't affect saving. */
   readonly report = (error: unknown): void => {
+    // The main process keeps these for feedback reports.
+    console.error(error)
     this.set({ error: error instanceof Error ? error.message : String(error) })
   }
 

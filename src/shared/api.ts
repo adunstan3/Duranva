@@ -31,7 +31,7 @@ export interface SaveRequest {
   readonly overwriteChanges?: boolean
 }
 
-export type ExportType = 'png' | 'pdf' | 'svg' | 'pptx' | 'drvapack'
+export type ExportType = 'png' | 'pdf' | 'svg' | 'pptx' | 'drvapack' | 'zip'
 
 export interface ExportFile {
   /** Without its extension. */
@@ -48,6 +48,12 @@ export type ExportResult =
 export interface LibraryFile {
   readonly id: string
   readonly data: Uint8Array
+}
+
+/** What goes with a feedback report. */
+export interface Diagnostics {
+  readonly system: string
+  readonly log: string
 }
 
 export type RecordingType = 'mp4' | 'webm'
@@ -79,6 +85,10 @@ export interface DuranvaApi {
   exportPdf(name: string, html: string): Promise<ExportResult>
   /** Opens the Windows print dialog. */
   print(html: string, landscape: boolean): Promise<ExportResult>
+
+  getDiagnostics(): Promise<Diagnostics>
+  /** Loads the interface again, after it failed. */
+  restartWindow(): Promise<void>
 
   /** Fills the screen while presenting. */
   setFullScreen(on: boolean): Promise<void>
@@ -127,6 +137,8 @@ export const channels = {
   exportFiles: 'export:files',
   exportPdf: 'export:pdf',
   print: 'export:print',
+  getDiagnostics: 'app:diagnostics',
+  restartWindow: 'window:restart',
   setFullScreen: 'window:full-screen',
   captureWindow: 'window:capture',
   listLibrary: 'library:list',

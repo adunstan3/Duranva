@@ -5,6 +5,7 @@ import { channels } from '../shared/api'
 import { registerExportHandlers } from './export'
 import { allowFile, registerFileHandlers } from './files'
 import { registerLibraryHandlers } from './library'
+import { describeSystem, log, logWindow, readLog, startLog } from './log'
 import { registerRecordingHandlers } from './recordings'
 import { cancelInstall, registerUpdateHandlers, runInstall } from './updates'
 
@@ -37,7 +38,9 @@ function createWindow(): void {
   })
 
   if (!headless) window.once('ready-to-show', () => window.show())
+  logWindow(window)
   saveBeforeClosing(window)
+  recoverFromCrash(window)
   window.on('closed', runInstall)
 
   // The app is offline and single-page: never open windows or leave the page.
@@ -49,11 +52,24 @@ function createWindow(): void {
   else void window.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
+/** Loads the page again when it's gone altogether, for example because it ran out of memory. */
+function recoverFromCrash(window: BrowserWindow): void {
+  let recent: number[] = []
+  window.webContents.on('render-process-gone', (_event, { reason }) => {
+    if (reason === 'clean-exit' || window.isDestroyed()) return
+    recent = [...recent.filter((time) => Date.now() - time < 60_000), Date.now()]
+    // A page that keeps failing is left alone, so that the window can still be closed.
+    if (recent.length <= 3) window.webContents.reload()
+    else log('gave up', 'The page failed too often.')
+  })
+}
+
 /** Lets the page save its last changes before the window goes away. */
 function saveBeforeClosing(window: BrowserWindow): void {
   let closing = false
   let pageIsGone = false
   window.webContents.on('render-process-gone', () => (pageIsGone = true))
+  window.webContents.on('did-finish-load', () => (pageIsGone = false))
 
   window.on('close', (event) => {
     if (pageIsGone) return
@@ -108,7 +124,10 @@ else {
     window.webContents.send(channels.fileRequested)
   })
   void app.whenReady().then(() => {
+    startLog()
     Menu.setApplicationMenu(null)
+    ipcMain.handle(channels.getDiagnostics, () => ({ system: describeSystem(), log: readLog() }))
+    ipcMain.handle(channels.restartWindow, () => window.webContents.reload())
     ipcMain.handle(channels.getVersion, () => app.getVersion())
     ipcMain.handle(channels.paste, (event) => event.sender.paste())
     ipcMain.handle(channels.takeRequestedFile, () => {

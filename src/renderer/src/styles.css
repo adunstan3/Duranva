@@ -1865,3 +1865,50 @@ button:focus-visible {
   min-width: 32px;
   padding: 0;
 }
+
+.dialog .feedback-text {
+  width: 100%;
+  margin-bottom: 12px;
+  resize: vertical;
+}
+
+.feedback-picture {
+  display: block;
+  width: 180px;
+  margin: 6px 0 12px 26px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.feedback-picture.left-out {
+  opacity: 0.35;
+}
+
+.crash {
+  display: grid;
+  height: 100vh;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: var(--workspace);
+}
+
+.crash p {
+  margin: 0;
+}
+
+.crash div {
+  display: flex;
+  gap: 8px;
+}
+
+.crash button {
+  min-height: 38px;
+  padding: 0 18px;
+  background: var(--panel);
+}
+
+.crash .primary {
+  background: var(--primary);
+  color: var(--primaryText);
+}

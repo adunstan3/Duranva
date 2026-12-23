@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { UpdateState } from '../../../shared/api'
+import { useEditor } from '../editor/useEditor'
+import { openFeedback } from '../feedback/report'
 import { usePopover } from './usePopover'
 
 function describe(state: UpdateState): string {
@@ -22,6 +24,7 @@ function describe(state: UpdateState): string {
 /** Shows the version, and lights up when there's a newer one. */
 export function UpdateButton() {
   const { open, setOpen, root } = usePopover()
+  const { editor } = useEditor()
   const [version, setVersion] = useState('')
   const [state, setState] = useState<UpdateState>({ status: 'idle' })
   const api = window.duranva
@@ -57,6 +60,15 @@ export function UpdateButton() {
           </button>
           <button type="button" disabled={isBusy} onClick={() => void api.installUpdateFile()}>
             Install from a file…
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              void openFeedback(editor)
+            }}
+          >
+            Report a problem…
           </button>
           {state.status === 'available' && (
             <button type="button" className="primary" onClick={() => void api.installUpdate()}>
