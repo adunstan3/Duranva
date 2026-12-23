@@ -55,6 +55,10 @@ test('offers, downloads and installs an update, saving first', async ({ app, pag
   await drag(page, [300, 200], [400, 300])
   await expect(shapes(page)).toHaveCount(1)
   await page.getByRole('button', { name: 'Update to v9.0.0' }).click()
+  // Checking again keeps the offer, and never starts the update by itself.
+  await page.getByRole('button', { name: 'Check for updates' }).click()
+  await expect(page.getByText('Version 9.0.0 is ready')).toBeVisible()
+  expect(existsSync(record)).toBe(false)
   const closed = app.waitForEvent('close')
   await page.getByRole('button', { name: 'Update and restart' }).click()
   await closed
