@@ -108,8 +108,9 @@ export function parseElements(input: unknown): SceneElement[] {
     const kind = elementKinds.find((k) => k === source.kind)
     if (!kind || typeof source.id !== 'string' || !source.id || seen.has(source.id)) return []
     seen.add(source.id)
-    // Polygons from before this setting keep the way they stood.
-    const defaults = { ...createElement(kind, { x: 0, y: 0, width: 100, height: 100 }), standsFlat: false }
+    // Polygons from before this setting keep the way they stood. Highlights used to be known only by name.
+    const isHighlight = kind === 'freeform' && /^Highlight \d+$/.test(String(source.name))
+    const defaults = { ...createElement(kind, { x: 0, y: 0, width: 100, height: 100 }), standsFlat: false, isHighlight }
     const element = Object.fromEntries(
       Object.entries(defaults).map(([key, fallback]) => [key, isValid(key, source[key], fallback) ? source[key] : fallback])
     )

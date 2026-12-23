@@ -133,6 +133,8 @@ export interface SceneElement extends ElementStyle {
   readonly format: PageFormat | 'free'
   /** Whether this section is a master, whose contents appear on the pages that use it. */
   readonly isMaster: boolean
+  /** Whether a drawn line came from the highlighter, which never has a fill. */
+  readonly isHighlight: boolean
   /** The master a page uses. Ignored if that section is gone or is no longer a master. */
   readonly master: ElementId | null
   /** An arrow's start, bends and end. Empty for everything else. */

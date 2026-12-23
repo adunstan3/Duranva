@@ -84,6 +84,7 @@ export function PropertyBar() {
   const showsText = !!editing || elements.some((e) => e.kind === 'text' || e.kind === 'table' || (canHoldText(e) && e.text.trim() !== ''))
   const showsShape = !editing
   const hasShapes = elements.some((e) => e.kind !== 'arrow')
+  const hasFill = elements.some((e) => e.kind !== 'arrow' && !e.isHighlight)
   const hasColours = elements.some((e) => e.kind !== 'symbol' || canRecolour(e.symbol))
   const { scale } = state.scene.settings
   const shown = { ...front, ...state.preview[front.id] }
@@ -167,7 +168,7 @@ export function PropertyBar() {
           )}
           {hasColours && (
             <>
-              {hasShapes && (
+              {hasFill && (
                 <ColourButton
                   label="Fill"
                   value={shown.fill}
@@ -177,7 +178,7 @@ export function PropertyBar() {
                 />
               )}
               <ColourButton
-                label={hasShapes ? 'Border' : 'Line'}
+                label={hasFill ? 'Border' : 'Line'}
                 value={shown.stroke}
                 onPreview={(stroke) => preview({ stroke })}
                 // Choosing a border colour for something without a border should show one.
