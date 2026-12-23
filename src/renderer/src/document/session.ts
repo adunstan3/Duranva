@@ -111,17 +111,32 @@ export class DocumentSession {
   }
 
   /** Asks where to save, then keeps the drawing there from now on. */
-  saveAs(): Promise<boolean> {
+  saveAs(name = 'Untitled'): Promise<boolean> {
     this.editor.finishEditing()
     return this.enqueue(async () => {
       const { location } = this.state
       if (!location) return false
       const { scene } = this.editor.getState()
-      const suggestedName = 'file' in location ? location.file.name : 'Untitled'
+      const suggestedName = 'file' in location ? location.file.name : name
       const result = await this.write({ path: null, suggestedName, data: encodeDrawing(scene) })
       const saved = this.handleSave(result, scene)
       if (saved && 'draftId' in location) await this.api.removeDraft(location.draftId, false)
       return saved
+    })
+  }
+
+  /** Renames the file. A draft has no file yet, so that asks where to save it. */
+  async rename(name: string): Promise<void> {
+    if (!name) return
+    const { location } = this.state
+    if (location && 'draftId' in location) return void (await this.saveAs(name.replace(/[\\/:*?"<>|]/g, '-')))
+    if (!(await this.flush())) return
+    await this.enqueue(async () => {
+      const { location } = this.state
+      if (!location || !('file' in location)) return
+      const result = await this.api.renameFile(location.file.path, name).catch(failed)
+      if (result.status === 'saved') this.set({ location: { file: result.file } })
+      else if (result.status === 'failed') this.set({ error: `This file couldn't be renamed. ${result.message}` })
     })
   }
 

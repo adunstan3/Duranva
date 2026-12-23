@@ -126,3 +126,47 @@ test('the page cannot reach files the user has not chosen', async ({ page, folde
   ])
   expect(await readFile(secret, 'utf8')).toBe('private')
 })
+
+test('renames the file by double-clicking the title', async ({ app, page, folder }, testInfo) => {
+  const files = async () => (await readdir(folder)).filter((name) => name.endsWith('.drva')).sort()
+  const title = page.locator('.document-name')
+  const rename = async (name: string, key = 'Enter') => {
+    await title.dblclick()
+    await expect(page.getByLabel('File name')).toBeFocused()
+    await page.keyboard.type(name)
+    await page.keyboard.press(key)
+  }
+  await draw(page, 'Rectangle', [100, 100], [300, 200])
+  // A draft has no file yet, so this asks where to put it.
+  await chooseFile(app, join(folder, 'First name.drva'))
+  await rename('First name')
+  await expect(title).toHaveText('First name')
+  expect(await files()).toEqual(['First name.drva'])
+
+  await draw(page, 'Ellipse', [400, 100], [500, 200])
+  await rename('Relay plan')
+  await expect(title).toHaveText('Relay plan')
+  expect(await files()).toEqual(['Relay plan.drva'])
+  await rename('relay Plan')
+  await expect(title).toHaveText('relay Plan')
+  await rename('Never mind', 'Escape')
+  await expect(title).toHaveText('relay Plan')
+
+  await writeFile(join(folder, 'Taken.drva'), 'something else')
+  await rename('Taken')
+  await expect(page.getByRole('alert')).toContainText('already a file with that name')
+  expect(await readFile(join(folder, 'Taken.drva'), 'utf8')).toBe('something else')
+  await rename('Up/down')
+  await expect(page.getByRole('alert')).toContainText("can't contain")
+  await title.dblclick()
+  await page.screenshot({ path: testInfo.outputPath('rename.png') })
+  await page.keyboard.press('Escape')
+
+  // It keeps saving to the renamed file, which is also in the recent list.
+  await draw(page, 'Ellipse', [400, 300], [500, 400])
+  await expect(status(page)).toHaveText('Saved')
+  expect(await files()).toEqual(['Taken.drva', 'relay Plan.drva'])
+  await page.getByRole('button', { name: 'Your files' }).click()
+  await page.getByRole('button', { name: /relay Plan/ }).click()
+  await expect(shapes(page)).toHaveCount(3)
+})
