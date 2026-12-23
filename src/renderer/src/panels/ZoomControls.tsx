@@ -1,4 +1,5 @@
 import { changePreferences, usePreferences } from '../editor/preferences'
+import { keysHint } from '../editor/commands'
 import { useEditor } from '../editor/useEditor'
 
 export function ZoomControls() {
@@ -7,21 +8,21 @@ export function ZoomControls() {
   const keepFocus = (event: React.MouseEvent) => event.preventDefault()
   return (
     <div className="zoom floating" role="group" aria-label="Zoom" onMouseDown={keepFocus}>
-      <button type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)" onClick={() => editor.zoomBy(0.8)}>
+      <button type="button" aria-label="Zoom out" title={'Zoom out' + keysHint('Zoom out')} onClick={() => editor.zoomBy(0.8)}>
         −
       </button>
-      <button type="button" className="zoom-level" title="Reset to 100% (Ctrl+0)" onClick={() => editor.resetZoom()}>
+      <button type="button" className="zoom-level" title={'Reset to 100%' + keysHint('Zoom to 100%')} onClick={() => editor.resetZoom()}>
         {Math.round(state.camera.zoom * 100)}%
       </button>
-      <button type="button" aria-label="Zoom in" title="Zoom in (Ctrl+=)" onClick={() => editor.zoomBy(1.25)}>
+      <button type="button" aria-label="Zoom in" title={'Zoom in' + keysHint('Zoom in')} onClick={() => editor.zoomBy(1.25)}>
         +
       </button>
-      <button type="button" title="Fit everything (Shift+1)" onClick={() => editor.zoomToFit()}>
+      <button type="button" title={'Fit everything' + keysHint('Fit everything')} onClick={() => editor.zoomToFit()}>
         Fit
       </button>
       <button
         type="button"
-        title="Show or hide the rulers (Shift+R)"
+        title={'Show or hide the rulers' + keysHint('Show or hide the rulers')}
         aria-pressed={rulers}
         onClick={() => changePreferences({ rulers: !rulers })}
       >
@@ -29,7 +30,7 @@ export function ZoomControls() {
       </button>
       <button
         type="button"
-        title="Show or hide the overview map (Shift+M)"
+        title={'Show or hide the overview map' + keysHint('Show or hide the overview map')}
         aria-pressed={map}
         onClick={() => changePreferences({ map: !map })}
       >

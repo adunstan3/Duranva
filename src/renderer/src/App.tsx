@@ -26,6 +26,7 @@ import { SearchDialog } from './panels/SearchDialog'
 import { FindPanel } from './panels/FindPanel'
 import { TableDialog } from './panels/TableDialog'
 import { OverviewMap } from './panels/OverviewMap'
+import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { VersionsDialog } from './panels/VersionsDialog'
 import { ZoomControls } from './panels/ZoomControls'
 import { Recorder } from './recording/recorder'
@@ -52,7 +53,8 @@ void openRequestedFile()
 const fileCommands = ['New drawing', 'Open a file…', 'Save', 'Save as…']
 
 function onFileShortcut(event: KeyboardEvent): void {
-  if (!event.ctrlKey || event.altKey) return
+  // Plain letters are for typing. The shortcuts window needs to see every key itself.
+  if (event.altKey || (!event.ctrlKey && event.key.length === 1) || editor.getState().dialog === 'shortcuts') return
   const command = findCommand(event, editor)
   if (!command || !fileCommands.includes(command.label)) return
   command.run(editor, session)
@@ -106,6 +108,7 @@ function Workspace() {
       {state.location && dialog === 'versions' && <VersionsDialog />}
       {state.location && dialog === 'search' && <SearchDialog />}
       {state.location && dialog === 'table' && table?.kind === 'table' && <TableDialog table={table} />}
+      {state.location && dialog === 'shortcuts' && <ShortcutsDialog />}
       {state.location && dialog === 'present' && <Presenter />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>

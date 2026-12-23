@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '../document/useSession'
-import { allCommands } from '../editor/commands'
+import { allCommands, shortcutOf } from '../editor/commands'
 import { useEditor } from '../editor/useEditor'
 import { libraryItems } from '../library/library'
 import { militaryGroups, militaryId } from '../library/military'
@@ -38,7 +38,7 @@ export function SearchDialog() {
       .map((command) => ({
         key: `command ${command.label}`,
         name: command.label.replace(/…$/, ''),
-        hint: command.shortcut ?? 'Action',
+        hint: shortcutOf(command) ?? 'Action',
         run: () => command.run(editor, session)
       }))
     const objects = elementsInOrder(scene)

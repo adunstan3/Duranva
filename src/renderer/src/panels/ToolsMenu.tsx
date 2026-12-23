@@ -1,4 +1,4 @@
-import { toolCommands } from '../editor/commands'
+import { shortcutOf, toolCommands } from '../editor/commands'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 import { usePopover } from './usePopover'
@@ -27,7 +27,7 @@ export function ToolsMenu() {
               }}
             >
               <span>{command.label}</span>
-              {command.shortcut && <kbd>{command.shortcut}</kbd>}
+              {shortcutOf(command) && <kbd>{shortcutOf(command)}</kbd>}
             </button>
           ))}
         </div>
