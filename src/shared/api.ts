@@ -92,6 +92,8 @@ export interface DuranvaApi {
 
   /** Fills the screen while presenting. */
   setFullScreen(on: boolean): Promise<void>
+  /** Matches the minimise, maximise and close buttons, which Windows draws, to the top bar. */
+  setTitleBarColours(background: string, symbols: string): Promise<void>
 
   /** A picture of what the window shows, as a PNG. */
   captureWindow(): Promise<Uint8Array<ArrayBuffer>>
@@ -143,6 +145,7 @@ export const channels = {
   getDiagnostics: 'app:diagnostics',
   restartWindow: 'window:restart',
   setFullScreen: 'window:full-screen',
+  setTitleBarColours: 'window:title-bar-colours',
   captureWindow: 'window:capture',
   listLibrary: 'library:list',
   saveLibraryItem: 'library:save',

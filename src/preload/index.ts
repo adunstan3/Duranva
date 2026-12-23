@@ -17,6 +17,7 @@ const api: DuranvaApi = {
   getDiagnostics: () => ipcRenderer.invoke(channels.getDiagnostics),
   restartWindow: () => ipcRenderer.invoke(channels.restartWindow),
   setFullScreen: (on) => ipcRenderer.invoke(channels.setFullScreen, on),
+  setTitleBarColours: (background, symbols) => ipcRenderer.invoke(channels.setTitleBarColours, background, symbols),
   captureWindow: () => ipcRenderer.invoke(channels.captureWindow),
   listLibrary: () => ipcRenderer.invoke(channels.listLibrary),
   saveLibraryItem: (item) => ipcRenderer.invoke(channels.saveLibraryItem, item),

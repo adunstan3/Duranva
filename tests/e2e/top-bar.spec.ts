@@ -18,3 +18,27 @@ test('every button in the top bar reacts to the mouse', async ({ page }, testInf
   await item.hover()
   await expect.poll(background).not.toBe(before)
 })
+
+test('the top bar is the title bar', async ({ app, page }, testInfo) => {
+  const region = (selector: string) =>
+    page.locator(selector).first().evaluate((element) => getComputedStyle(element).getPropertyValue('-webkit-app-region'))
+  expect(await region('.top-bar')).toBe('drag')
+  expect(await region('.record')).toBe('no-drag')
+
+  // Windows draws the window buttons, so they have to follow the colours of the bar.
+  await app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0]!
+    window.setTitleBarOverlay = (options) => window.setTitle(JSON.stringify(options))
+  })
+  const colours = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getTitle())
+  await page.getByRole('button', { name: 'Tools', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Dark mode' }).click()
+  await expect.poll(colours).toBe(JSON.stringify({ color: '#03141F', symbolColor: '#FFFFFF', height: 52 }))
+
+  // Everything still fits at the smallest size, clear of the window buttons.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1000, 600))
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(1000)
+  await page.screenshot({ path: testInfo.outputPath('small.png') })
+  const box = (await page.locator('.updates > button').boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(1000 - 138)
+})

@@ -27,8 +27,9 @@ export function TopBar({ recorder }: { recorder: Recorder }) {
 
   return (
     <header className="top-bar">
-      <img className="logo" src={logo} alt="Durandal" />
-      <h1>Duranva</h1>
+      <h1>
+        <img className="logo" src={logo} alt="Duranva" />
+      </h1>
       {location && (
         <>
           <div className="actions" onMouseDown={(event) => event.preventDefault()}>

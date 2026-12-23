@@ -9,10 +9,12 @@ export function applyTheme(root: HTMLElement): void {
   root.style.setProperty('--font-body', `'${theme.fonts.body}', sans-serif`)
   const colour = () => {
     const { dark } = getPreferences()
-    for (const [name, value] of Object.entries(dark ? theme.uiDark : theme.ui)) root.style.setProperty(`--${name}`, value)
+    const colours = dark ? theme.uiDark : theme.ui
+    for (const [name, value] of Object.entries(colours)) root.style.setProperty(`--${name}`, value)
     root.dataset.theme = dark ? 'dark' : 'light'
     // Also darkens the parts that Windows draws, such as scroll bars and lists.
     root.style.colorScheme = dark ? 'dark' : 'light'
+    void window.duranva.setTitleBarColours(colours.topBar, colours.topBarText)
   }
   colour()
   onPreferencesChanged(colour)
