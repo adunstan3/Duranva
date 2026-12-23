@@ -11,6 +11,9 @@ const api: DuranvaApi = {
   readDraft: (id) => ipcRenderer.invoke(channels.readDraft, id),
   writeDraft: (id, data) => ipcRenderer.invoke(channels.writeDraft, id, data),
   removeDraft: (id, recycle) => ipcRenderer.invoke(channels.removeDraft, id, recycle),
+  exportFiles: (type, files) => ipcRenderer.invoke(channels.exportFiles, type, files),
+  exportPdf: (name, html) => ipcRenderer.invoke(channels.exportPdf, name, html),
+  print: (html, landscape) => ipcRenderer.invoke(channels.print, html, landscape),
   takeRequestedFile: () => ipcRenderer.invoke(channels.takeRequestedFile),
   onFileRequested: (listener) => void ipcRenderer.on(channels.fileRequested, () => listener()),
   onClosing: (save) =>

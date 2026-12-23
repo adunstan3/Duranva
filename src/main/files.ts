@@ -42,7 +42,7 @@ const describe = async (path: string): Promise<FileInfo> => ({
   modified: (await stat(path)).mtimeMs
 })
 
-function explain(error: unknown): string {
+export function explain(error: unknown): string {
   const code = (error as NodeJS.ErrnoException).code
   if (code === 'ENOENT') return 'The file is no longer there.'
   if (code === 'EACCES' || code === 'EPERM') return "Windows won't allow access to that file. It may be read-only."
@@ -69,7 +69,7 @@ async function remember(file: FileInfo): Promise<void> {
 }
 
 /** Where Save starts: next to the last drawing, or in Documents if Windows can find it. */
-async function startingFolder(): Promise<string> {
+export async function startingFolder(): Promise<string> {
   const [last] = await readRecent()
   if (last) return dirname(last)
   try {

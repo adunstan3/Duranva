@@ -35,6 +35,7 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
       const target = event.target as HTMLElement
+      if (editor.getState().dialog) return
       if (target.closest('input:not([type="range"]), textarea, select')) return
 
       // Mid-drag, only Escape does anything: undoing or deleting then would corrupt the drag.
@@ -54,6 +55,7 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
       if (command) return run(() => command.run(editor))
 
       if (event.ctrlKey) {
+        if (key === 'p') return run(() => editor.openDialog('export'))
         if (key === 'z') return run(() => (event.shiftKey ? editor.redo() : editor.undo()))
         if (key === 'y') return run(() => editor.redo())
         if (key === 'a') return run(() => editor.selectAll())

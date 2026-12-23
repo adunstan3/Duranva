@@ -1,15 +1,8 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { at, draw, expectBox, shapes } from './canvas'
-import { expect, firstPage, kill, test } from './fixtures'
-
-/** Answers the next Save or Open window, so that no real one appears. */
-const chooseFile = (app: ElectronApplication, path: string | null) =>
-  app.evaluate(({ dialog }, path) => {
-    dialog.showSaveDialog = async () => ({ canceled: !path, filePath: path ?? '' })
-    dialog.showOpenDialog = async () => ({ canceled: !path, filePaths: path ? [path] : [] })
-  }, path)
+import { chooseFile, expect, firstPage, kill, test } from './fixtures'
 
 const status = (page: Page) => page.getByRole('status')
 

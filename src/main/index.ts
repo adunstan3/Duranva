@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron'
 import icon from '../../branding/durandal-app-icon.ico?asset'
 import { channels } from '../shared/api'
+import { registerExportHandlers } from './export'
 import { allowFile, registerFileHandlers } from './files'
 
 // End-to-end tests set this so that no window ever appears on the developer's screen.
@@ -111,6 +112,7 @@ else {
       return path
     })
     registerFileHandlers(() => window)
+    registerExportHandlers(() => window)
     createWindow()
   })
   app.on('window-all-closed', () => app.quit())

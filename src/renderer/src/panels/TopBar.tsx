@@ -38,6 +38,9 @@ export function TopBar() {
             <button type="button" title="Save a copy (Ctrl+Shift+S)" onClick={() => void session.saveAs()}>
               Save as…
             </button>
+            <button type="button" title="Export or print (Ctrl+E)" onClick={() => editor.openDialog('export')}>
+              Export
+            </button>
             <button type="button" title="Undo (Ctrl+Z)" disabled={!state.canUndo} onClick={() => editor.undo()}>
               Undo
             </button>

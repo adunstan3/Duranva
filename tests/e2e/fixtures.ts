@@ -32,6 +32,13 @@ export async function kill(app: ElectronApplication): Promise<void> {
   await closed
 }
 
+/** Answers the next Save or Open window, so that no real one appears. */
+export const chooseFile = (app: ElectronApplication, path: string | null) =>
+  app.evaluate(({ dialog }, path) => {
+    dialog.showSaveDialog = async () => ({ canceled: !path, filePath: path ?? '' })
+    dialog.showOpenDialog = async () => ({ canceled: !path, filePaths: path ? [path] : [] })
+  }, path)
+
 export const test = base.extend<Options & Fixtures>({
   startAtHome: [false, { option: true }],
   // eslint-disable-next-line no-empty-pattern
