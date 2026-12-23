@@ -96,3 +96,50 @@ test('focuses on a section when it is double-clicked, and Escape goes back a ste
   await page.keyboard.press('Escape')
   await expect(show(page)).toHaveCount(0)
 })
+
+test('a click beside the section in focus leaves it', async ({ page }) => {
+  await drawSlides(page)
+  await page.keyboard.press('F5')
+  const around = page.getByTestId('around-section')
+  const before = await middleOf(page, 'The second slide')
+  const area = (await show(page).locator('.canvas-area').boundingBox())!
+  const isBack = () => expect.poll(async () => Math.round((await middleOf(page, 'The second slide')).x - before.x)).toBe(0)
+  const isFocused = () => expect.poll(async () => { const { x, width } = await lit(page); return Math.abs(x + width / 2 - area.width / 2) < 1 }).toBe(true)
+  await page.mouse.dblclick(before.x, before.y)
+  await isFocused()
+
+  // Clicking the section itself, or dragging from beside it, keeps it in focus.
+  await page.mouse.click(area.x + area.width / 2, area.y + area.height / 2)
+  await expect(around).toHaveCount(1)
+  const edge = [area.x + 8, area.y + area.height / 2] as const
+  await page.mouse.move(...edge)
+  await page.mouse.down()
+  await page.mouse.move(edge[0] + 30, edge[1], { steps: 3 })
+  await page.mouse.up()
+  await expect(around).toHaveCount(1)
+  await page.mouse.click(...edge)
+  await expect(around).toHaveCount(0)
+  await expect(show(page)).toBeVisible()
+  await isBack()
+
+  // The classification above it is beside it too.
+  await page.mouse.dblclick(before.x, before.y)
+  await isFocused()
+  await show(page).locator('.marking-strip').first().click()
+  await expect(around).toHaveCount(0)
+  await isBack()
+
+  // Double-clicking another section goes straight there.
+  await page.mouse.dblclick(before.x, before.y)
+  await isFocused()
+  await page.keyboard.down('Control')
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2)
+  await page.mouse.wheel(0, 900)
+  await page.keyboard.up('Control')
+  const first = await middleOf(page, 'The first slide')
+  await page.mouse.dblclick(first.x, first.y)
+  await isFocused()
+  await expect.poll(async () => { const { x } = await middleOf(page, 'The first slide'); return x > area.x && x < area.x + area.width }).toBe(true)
+  await page.keyboard.press('Escape')
+  await isBack()
+})
