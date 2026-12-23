@@ -301,6 +301,8 @@ button:focus-visible {
   align-items: center;
   height: 32px;
   border-radius: 6px;
+  /* Some of what's around it shows too when it's scrolled to. */
+  scroll-margin: 40px;
 }
 
 .loose-layers {

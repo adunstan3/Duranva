@@ -89,6 +89,8 @@ export interface FindState extends FindOptions {
 export interface EditorState {
   readonly scene: Scene
   readonly selection: readonly ElementId[]
+  /** Goes up each time something is selected, even if it already was. Changes to the drawing leave it alone. */
+  readonly timesSelected: number
   readonly tool: Tool
   readonly camera: Camera
   /** The size of the canvas on screen. */
@@ -132,6 +134,7 @@ export class Editor {
   private state: EditorState = {
     scene: emptyScene,
     selection: [],
+    timesSelected: 0,
     tool: 'select',
     camera: defaultCamera,
     view: { width: 0, height: 0 },
@@ -975,7 +978,7 @@ export class Editor {
   }
 
   select(selection: readonly ElementId[]): void {
-    this.set({ selection })
+    this.set({ selection, timesSelected: this.state.timesSelected + 1 })
   }
 
   toggleSelected(id: ElementId): void {

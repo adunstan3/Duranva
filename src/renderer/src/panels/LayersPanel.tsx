@@ -1,7 +1,7 @@
-import { useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { useEditor } from '../editor/useEditor'
 import type { ElementId, SceneElement } from '../scene/model'
-import { childrenOf, isContainer, isHidden, type DropPosition } from '../scene/tree'
+import { ancestorsOf, childrenOf, isContainer, isHidden, type DropPosition } from '../scene/tree'
 import { Icon } from './LayerIcon'
 import { LayerSets } from './LayerSets'
 import type { MenuPosition } from './ContextMenu'
@@ -13,6 +13,25 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
   const { editor, state } = useEditor()
   const { scene, selection } = state
   const [collapsed, setCollapsed] = useState<ReadonlySet<ElementId>>(new Set())
+  const list = useRef<HTMLDivElement>(null)
+
+  // Whatever gets selected is unfolded and scrolled to. After that, it can be folded away again.
+  const front = selection.at(-1)
+  const selected = `${state.timesSelected} ${selection.join()}`
+  const [revealed, setRevealed] = useState('')
+  if (revealed !== selected) {
+    setRevealed(selected)
+    const around = selection.flatMap((id) => {
+      const ancestors = ancestorsOf(scene, id)
+      const top = scene.elements[ancestors.at(-1) ?? id]
+      return top?.kind === 'section' ? ancestors : [...ancestors, outside]
+    })
+    if (around.some((id) => collapsed.has(id))) setCollapsed(new Set([...collapsed].filter((id) => !around.includes(id))))
+  }
+  useEffect(() => {
+    if (front) list.current?.querySelector(`[data-layer="${CSS.escape(front)}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [selected, front])
+
   const [renaming, setRenaming] = useState<ElementId | null>(null)
   const [dragging, setDragging] = useState<readonly ElementId[]>([])
   const [drop, setDrop] = useState<{ id: ElementId; position: DropPosition } | null>(null)
@@ -38,13 +57,13 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
   const rows = (parent: ElementId | null, depth: number) => {
     const inside = childrenOf(scene, parent)
     const [loose, sections] = [inside.filter((id) => !isSection(id)).reverse(), inside.filter(isSection)]
-    const list = (ids: readonly ElementId[], at: number) => ids.map((id) => row(scene.elements[id]!, at))
+    const rowsOf = (ids: readonly ElementId[], at: number) => ids.map((id) => row(scene.elements[id]!, at))
     // Only worth a heading when there are sections to tell them apart from.
     const hasHeading = loose.length > 0 && sections.length > 0
     return (
       <ul role={depth ? 'group' : undefined}>
-        {hasHeading ? looseRows(loose.length, () => list(loose, depth + 1)) : list(loose, depth)}
-        {list(sections, depth)}
+        {hasHeading ? looseRows(loose.length, () => rowsOf(loose, depth + 1)) : rowsOf(loose, depth)}
+        {rowsOf(sections, depth)}
       </ul>
     )
   }
@@ -80,6 +99,7 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
       <li key={id}>
         <div
           className={`layer${selection.includes(id) ? ' selected' : ''}${isHidden(scene, id) ? ' dimmed' : ''}${dropClass}`}
+          data-layer={id}
           style={{ paddingLeft: depth * 16 }}
           draggable={renaming !== id}
           onDragStart={(event) => {
@@ -173,7 +193,7 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
 
   return (
     <aside className="layers" aria-label="Layers">
-      <div className="layer-list">{scene.order.length === 0 ? <p>Nothing on the canvas yet.</p> : rows(null, 0)}</div>
+      <div ref={list} className="layer-list">{scene.order.length === 0 ? <p>Nothing on the canvas yet.</p> : rows(null, 0)}</div>
       <LayerSets />
     </aside>
   )
