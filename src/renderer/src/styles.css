@@ -1912,3 +1912,73 @@ button:focus-visible {
   background: var(--primary);
   color: var(--primaryText);
 }
+
+.spelling-panel {
+  top: 36px;
+  right: 16px;
+  display: grid;
+  width: 320px;
+  gap: 10px;
+  padding: 12px;
+  font-size: 13px;
+}
+
+.spelling-panel header,
+.spelling-panel .buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.spelling-panel form {
+  display: grid;
+  gap: 10px;
+}
+
+.spelling-panel p {
+  margin: 0;
+}
+
+.spelling-panel strong {
+  font-size: 17px;
+}
+
+.spelling-panel .suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.spelling-panel button {
+  height: 32px;
+}
+
+.spelling-panel .suggestions button {
+  height: 28px;
+  border: 1px solid var(--fieldLine);
+}
+
+.spelling-panel button.primary {
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
+.spelling-panel input,
+.spelling-panel textarea {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--fieldLine);
+  border-radius: 6px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+}
+
+.spelling-panel summary {
+  cursor: pointer;
+}
+
+.spelling-panel textarea {
+  margin: 8px 0 4px;
+  resize: vertical;
+}

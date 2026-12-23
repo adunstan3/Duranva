@@ -110,6 +110,7 @@ export const commandGroups = [
 export const toolCommands: readonly Command[] = [
   { label: 'Search for anything…', shortcut: 'Ctrl+K', isAvailable: () => true, run: (e) => e.openDialog('search') },
   { label: 'Find and replace…', shortcut: 'Ctrl+F', isAvailable: () => true, run: (e) => e.openDialog('find') },
+  { label: 'Check spelling…', shortcut: 'F7', isAvailable: () => true, run: (e) => e.openDialog('spelling') },
   {
     label: 'Tidy up',
     shortcut: 'Ctrl+Shift+Y',

@@ -29,6 +29,7 @@ import { OverviewMap } from './panels/OverviewMap'
 import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { CrashScreen } from './feedback/CrashScreen'
 import { FeedbackDialog } from './feedback/FeedbackDialog'
+import { SpellingPanel } from './panels/SpellingPanel'
 import { VersionsDialog } from './panels/VersionsDialog'
 import { ZoomControls } from './panels/ZoomControls'
 import { Recorder } from './recording/recorder'
@@ -96,6 +97,7 @@ function Workspace() {
             {map && <OverviewMap />}
             <ZoomControls />
             {dialog === 'find' && <FindPanel />}
+            {dialog === 'spelling' && <SpellingPanel />}
           </main>
         </>
       ) : (
