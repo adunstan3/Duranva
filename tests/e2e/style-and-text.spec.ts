@@ -77,7 +77,7 @@ test('double-click types wrapped text into a shape', async ({ page }, testInfo) 
   await expect(group.locator('text')).toHaveCount(0)
 })
 
-test('text boxes grow, re-wrap and scale', async ({ page }) => {
+test('text boxes grow, re-wrap, stretch and scale', async ({ page }, testInfo) => {
   await page.keyboard.press('t')
   await page.mouse.click(...(await at(page, 100, 100)))
   await page.keyboard.type('Range rings and beam width')
@@ -94,7 +94,32 @@ test('text boxes grow, re-wrap and scale', async ({ page }) => {
   expect(narrow.width).toBeCloseTo(120)
   expect(narrow.height).toBeGreaterThan(height)
 
+  // One line has handles on its sides too. A corner changes the shape of the box, not the letters.
+  await drag(page, [220, 100 + narrow.height], [500, 300])
+  await expectBox(label.locator('rect'), { x: 100, y: 100, width: 400, height: 200 })
+  await expect(label.locator('tspan')).toHaveCount(1)
+  await expect(label.locator('text')).toHaveAttribute('font-size', '28')
+  await page.getByRole('button', { name: 'Align centre' }).click()
+  await page.getByLabel('Vertical position').selectOption('middle')
+  const middle = async () => {
+    const [words, frame] = [await box(label.locator('text')), await box(label.locator('rect'))]
+    return [words.x + words.width / 2 - frame.x - frame.width / 2, words.y + words.height / 2 - frame.y - frame.height / 2]
+  }
+  for (const [from, to] of [[[500, 200], [440, 200]], [[270, 300], [270, 260]]] as const) {
+    await drag(page, [...from], [...to])
+    const [x, y] = await middle()
+    expect(Math.abs(x!)).toBeLessThan(2)
+    expect(Math.abs(y!)).toBeLessThan(4)
+  }
+  await expectBox(label.locator('rect'), { x: 100, y: 100, width: 340, height: 160 })
+  await page.screenshot({ path: testInfo.outputPath('text-box.png') })
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Control+z')
+  await expectBox(label.locator('rect'), { x: 100, y: 100, width: 120, height: narrow.height })
+
+  // Shift keeps the proportions, which scales the letters.
+  await page.keyboard.down('Shift')
   await drag(page, [220, 100 + narrow.height], [340, 100 + narrow.height * 2])
+  await page.keyboard.up('Shift')
   await expect(label.locator('text')).toHaveAttribute('font-size', '56')
   await expectBox(label.locator('rect'), { x: 100, y: 100, width: 240, height: narrow.height * 2 })
 })

@@ -10,7 +10,7 @@ import {
   type Point,
   type SceneElement
 } from '../scene/model'
-import { completePatch, layoutText } from '../text/layout'
+import { layoutText } from '../text/layout'
 import { groupPlace, isBox, presetOutlines, readOutline, readPlacement, type Place, type Placement } from './geometry'
 import { children, find, isOn, numberOf, parseXml, relation } from './xml'
 
@@ -254,7 +254,7 @@ export async function importPresentation(
       const original = draft.fontSize
       while (draft.fontSize > original * 0.75 && layoutText({ ...draft }).lines.length > expected) draft.fontSize *= 0.97
       draft.fontSize = Math.round(draft.fontSize * 10) / 10
-      const used = completePatch(draft, {}).height ?? height
+      const used = layoutText({ ...draft }).box.height
       const spare = height - top - bottom - used
       const y = box.y + top + (anchor === 'ctr' ? spare / 2 : anchor === 'b' ? spare : 0)
       // Placed by its centre, which is what a rotated box turns around.

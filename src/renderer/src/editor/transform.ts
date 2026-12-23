@@ -10,6 +10,7 @@ import {
 } from '../scene/geometry'
 import type { Patches } from '../arrows/solve'
 import type { ElementPatch, SceneElement } from '../scene/model'
+import { layoutText } from '../text/layout'
 
 export type { Patches }
 
@@ -42,8 +43,8 @@ export function rotatePatches(elements: readonly SceneElement[], centre: Point, 
 }
 
 /**
- * Side handles re-wrap a text box. Corner handles scale its letters. For a single element, `bounds`
- * is its box before rotation.
+ * Resizing a text box re-wraps it, and it's never shorter than its words. Keeping its proportions
+ * scales the letters instead. For a single element, `bounds` is its box before rotation.
  */
 export function resizePatches(
   elements: readonly SceneElement[],
@@ -55,14 +56,17 @@ export function resizePatches(
   const only = elements.length === 1 ? elements[0] : undefined
   const rotation = only?.rotation ?? 0
   const delta = rotatePoint(drag, { x: 0, y: 0 }, -rotation)
-  if (only?.kind === 'text') {
-    if (handle === 'e' || handle === 'w') {
-      const room = Math.max(0, bounds.width - only.fontSize)
-      const x = handle === 'e' ? Math.max(-room, delta.x) : Math.min(room, delta.x)
-      const next = placeRotated(bounds, resizeBounds(bounds, handle, { x, y: 0 }), rotation)
-      return { [only.id]: { x: next.x, y: next.y, width: next.width } }
-    }
-    keepAspect = true
+  if (only?.kind === 'text' && !keepAspect) {
+    const dragged = resizeBounds(bounds, handle, delta)
+    const width = Math.max(only.fontSize, dragged.width)
+    const isSide = handle === 'e' || handle === 'w'
+    const height = isSide ? bounds.height : Math.max(dragged.height, layoutText({ ...only, width }).box.height)
+    // The opposite side stays put.
+    const x = handle.includes('w') ? bounds.x + bounds.width - width : bounds.x
+    const y = handle.includes('n') ? bounds.y + bounds.height - height : bounds.y
+    const next = placeRotated(bounds, { x, y, width, height }, rotation)
+    // Without a height, the box follows the words as they wrap.
+    return { [only.id]: isSide ? { x: next.x, y: next.y, width } : next }
   }
   if (only?.kind === 'coverage') {
     // The antenna stays where it is while its range follows the pointer.

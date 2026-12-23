@@ -2,6 +2,7 @@ import { completePatches, type Patches } from '../arrows/solve'
 import type { Point } from '../scene/geometry'
 import { applyOperations, type Attachment, type ElementId, type ElementPatch, type Operation, type Scene, type SceneElement } from '../scene/model'
 import { ancestorsOf, isContainer, removeOperations, restructure, withDescendants } from '../scene/tree'
+import { isFitted } from '../text/layout'
 
 /**
  * Linked copies follow their original. Each part of a copy has the matching part of the original in
@@ -67,7 +68,8 @@ function follow({ before, after, copy }: Pair, move: Point, attach: (a: Attachme
     }
     return patch
   }
-  // The height of a text box follows its words, so it says nothing about resizing.
+  // The height of a text box usually follows its words, and then it says nothing about resizing.
+  const hasOwnHeight = copy.kind !== 'text' || (isClose(copy.height, before.height) && !(isFitted(copy) && isFitted(after)))
   const isAlike =
     isClose(copy.width, before.width) && (copy.kind === 'text' || isClose(copy.height, before.height)) && copy.rotation === before.rotation
   if (!isAlike) return patch
@@ -75,7 +77,7 @@ function follow({ before, after, copy }: Pair, move: Point, attach: (a: Attachme
     x: copy.x + after.x - before.x - move.x,
     y: copy.y + after.y - before.y - move.y,
     width: after.width,
-    ...(copy.kind !== 'text' && { height: after.height })
+    ...(hasOwnHeight && { height: after.height })
   }
   for (const [key, value] of Object.entries(place)) if (!isClose(copy[key as 'x'], value)) patch[key] = value
   return patch

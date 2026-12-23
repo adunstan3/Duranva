@@ -81,7 +81,7 @@ export function layoutText(element: SceneElement): TextLayout {
   const spare = region.height - height
   const offset = element.verticalAlign === 'top' ? 0 : element.verticalAlign === 'middle' ? spare / 2 : spare
   const layout = {
-    box: { ...region, y: element.kind === 'text' ? region.y : region.y + offset, height },
+    box: { ...region, y: region.y + offset, height },
     lines,
     lineHeight,
     baseline: textBaseline(element)
@@ -90,12 +90,17 @@ export function layoutText(element: SceneElement): TextLayout {
   return layout
 }
 
+/** Whether a text box is just as tall as its words. Such a box keeps following them. */
+export const isFitted = (element: SceneElement) => element.height <= layoutText(element).box.height + 0.5
+
 /** Adds the new height to a change that makes a text box or table re-wrap. */
 export function completePatch(element: SceneElement, patch: ElementPatch): ElementPatch {
   if (element.kind !== 'text' && element.kind !== 'table') return patch
   const before = { ...element, ...patch }
-  // A table can be taller than its words need.
-  const height = element.kind === 'table' ? Math.max(before.height, tableHeight(before)) : layoutText(before).box.height
+  const needed = element.kind === 'table' ? tableHeight(before) : layoutText(before).box.height
+  // Both can be made taller than their words need.
+  const follows = element.kind === 'text' && patch.height === undefined && isFitted(element)
+  const height = follows ? needed : Math.max(before.height, needed)
   // The top stays put as the box grows.
   const { x, y } = placeRotated(before, { ...before, height }, before.rotation)
   return { ...patch, x, y, height }
