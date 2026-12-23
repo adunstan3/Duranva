@@ -1,7 +1,9 @@
 import type { DocumentSession } from '../document/session'
 import { selectedDrawing, turnIntoShapes } from '../import/toShapes'
 import { isLocked } from '../scene/tree'
-import type { Editor } from './editor'
+import { pageFormats, type PageFormat } from '../scene/model'
+import type { Editor, Tool } from './editor'
+import { changePreferences, getPreferences } from './preferences'
 
 export interface Command {
   readonly label: string
@@ -97,6 +99,7 @@ export const commandGroups = [
 
 /** Things that act on the whole drawing, listed in the Tools menu. */
 export const toolCommands: readonly Command[] = [
+  { label: 'Search for anything…', shortcut: 'Ctrl+K', isAvailable: () => true, run: (e) => e.openDialog('search') },
   { label: 'Present', shortcut: 'F5', isAvailable: () => true, run: (e) => e.openDialog('present') },
   { label: 'Add master page', isAvailable: () => true, run: (e) => e.addMaster() },
   { label: 'Map scale…', isAvailable: () => true, run: (e) => e.openDialog('scale') },
@@ -110,15 +113,76 @@ export const toolCommands: readonly Command[] = [
   { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') }
 ]
 
+const always = () => true
+
+const tool = (name: Tool, label: string, shortcut: string): Command => ({
+  label: `${label} tool`,
+  shortcut,
+  isAvailable: always,
+  run: (e) => e.setTool(name)
+})
+
+/** Everything else that has a key or can be searched for. */
+export const generalCommands: readonly Command[] = [
+  { label: 'New drawing', shortcut: 'Ctrl+N', isAvailable: always, run: (_e, session) => void session.createNew() },
+  { label: 'Open a file…', shortcut: 'Ctrl+O', isAvailable: always, run: (_e, session) => void session.open() },
+  { label: 'Save', shortcut: 'Ctrl+S', isAvailable: always, run: (_e, session) => void session.save() },
+  { label: 'Save as…', shortcut: 'Ctrl+Shift+S', isAvailable: always, run: (_e, session) => void session.saveAs() },
+  { label: 'Go to your files', isAvailable: always, run: (_e, session) => void session.goHome() },
+  { label: 'Undo', shortcut: 'Ctrl+Z', isAvailable: (e) => e.getState().canUndo, run: (e) => e.undo() },
+  { label: 'Redo', shortcut: 'Ctrl+Y', isAvailable: (e) => e.getState().canRedo, run: (e) => e.redo() },
+  { label: 'Select all', shortcut: 'Ctrl+A', isAvailable: always, run: (e) => e.selectAll() },
+  { label: 'Zoom in', shortcut: 'Ctrl+=', isAvailable: always, run: (e) => e.zoomBy(1.25) },
+  { label: 'Zoom out', shortcut: 'Ctrl+-', isAvailable: always, run: (e) => e.zoomBy(0.8) },
+  { label: 'Zoom to 100%', shortcut: 'Ctrl+0', isAvailable: always, run: (e) => e.resetZoom() },
+  { label: 'Fit everything', shortcut: 'Shift+1', isAvailable: always, run: (e) => e.zoomToFit() },
+  {
+    label: 'Show or hide the rulers',
+    shortcut: 'Shift+R',
+    isAvailable: always,
+    run: () => changePreferences({ rulers: !getPreferences().rulers })
+  },
+  tool('select', 'Select', 'V'),
+  tool('hand', 'Pan', 'H'),
+  tool('rectangle', 'Rectangle', 'R'),
+  tool('ellipse', 'Ellipse', 'O'),
+  tool('triangle', 'Triangle', 'Y'),
+  tool('diamond', 'Diamond', 'D'),
+  tool('polygon', 'Polygon', 'P'),
+  tool('arrow', 'Arrow', 'A'),
+  tool('line', 'Line', 'L'),
+  tool('section', 'Section', 'S'),
+  tool('text', 'Text', 'T'),
+  tool('note', 'Sticky note', 'N'),
+  ...Object.entries(pageFormats).map(
+    ([format, { label }]): Command => ({ label: `Add page: ${label}`, isAvailable: always, run: (e) => e.addPage(format as PageFormat) })
+  )
+]
+
+export const allCommands: readonly Command[] = [...commandGroups.flat(), ...toolCommands, ...generalCommands]
+
 const clipboardShortcuts = ['Ctrl+X', 'Ctrl+C', 'Ctrl+V']
 
-const codes: Record<string, string> = { BracketLeft: '[', BracketRight: ']' }
+/** Keys whose letter depends on Shift or the layout go by where they are on the keyboard. */
+const codes: Record<string, string> = {
+  BracketLeft: '[',
+  BracketRight: ']',
+  Equal: '=',
+  NumpadAdd: '=',
+  Minus: '-',
+  NumpadSubtract: '-'
+}
+
+/** What's being pressed, written like a shortcut. */
+export function pressedKeys(event: KeyboardEvent): string {
+  const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1]
+  const key = codes[event.code] ?? digit ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key)
+  return `${event.ctrlKey ? 'Ctrl+' : ''}${event.shiftKey ? 'Shift+' : ''}${key}`
+}
 
 export function findCommand(event: KeyboardEvent, editor: Editor): Command | undefined {
-  const key = codes[event.code] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key)
-  const pressed = `${event.ctrlKey ? 'Ctrl+' : ''}${event.shiftKey ? 'Shift+' : ''}${key}`
+  const pressed = pressedKeys(event)
   // The browser turns these keys into clipboard events by itself.
   if (clipboardShortcuts.includes(pressed)) return undefined
-  const commands: readonly Command[] = [...commandGroups.flat(), ...toolCommands]
-  return commands.find((command) => command.shortcut === pressed && command.isAvailable(editor))
+  return allCommands.find((command) => command.shortcut === pressed && command.isAvailable(editor))
 }

@@ -3,6 +3,7 @@ import { Canvas } from './canvas/Canvas'
 import { readableOn } from './scene/settings'
 import { DocumentSession } from './document/session'
 import { SessionContext, useSession } from './document/useSession'
+import { findCommand } from './editor/commands'
 import { connectClipboard } from './editor/clipboard'
 import { Editor } from './editor/editor'
 import { EditorContext, useEditor } from './editor/useEditor'
@@ -20,6 +21,7 @@ import { SaveItemDialog } from './panels/SaveItemDialog'
 import { Presenter } from './panels/Presenter'
 import { RecordingNotice } from './panels/RecordButton'
 import { TopBar } from './panels/TopBar'
+import { SearchDialog } from './panels/SearchDialog'
 import { VersionsDialog } from './panels/VersionsDialog'
 import { ZoomControls } from './panels/ZoomControls'
 import { Recorder } from './recording/recorder'
@@ -42,13 +44,14 @@ void loadOwnItems().catch(session.report)
 window.duranva.onFileRequested(() => void openRequestedFile())
 void openRequestedFile()
 
+/** These work everywhere, even on the home screen and while typing. */
+const fileCommands = ['New drawing', 'Open a file…', 'Save', 'Save as…']
+
 function onFileShortcut(event: KeyboardEvent): void {
   if (!event.ctrlKey || event.altKey) return
-  const key = event.key.toLowerCase()
-  if (key === 's') void (event.shiftKey ? session.saveAs() : session.save())
-  else if (key === 'o' && !event.shiftKey) void session.open()
-  else if (key === 'n' && !event.shiftKey) void session.createNew()
-  else return
+  const command = findCommand(event, editor)
+  if (!command || !fileCommands.includes(command.label)) return
+  command.run(editor, session)
   event.preventDefault()
 }
 
@@ -93,6 +96,7 @@ function Workspace() {
       {state.location && dialog === 'scale' && <ScaleDialog />}
       {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}
       {state.location && dialog === 'versions' && <VersionsDialog />}
+      {state.location && dialog === 'search' && <SearchDialog />}
       {state.location && dialog === 'present' && <Presenter />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>

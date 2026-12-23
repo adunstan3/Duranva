@@ -1,23 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { findCommand } from '../editor/commands'
-import { changePreferences, getPreferences } from '../editor/preferences'
 import type { DocumentSession } from '../document/session'
-import type { Editor, Tool } from '../editor/editor'
-
-const toolKeys: Record<string, Tool> = {
-  v: 'select',
-  h: 'hand',
-  r: 'rectangle',
-  o: 'ellipse',
-  t: 'text',
-  y: 'triangle',
-  d: 'diamond',
-  p: 'polygon',
-  a: 'arrow',
-  l: 'line',
-  s: 'section',
-  n: 'note'
-}
+import type { Editor } from '../editor/editor'
 
 const arrows: Record<string, { x: number; y: number }> = {
   ArrowLeft: { x: -1, y: 0 },
@@ -58,12 +42,7 @@ export function useShortcuts(editor: Editor, session: DocumentSession, isBusy: (
 
       if (event.ctrlKey) {
         if (key === 'p') return run(() => editor.openDialog('export'))
-        if (key === 'z') return run(() => (event.shiftKey ? editor.redo() : editor.undo()))
-        if (key === 'y') return run(() => editor.redo())
-        if (key === 'a') return run(() => editor.selectAll())
-        if (key === '0') return run(() => editor.resetZoom())
-        if (key === '=' || key === '+') return run(() => editor.zoomBy(1.25))
-        if (key === '-' || key === '_') return run(() => editor.zoomBy(0.8))
+        if (key === 'z' && event.shiftKey) return run(() => editor.redo())
         return false
       }
 
@@ -73,7 +52,6 @@ export function useShortcuts(editor: Editor, session: DocumentSession, isBusy: (
         return run(() => setSpaceHeld(true))
       }
       if (editor.getState().cropping && (key === 'escape' || key === 'enter')) return run(() => editor.stopCropping())
-      if (event.shiftKey && event.code === 'Digit1') return run(() => editor.zoomToFit())
       if (key === 'escape') {
         return run(() => {
           if (editor.getState().tool === 'select') editor.select([])
@@ -92,9 +70,6 @@ export function useShortcuts(editor: Editor, session: DocumentSession, isBusy: (
         const step = event.shiftKey ? 10 : 1
         return run(() => editor.moveSelection({ x: arrow.x * step, y: arrow.y * step }))
       }
-      if (event.shiftKey && key === 'r') return run(() => changePreferences({ rulers: !getPreferences().rulers }))
-      const tool = toolKeys[key]
-      if (tool && !event.shiftKey) return run(() => editor.setTool(tool))
       return false
     }
 
