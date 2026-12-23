@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { MarkingBands } from '../canvas/MarkingBands'
 import { ShapeView } from '../canvas/ShapeView'
 import { fitBounds, maximumZoom, toCanvas, toScreen, zoomAt, type Camera } from '../editor/camera'
 import { findCommand } from '../editor/commands'
 import { useEditor } from '../editor/useEditor'
 import { pictureTarget } from '../export/targets'
-import { type Point } from '../scene/geometry'
+import type { Bounds, Point } from '../scene/geometry'
 import { pagesIn } from '../scene/masters'
 import type { ElementId } from '../scene/model'
 import { MarkingStrip } from './MarkingStrip'
@@ -28,7 +28,7 @@ const placeOf = ({ x, y, zoom }: Camera, view: { width: number; height: number }
 
 /**
  * The drawing filling the screen, to look around in but not to change. Double-clicking a section
- * brings it to the middle and dims the rest.
+ * brings it to the middle and dims the rest, until there's a click beside it.
  */
 export function Presenter() {
   const { editor, state } = useEditor()
@@ -49,6 +49,12 @@ export function Presenter() {
   const latest = useRef(place)
   const beforeFocus = useRef<Place | null>(null)
   const drag = useRef<{ pointerId: number; at: Point } | null>(null)
+  /** Where the view is going, or is when it's still. */
+  const goal = useRef(place)
+  /** Set while the mouse is down, so that the end of a drag doesn't count as a click. */
+  const pressedAt = useRef<Point>({ x: 0, y: 0 })
+  /** The section under the first of two clicks. The view can move before the second. */
+  const clicked = useRef<ElementId | undefined>(undefined)
 
   const camera: Camera = { x: place.x - view.width / place.zoom / 2, y: place.y - view.height / place.zoom / 2, zoom: place.zoom }
   const section = sections.find((s) => s.id === focused?.id)
@@ -56,6 +62,7 @@ export function Presenter() {
   const jumpTo = useCallback((next: Place) => {
     cancelAnimationFrame(frame.current)
     latest.current = next
+    goal.current = next
     setPlace(next)
   }, [])
 
@@ -63,6 +70,7 @@ export function Presenter() {
     (to: Place) => {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return jumpTo(to)
       cancelAnimationFrame(frame.current)
+      goal.current = to
       const from = latest.current
       const start = performance.now()
       const step = (now: number) => {
@@ -100,7 +108,7 @@ export function Presenter() {
 
   const focus = useCallback((id: ElementId | undefined) => {
     if (!id) return
-    beforeFocus.current ??= latest.current
+    beforeFocus.current ??= goal.current
     setFocused({ id })
   }, [])
   const leaveFocus = useCallback(() => {
@@ -200,9 +208,20 @@ export function Presenter() {
     if (dx || dy) change((c) => ({ ...c, x: c.x - dx / c.zoom, y: c.y - dy / c.zoom }))
   }
 
+  /** A click beside the section in focus goes back to the whole drawing. */
+  function onClick(event: ReactMouseEvent): void {
+    const { x, y } = pressedAt.current
+    if (event.detail > 1 || Math.hypot(event.clientX - x, event.clientY - y) > 3) return
+    const { left, top } = svg.current!.getBoundingClientRect()
+    const point = toCanvas(camera, { x: event.clientX - left, y: event.clientY - top })
+    const isInside = (s: Bounds) => point.x >= s.x && point.x <= s.x + s.width && point.y >= s.y && point.y <= s.y + s.height
+    clicked.current = sections.findLast(isInside)?.id
+    if (section && !isInside(section)) leaveFocus()
+  }
+
   const lit = section && toScreen(camera, section)
   return (
-    <div className={isIdle ? 'presenter idle' : 'presenter'} role="dialog" aria-label="Presentation">
+    <div className={isIdle ? 'presenter idle' : 'presenter'} role="dialog" aria-label="Presentation" onPointerDown={(event) => (pressedAt.current = { x: event.clientX, y: event.clientY })} onClick={onClick}>
       <MarkingStrip />
       <div className="canvas-area">
         <svg
@@ -216,11 +235,7 @@ export function Presenter() {
           onPointerMove={onPointerMove}
           onPointerUp={() => (drag.current = null)}
           onPointerCancel={() => (drag.current = null)}
-          onDoubleClick={(event) => {
-            const { left, top } = event.currentTarget.getBoundingClientRect()
-            const { x, y } = toCanvas(camera, { x: event.clientX - left, y: event.clientY - top })
-            focus(sections.findLast((s) => x >= s.x && x <= s.x + s.width && y >= s.y && y <= s.y + s.height)?.id)
-          }}
+          onDoubleClick={() => focus(clicked.current)}
         >
           <g transform={`scale(${camera.zoom}) translate(${-camera.x} ${-camera.y})`}>
             {elements.map((element) => (
