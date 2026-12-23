@@ -8,7 +8,20 @@ test('dark mode is remembered and leaves the drawing as it is', async ({ app, pa
   const drawing = () => page.locator('.canvas > g').first().innerHTML()
   const before = await drawing()
   await page.getByRole('button', { name: 'Tools', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Dark mode' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Classification…' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: /mode/ })).toHaveCount(0)
+  // One entry in the View menu goes back and forth.
+  const switchTo = async (mode: string, other: string) => {
+    await page.getByRole('button', { name: 'View', exact: true }).click()
+    await expect(page.getByRole('menuitem', { name: `Switch to ${other} mode` })).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath(`to-${mode}.png`) })
+    await page.getByRole('menuitem', { name: `Switch to ${mode} mode` }).click()
+  }
+  await switchTo('dark', 'light')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await switchTo('light', 'dark')
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark')
+  await switchTo('dark', 'light')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   expect(await drawing()).toBe(before)
   await page.screenshot({ path: testInfo.outputPath('dark.png') })

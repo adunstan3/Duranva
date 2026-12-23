@@ -206,9 +206,7 @@ export const toolCommands: readonly Command[] = [
     isAvailable: (e) => e.getState().scene.order.length > 0,
     run: (e) => e.openDialog('save-template')
   },
-  { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') },
-  { label: 'Dark mode', isAvailable: () => !getPreferences().dark, run: () => changePreferences({ dark: true }) },
-  { label: 'Light mode', isAvailable: () => getPreferences().dark, run: () => changePreferences({ dark: false }) }
+  { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') }
 ]
 
 const always = () => true
@@ -220,7 +218,7 @@ export const helpCommands: readonly Command[] = [
 ]
 
 /** The View menu, with the names used there. `isOn` is for what can be shown or hidden. */
-export const viewCommands: readonly { name: string; isOn?: (preferences: Preferences) => boolean; command: Command }[] = [
+export const viewCommands: readonly { name: string | ((preferences: Preferences) => string); isOn?: (preferences: Preferences) => boolean; command: Command }[] = [
   {
     name: 'Fit everything',
     command: { label: 'Fit everything', shortcut: 'Shift+1', isAvailable: always, run: (e) => e.zoomToFit() }
@@ -243,6 +241,14 @@ export const viewCommands: readonly { name: string; isOn?: (preferences: Prefere
       shortcut: 'Shift+M',
       isAvailable: always,
       run: () => changePreferences({ map: !getPreferences().map })
+    }
+  },
+  {
+    name: ({ dark }) => (dark ? 'Switch to light mode' : 'Switch to dark mode'),
+    command: {
+      label: 'Switch between light and dark mode',
+      isAvailable: always,
+      run: () => changePreferences({ dark: !getPreferences().dark })
     }
   },
   {
