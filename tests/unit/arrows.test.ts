@@ -278,3 +278,28 @@ describe('straightening', () => {
     expect(straight.snap?.attachment).toMatchObject({ x: 0, y: 0.45 })
   })
 })
+
+describe('a shape that becomes another kind', () => {
+  it('keeps the arrow at the middle of its side', () => {
+    editor = new Editor()
+    editor.addShape('rectangle', { x: 0, y: 0, width: 100, height: 60 })
+    editor.addShape('rectangle', right)
+    connect()
+    editor.select([all()[0]!.id])
+    editor.changeShape('triangle')
+    // Halfway down the right side of the triangle.
+    expect(arrow().points[0]).toEqual({ x: 75, y: 30 })
+    editor.undo()
+    expect(arrow().points[0]).toEqual({ x: 100, y: 30 })
+  })
+})
+
+describe('linked copies in older drawings', () => {
+  it('open as ordinary shapes', () => {
+    const original = createElement('rectangle', left, 'Rectangle 1')
+    const copy = { ...createElement('rectangle', right, 'Rectangle 2'), fill: '#D32F2F', linkedTo: original.id }
+    const opened = parseElements([original, copy])
+    expect(opened[1]).toMatchObject({ ...right, name: 'Rectangle 2', fill: '#D32F2F' })
+    expect(opened[1]).not.toHaveProperty('linkedTo')
+  })
+})

@@ -50,7 +50,6 @@ import { alignPatches, distributePatches, unitsIn, type Alignment, type Directio
 import { matchStyle } from './copiedStyle'
 import { changeCells, tableHeight, writeInto, type CellPlace, type Cells } from '../text/table'
 import { tidyPatches } from './tidy'
-import { followLinks } from './links'
 import { countMatches, replaceMatches, type FindOptions } from './find'
 import { buildLegend, legendName } from './legend'
 import type { Connection } from '../arrows/connect'
@@ -165,11 +164,8 @@ export class Editor {
     if (operations.length === 0) return this.set({ preview: {}, selection })
     const changed = applyOperations(this.state.scene, operations)
     const rehomed = rehomeOperations(changed.scene, placed)
-    const placedScene = applyOperations(changed.scene, rehomed).scene
-    // Going back to a version brings its copies along, already up to date.
-    const linked = operations.some((o) => o.type === 'replace') ? [] : followLinks(this.state.scene, placedScene)
-    const { scene, inverses } = applyOperations(changed.scene, [...rehomed, ...linked])
-    this.undoStack.push({ undo: [...inverses, ...changed.inverses], redo: [...operations, ...rehomed, ...linked] })
+    const { scene, inverses } = applyOperations(changed.scene, rehomed)
+    this.undoStack.push({ undo: [...inverses, ...changed.inverses], redo: [...operations, ...rehomed] })
     this.redoStack = []
     this.set({ scene, preview: {}, selection: selection.filter((id) => scene.elements[id]) })
   }
@@ -781,32 +777,6 @@ export class Editor {
     this.setTool('select')
   }
 
-  /** Adds copies that keep following changes to what's selected. */
-  addLinkedCopy(): void {
-    const { scene, selection } = this.state
-    const roots = outermost(scene, selection).filter((id) => scene.elements[id]!.kind !== 'section')
-    const elements = withDescendants(scene, roots).map((id) => scene.elements[id]!)
-    // A copy of a copy follows the same original.
-    const isLinked = (id: ElementId) => {
-      const root = roots.find((each) => each === id || ancestorsOf(scene, id).includes(each))!
-      return !!scene.elements[scene.elements[root]!.linkedTo ?? '']
-    }
-    this.insertCopies(elements.map((e) => (isLinked(e.id) ? e : { ...e, linkedTo: e.id })), { x: 20, y: 20 }, true)
-  }
-
-  /** The original of the selected copy, if there is one. */
-  originalOfSelection(): ElementId | null {
-    const { scene, selection } = this.state
-    const original = selection.length === 1 && scene.elements[selection[0]!]?.linkedTo
-    return original && scene.elements[original] ? original : null
-  }
-
-  unlinkSelection(): void {
-    const { scene, selection } = this.state
-    const linked = withDescendants(scene, selection).filter((id) => scene.elements[id]!.linkedTo)
-    this.commit(linked.map((id) => ({ type: 'update', id, patch: { linkedTo: null } })))
-  }
-
   private insertCopies(elements: readonly SceneElement[], offset: Point, keepParents: boolean): void {
     if (elements.length === 0) return
     const { scene } = this.state
@@ -820,20 +790,12 @@ export class Editor {
         const id = attachment && ids.get(attachment.id)
         return id ? { ...attachment, id } : null
       }
-      const originalFor = ({ id, linkedTo }: SceneElement) => {
-        if (!linkedTo) return null
-        // A new linked copy names what it was copied from.
-        const pasted = linkedTo === id ? undefined : ids.get(linkedTo)
-        return pasted ?? (scene.elements[linkedTo] ? linkedTo : null)
-      }
       const shift = (p: Point) => ({ x: p.x + offset.x, y: p.y + offset.y })
       copies.push({
         ...element,
         id: ids.get(element.id)!,
         parent: (element.parent && ids.get(element.parent)) ?? outside,
         name: label ? this.nextName(label, copies) : element.name,
-        // Pasted along with its original, a copy follows that. From another file, there's nothing to follow.
-        linkedTo: originalFor(element),
         ...shift(element),
         points: element.points.map(shift),
         path: element.path.map(shift),

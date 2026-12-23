@@ -129,7 +129,7 @@ export function layoutText(element: SceneElement): TextLayout {
 }
 
 /** Whether a text box is just as tall as its words. Such a box keeps following them. */
-export const isFitted = (element: SceneElement) => element.height <= layoutText(element).box.height + 0.5
+const isFitted = (element: SceneElement) => element.height <= layoutText(element).box.height + 0.5
 
 /** Adds the new height to a change that makes a text box or table re-wrap. */
 export function completePatch(element: SceneElement, patch: ElementPatch): ElementPatch {
