@@ -50,6 +50,22 @@ describe('link lines', () => {
     }
     expect(drawLink('wired', path, 3)).toHaveLength(2)
   })
+  it('flow round corners without kinks', () => {
+    const paths = [
+      [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 150 }],
+      [{ x: 0, y: 0 }, { x: 150, y: 0 }, { x: 60, y: 90 }],
+      [{ x: 0, y: 0 }, { x: 87, y: 20 }, { x: 130, y: 110 }, { x: 240, y: 60 }]
+    ]
+    for (const path of paths) {
+      const [wave] = drawLink('radar', path, 3)
+      const turns = wave!.slice(2, -2).map((p, i) => {
+        const [before, after] = [wave![i + 1]!, wave![i + 3]!]
+        const turn = Math.atan2(after.y - p.y, after.x - p.x) - Math.atan2(p.y - before.y, p.x - before.x)
+        return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)))
+      })
+      expect(Math.max(...turns)).toBeLessThan(0.8)
+    }
+  })
   it('copes with an arrow that has no length', () => {
     for (const link of linkTypes) expect(drawLink(link, [{ x: 5, y: 5 }, { x: 5, y: 5 }], 3).flat()).not.toHaveLength(0)
   })

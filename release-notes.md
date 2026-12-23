@@ -8,3 +8,4 @@
 - Layers and Library open from the top row, so the drawing has more room.
 - The Details panel is gone. Object data, real distances and master sections are in the right-click menu.
 - Undo and redo are at the right of the top row, beside Record.
+- Radio, radar, wired and jammed links flow smoothly round corners.
