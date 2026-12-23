@@ -9,13 +9,17 @@ export function ZoomControls() {
   return (
     <div className="zoom floating" role="group" aria-label="Zoom" onMouseDown={keepFocus}>
       <button type="button" aria-label="Zoom out" title={'Zoom out' + keysHint('Zoom out')} onClick={() => editor.zoomBy(0.8)}>
-        −
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14" />
+        </svg>
       </button>
       <button type="button" className="zoom-level" title={'Reset to 100%' + keysHint('Zoom to 100%')} onClick={() => editor.resetZoom()}>
         {Math.round(state.camera.zoom * 100)}%
       </button>
       <button type="button" aria-label="Zoom in" title={'Zoom in' + keysHint('Zoom in')} onClick={() => editor.zoomBy(1.25)}>
-        +
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14M12 5v14" />
+        </svg>
       </button>
       <button type="button" title={'Fit everything' + keysHint('Fit everything')} onClick={() => editor.zoomToFit()}>
         Fit
