@@ -56,7 +56,7 @@ window.duranva.onFileRequested(() => void openRequestedFile())
 void openRequestedFile()
 
 /** These work everywhere, even on the home screen and while typing. */
-const fileCommands = ['New drawing', 'Open a file…', 'Save', 'Save as…']
+const fileCommands = ['New drawing', 'Open a file', 'Save', 'Save as']
 
 function onFileShortcut(event: KeyboardEvent): void {
   // Plain letters are for typing. The shortcuts window needs to see every key itself.

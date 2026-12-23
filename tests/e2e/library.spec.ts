@@ -40,7 +40,7 @@ test('favourites are kept at the top of the library', async ({ page }, testInfo)
   await expect(shapes(page)).toHaveCount(1)
 
   // Something the user saved can be one too.
-  await page.getByRole('button', { name: 'Save selection…' }).click()
+  await page.getByRole('button', { name: 'Save selection', exact: true }).click()
   await page.getByRole('dialog').getByRole('textbox').fill('Mast')
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: 'Mast', exact: true }).click({ button: 'right' })

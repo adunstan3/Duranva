@@ -7,7 +7,7 @@ test('saves items to reuse in any drawing, and shares them as a pack', async ({ 
   await draw(page, 'Ellipse', [320, 200], [400, 260])
   await page.keyboard.press('Control+a')
   await page.getByRole('button', { name: 'Library', exact: true }).click()
-  await page.getByRole('button', { name: 'Save selection…' }).click()
+  await page.getByRole('button', { name: 'Save selection', exact: true }).click()
   await page.getByLabel('Name').fill('Relay mast')
   await page.keyboard.press('Enter')
   const tile = page.getByRole('button', { name: 'Relay mast', exact: true })
@@ -19,7 +19,7 @@ test('saves items to reuse in any drawing, and shares them as a pack', async ({ 
 
   const pack = join(folder, 'team.drvapack')
   await chooseFile(app, pack)
-  await page.getByRole('button', { name: 'Share…' }).click()
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
   await expect(page.getByText('Library saved to')).toBeVisible()
   await kill(app)
 

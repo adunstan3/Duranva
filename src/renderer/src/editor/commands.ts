@@ -97,7 +97,7 @@ export const commandGroups = [
     { label: 'Duplicate', shortcut: 'Ctrl+D', isAvailable: hasSelection, run: (e) => e.duplicateSelection() },
     { label: 'Copy style', shortcut: 'Ctrl+Shift+C', isAvailable: hasEditable, run: (e) => e.copyStyle() },
     { label: 'Paste style', shortcut: 'Ctrl+Shift+V', isAvailable: (e) => e.hasCopiedStyle && hasEditable(e), run: (e) => e.pasteStyle() },
-    { label: 'Edit equation…', isAvailable: hasOneEquation, run: (e) => e.startEditing(e.getState().selection[0]!) },
+    { label: 'Edit equation', isAvailable: hasOneEquation, run: (e) => e.startEditing(e.getState().selection[0]!) },
     { label: 'Delete', shortcut: 'Delete', isAvailable: hasEditable, run: (e) => e.deleteSelection() }
   ],
   [
@@ -146,7 +146,7 @@ export const commandGroups = [
     }
   ],
   [
-    { label: 'Object data…', isAvailable: (e) => (onlySelected(e)?.kind ?? 'group') !== 'group', run: (e) => e.openDialog('data') },
+    { label: 'Object data', isAvailable: (e) => (onlySelected(e)?.kind ?? 'group') !== 'group', run: (e) => e.openDialog('data') },
     { label: 'Show real distance', isAvailable: (e) => measured(e, false), run: (e) => e.styleSelection({ showDistance: true }) },
     { label: 'Hide real distance', isAvailable: (e) => measured(e, true), run: (e) => e.styleSelection({ showDistance: false }) },
     {
@@ -163,8 +163,8 @@ export const commandGroups = [
     { label: 'Make this an ordinary section', isAvailable: (e) => selectedPage(e)?.isMaster === true, run: (e) => e.setMaster(selectedPage(e)!.id, false) }
   ],
   [
-    { label: 'Save to my library…', isAvailable: hasSelection, run: (e) => e.openDialog('save-item') },
-    { label: 'Export or print…', shortcut: 'Ctrl+E', isAvailable: () => true, run: (e) => e.openDialog('export') }
+    { label: 'Save to my library', isAvailable: hasSelection, run: (e) => e.openDialog('save-item') },
+    { label: 'Export or print', shortcut: 'Ctrl+E', isAvailable: () => true, run: (e) => e.openDialog('export') }
   ],
   [
     {
@@ -186,9 +186,9 @@ export const commandGroups = [
 
 /** Things that act on the whole drawing, listed in the Tools menu. */
 export const toolCommands: readonly Command[] = [
-  { label: 'Search for anything…', shortcut: 'Ctrl+K', isAvailable: () => true, run: (e) => e.openDialog('search') },
-  { label: 'Find and replace…', shortcut: 'Ctrl+F', isAvailable: () => true, run: (e) => e.openDialog('find') },
-  { label: 'Check spelling…', shortcut: 'F7', isAvailable: () => true, run: (e) => e.openDialog('spelling') },
+  { label: 'Search for anything', shortcut: 'Ctrl+K', isAvailable: () => true, run: (e) => e.openDialog('search') },
+  { label: 'Find and replace', shortcut: 'Ctrl+F', isAvailable: () => true, run: (e) => e.openDialog('find') },
+  { label: 'Check spelling', shortcut: 'F7', isAvailable: () => true, run: (e) => e.openDialog('spelling') },
   {
     label: 'Tidy up',
     shortcut: 'Ctrl+Shift+Y',
@@ -198,23 +198,23 @@ export const toolCommands: readonly Command[] = [
     }
   },
   { label: 'Add master section', isAvailable: () => true, run: (e) => e.addMaster() },
-  { label: 'Map scale…', isAvailable: () => true, run: (e) => e.openDialog('scale') },
+  { label: 'Map scale', isAvailable: () => true, run: (e) => e.openDialog('scale') },
   { label: 'Add or update legend', isAvailable: hasLegendItems, run: (e) => e.addLegend() },
-  { label: 'Version history…', isAvailable: () => true, run: (e) => e.openDialog('versions') },
+  { label: 'Version history', isAvailable: () => true, run: (e) => e.openDialog('versions') },
   {
-    label: 'Save as template…',
+    label: 'Save as template',
     isAvailable: (e) => e.getState().scene.order.length > 0,
     run: (e) => e.openDialog('save-template')
   },
-  { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') }
+  { label: 'Classification', isAvailable: () => true, run: (e) => e.openDialog('marking') }
 ]
 
 const always = () => true
 
 export const helpCommands: readonly Command[] = [
   { label: 'Tutorial', isAvailable: always, run: () => goToStep(0) },
-  { label: 'Keyboard shortcuts…', isAvailable: always, run: (e) => e.openDialog('shortcuts') },
-  { label: 'Report a problem…', isAvailable: always, run: (e, session) => void openFeedback(e).catch(session.report) }
+  { label: 'Keyboard shortcuts', isAvailable: always, run: (e) => e.openDialog('shortcuts') },
+  { label: 'Report a problem', isAvailable: always, run: (e, session) => void openFeedback(e).catch(session.report) }
 ]
 
 /** The View menu, with the names used there. `isOn` is for what can be shown or hidden. */
@@ -267,9 +267,9 @@ const tool = (name: Tool, label: string, shortcut: string): Command => ({
 /** Everything else that has a key or can be searched for. */
 export const generalCommands: readonly Command[] = [
   { label: 'New drawing', shortcut: 'Ctrl+N', isAvailable: always, run: (_e, session) => void session.createNew() },
-  { label: 'Open a file…', shortcut: 'Ctrl+O', isAvailable: always, run: (_e, session) => void session.open() },
+  { label: 'Open a file', shortcut: 'Ctrl+O', isAvailable: always, run: (_e, session) => void session.open() },
   { label: 'Save', shortcut: 'Ctrl+S', isAvailable: always, run: (_e, session) => void session.save() },
-  { label: 'Save as…', shortcut: 'Ctrl+Shift+S', isAvailable: always, run: (_e, session) => void session.saveAs() },
+  { label: 'Save as', shortcut: 'Ctrl+Shift+S', isAvailable: always, run: (_e, session) => void session.saveAs() },
   { label: 'Go to your files', isAvailable: always, run: (_e, session) => void session.goHome() },
   { label: 'Undo', shortcut: 'Ctrl+Z', isAvailable: (e) => e.getState().canUndo, run: (e) => e.undo() },
   { label: 'Redo', shortcut: 'Ctrl+Y', isAvailable: (e) => e.getState().canRedo, run: (e) => e.redo() },
@@ -288,7 +288,7 @@ export const generalCommands: readonly Command[] = [
   tool('text', 'Text', 'T'),
   tool('note', 'Sticky note', 'N'),
   tool('table', 'Table', 'G'),
-  { label: 'Add equation…', shortcut: 'E', isAvailable: always, run: (e) => e.startEquation() },
+  { label: 'Add equation', shortcut: 'E', isAvailable: always, run: (e) => e.startEquation() },
   tool('pen', 'Pen', 'B'),
   tool('highlighter', 'Highlighter', 'M'),
   ...Object.entries(pageFormats).map(
@@ -352,5 +352,5 @@ export function changeShortcut(label: string, keys: string): string | null {
   // Whatever is back to normal needn't be remembered.
   for (const command of allCommands) if (next[command.label] === (command.shortcut ?? '')) delete next[command.label]
   changePreferences({ shortcuts: next })
-  return taken[0]?.label.replace(/…$/, '') ?? null
+  return taken[0]?.label ?? null
 }

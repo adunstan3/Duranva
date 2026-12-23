@@ -28,7 +28,7 @@ function MarkingMenu({ position, onClose }: { position: MenuPosition; onClose: (
       <div role="group">
         <button type="button" role="menuitemradio" aria-checked={isCustom} onClick={choose(() => editor.openDialog('marking'))}>
           <span className="tick" aria-hidden="true">{isCustom ? '✓' : ''}</span>
-          <span className="other-marking">Something else…</span>
+          <span className="other-marking">Something else</span>
         </button>
       </div>
     </MenuAt>

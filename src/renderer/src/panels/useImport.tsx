@@ -32,7 +32,7 @@ export function useImport(close: () => void) {
       </ol>
       <p>PowerPoint files work the same way. To edit an SVG picture, right-click it and choose Turn into shapes.</p>
       <button type="button" className="primary" onClick={() => picker.current!.click()}>
-        Choose files…
+        Choose files
       </button>
     </section>
   )

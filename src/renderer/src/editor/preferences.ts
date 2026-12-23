@@ -9,7 +9,9 @@ export interface Pen {
 /** Commands that had another name before, so that their keys stay as the user set them. */
 const renamed: Record<string, string> = {
   Present: 'Presentation mode',
-  'Show or hide the overview map': 'Show or hide the minimap'
+  'Show or hide the overview map': 'Show or hide the minimap',
+  'Dark mode': 'Switch between light and dark mode',
+  'Light mode': 'Switch between light and dark mode'
 }
 
 /** How this person likes their workspace. Kept on their computer, not in the drawing. */
@@ -62,7 +64,8 @@ function load(): Preferences {
       shortcuts: Object.fromEntries(
         Object.entries(saved.shortcuts ?? {})
           .filter((entry) => typeof entry[1] === 'string')
-          .map(([name, keys]) => [renamed[name] ?? name, keys])
+          // Names used to end in dots when they opened something.
+          .map(([name, keys]) => [renamed[name] ?? name.replace(/…$/, ''), keys])
       ),
       words: Array.isArray(saved.words) ? saved.words.filter((word) => typeof word === 'string') : [],
       favourites: Array.isArray(saved.favourites) ? saved.favourites.filter((id) => typeof id === 'string') : [],

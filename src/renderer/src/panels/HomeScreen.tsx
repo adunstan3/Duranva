@@ -22,7 +22,7 @@ export function HomeScreen() {
           New drawing
         </button>
         <button type="button" onClick={() => void session.open()}>
-          Open a file…
+          Open a file
         </button>
         <ImportButton />
       </div>

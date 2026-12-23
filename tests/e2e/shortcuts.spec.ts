@@ -4,7 +4,7 @@ import { expect, test } from './fixtures'
 test('changes, moves and resets keyboard shortcuts', async ({ page }, testInfo) => {
   const open = async () => {
     await page.getByRole('button', { name: 'Help' }).click()
-    await page.getByRole('button', { name: 'Keyboard shortcuts…' }).click()
+    await page.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click()
   }
   const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
   const row = (name: string) => dialog.getByRole('button', { name: new RegExp(`^Shortcut for ${name}:`) })
@@ -48,4 +48,18 @@ test('changes, moves and resets keyboard shortcuts', async ({ page }, testInfo) 
   await dialog.getByRole('button', { name: 'Done' }).click()
   await canvas.press('Control+d')
   await expect(shapes(page)).toHaveCount(3)
+})
+
+test('shortcuts set under the older names of commands still work', async ({ page }) => {
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('duranva.preferences') ?? '{}')
+    localStorage.setItem('duranva.preferences', JSON.stringify({ ...saved, shortcuts: { 'Map scale…': 'F9', 'Dark mode': 'F8' } }))
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'New drawing' }).click()
+  await draw(page, 'Rectangle', [250, 200], [350, 260])
+  await page.locator('.canvas').press('F8')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.locator('.canvas').press('F9')
+  await expect(page.getByRole('dialog', { name: 'Map scale' })).toBeVisible()
 })

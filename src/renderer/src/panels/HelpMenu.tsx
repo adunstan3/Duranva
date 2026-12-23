@@ -85,11 +85,11 @@ export function HelpMenu() {
                 Check for updates
               </button>
               <button type="button" disabled={isBusy} onClick={() => void api.installUpdateFile()}>
-                Install from a file…
+                Install from a file
               </button>
               {previous && (
                 <button type="button" disabled={isBusy} onClick={() => void api.installPreviousVersion()}>
-                  Return to version {previous}…
+                  Return to version {previous}
                 </button>
               )}
               {state.status === 'available' && (

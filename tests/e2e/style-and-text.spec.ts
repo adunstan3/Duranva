@@ -271,7 +271,7 @@ test('text can be struck through, or a list', async ({ page, app, folder, launch
   await chooseFile(app, target)
   await page.keyboard.press('Control+e')
   await page.getByRole('radio', { name: /^PowerPoint/ }).check()
-  await page.getByRole('button', { name: 'Export…' }).click()
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const slide = strFromU8(unzipSync(await readFile(target))['ppt/slides/slide1.xml']!)
   expect(slide.match(/buAutoNum/g)).toHaveLength(3)

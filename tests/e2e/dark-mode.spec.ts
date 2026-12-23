@@ -8,13 +8,16 @@ test('dark mode is remembered and leaves the drawing as it is', async ({ app, pa
   const drawing = () => page.locator('.canvas > g').first().innerHTML()
   const before = await drawing()
   await page.getByRole('button', { name: 'Tools', exact: true }).click()
-  await expect(page.getByRole('menuitem', { name: 'Classification…' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Classification', exact: true })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: /mode/ })).toHaveCount(0)
   // One entry in the View menu goes back and forth.
   const switchTo = async (mode: string, other: string) => {
     await page.getByRole('button', { name: 'View', exact: true }).click()
     await expect(page.getByRole('menuitem', { name: `Switch to ${other} mode` })).toHaveCount(0)
     await page.screenshot({ path: testInfo.outputPath(`to-${mode}.png`) })
+    // The names in the menu line up, whether or not they have keys.
+    const starts = await page.getByRole('menu', { name: 'View' }).locator('.tick + span').evaluateAll((names) => names.map((name) => Math.round(name.getBoundingClientRect().left)))
+    expect(new Set(starts).size).toBe(1)
     await page.getByRole('menuitem', { name: `Switch to ${mode} mode` }).click()
   }
   await switchTo('dark', 'light')

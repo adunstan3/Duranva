@@ -10,12 +10,12 @@ test('saves a report without the picture or drawing unless they are ticked', asy
   await page.evaluate((home) => console.error(`Test problem in ${home}\\plan.drva`), homedir())
   const save = async (name: string) => {
     await chooseFile(app, join(folder, name))
-    await page.getByRole('button', { name: 'Save report…' }).click()
+    await page.getByRole('button', { name: 'Save report', exact: true }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     return unzipSync(await readFile(join(folder, name)))
   }
   await page.getByRole('button', { name: 'Help' }).click()
-  await page.getByRole('button', { name: 'Report a problem…' }).click()
+  await page.getByRole('button', { name: 'Report a problem', exact: true }).click()
   await page.getByLabel('What happened').fill('The line vanished')
   const plain = await save('plain.zip')
   expect(Object.keys(plain)).toEqual(['report.txt', 'log.txt'])
@@ -24,7 +24,7 @@ test('saves a report without the picture or drawing unless they are ticked', asy
   expect(strFromU8(plain['log.txt']!)).not.toContain(homedir())
 
   await page.getByRole('button', { name: 'Help' }).click()
-  await page.getByRole('button', { name: 'Report a problem…' }).click()
+  await page.getByRole('button', { name: 'Report a problem', exact: true }).click()
   await page.getByLabel('Add this picture of the window').check()
   await page.getByLabel('Add this drawing').check()
   await page.screenshot({ path: testInfo.outputPath('feedback.png') })
@@ -42,7 +42,7 @@ test('a crash in the interface keeps the drawing and can be reported', async ({ 
   })
   await page.locator('.canvas').press('Control+e')
   await expect(page.getByText('Something went wrong')).toBeVisible()
-  await page.getByRole('button', { name: 'Report a problem…' }).click()
+  await page.getByRole('button', { name: 'Report a problem', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Report a problem' })).toBeVisible()
   await page.getByRole('button', { name: 'Cancel' }).click()
   await page.screenshot({ path: testInfo.outputPath('crash.png') })

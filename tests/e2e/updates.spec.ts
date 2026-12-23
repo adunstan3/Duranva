@@ -132,7 +132,7 @@ base('installs from a file, and only from an installer', async ({ app, page, fol
   const wrong = join(folder, 'Duranva-Setup-9.0.0.exe')
   await writeFile(wrong, 'not a program')
   await chooseFile(app, wrong)
-  await updates.getByRole('button', { name: 'Install from a file…' }).click()
+  await updates.getByRole('button', { name: 'Install from a file', exact: true }).click()
   await expect(updates.getByRole('status')).toContainText('Choose a file named like')
   await page.screenshot({ path: testInfo.outputPath('updates.png') })
 
@@ -141,7 +141,7 @@ base('installs from a file, and only from an installer', async ({ app, page, fol
     dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false })
   })
   const closed = app.waitForEvent('close')
-  await updates.getByRole('button', { name: 'Install from a file…' }).click()
+  await updates.getByRole('button', { name: 'Install from a file', exact: true }).click()
   await closed
   expect(JSON.parse(await readFile(record, 'utf8'))).toEqual({ path: wrong, args: ['--updated', '/S', '--force-run'] })
 })
@@ -164,7 +164,7 @@ test('returns to the previous version, and keeps this one', async ({ folder, lau
   await catchInstaller(app, record)
   await offerIn(page).getByRole('button', { name: 'Not now' }).click()
   await page.getByTitle('Version and updates').click()
-  const back = page.getByRole('button', { name: 'Return to version 0.0.1…' })
+  const back = page.getByRole('button', { name: 'Return to version 0.0.1', exact: true })
   await expect(back).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('previous.png') })
 
