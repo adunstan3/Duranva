@@ -5,3 +5,4 @@
 - Names in the details are centred over their settings.
 - The lock is with the details of what is selected.
 - The dropper shows the pixels around the mouse enlarged, and has a tidier icon. It replaces "Pick from the drawing".
+- Table columns keep their width while you type, until the words no longer fit.

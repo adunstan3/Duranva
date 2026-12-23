@@ -24,8 +24,22 @@ it('gives wide columns more room and always fills the width', () => {
   const { columns, rows, cells } = layoutTable({ ...table([['No', 'Description of the equipment'], ['1', 'Radio']]), height: 200 })
   expect(total(columns)).toBeCloseTo(400)
   expect(total(rows)).toBeCloseTo(200)
-  expect(columns[1]).toBeGreaterThan(columns[0]! * 2)
+  // Its words need more than half, and the other column has some to spare.
+  expect(columns[1]).toBeGreaterThan(220)
   expect(cells).toHaveLength(4)
+})
+
+it('keeps the columns still for as long as the words fit', () => {
+  const widths = (...cells: string[]) => layoutTable(table([cells, ['', '', '', '']], 480)).columns
+  for (const cells of [['', '', '', ''], ['a', '', '', ''], ['Radio', 'x', '', 'UHF']]) {
+    for (const width of widths(...cells)) expect(width).toBeCloseTo(120)
+  }
+  // Then only as much as it needs, shared equally by the others.
+  const grown = widths('Northern relay station', '', 'UHF', '')
+  expect(grown[0]).toBeGreaterThan(120)
+  expect(grown[1]).toBeCloseTo(grown[2]!)
+  expect(grown[2]).toBeCloseTo(grown[3]!)
+  expect(total(grown)).toBeCloseTo(480)
 })
 
 it('wraps long words into taller rows when there is no room', () => {

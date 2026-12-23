@@ -80,7 +80,10 @@ const headerStyle = (element: SceneElement): SceneElement => ({
 
 const paddingOf = ({ fontSize }: SceneElement) => ({ x: fontSize * 0.5, y: fontSize * 0.3 })
 
-/** Gives each column the room its words need, as far as the table is wide enough. */
+/**
+ * Every column is equally wide until the words in one no longer fit. It then takes room from the
+ * others, as far as they can spare it.
+ */
 function columnWidths(element: SceneElement): number[] {
   const { cells, width, fontSize, hasHeader } = element
   const { x: padding } = paddingOf(element)
@@ -97,6 +100,15 @@ function columnWidths(element: SceneElement): number[] {
   )
   const given = [...wanted]
   let room = width
+  if (wanted.reduce((sum, size) => sum + size, 0) <= width) {
+    // The widest first: whatever they need beyond an equal share is taken from the rest.
+    const widest = wanted.map((size, i) => ({ size, i })).sort((a, b) => b.size - a.size)
+    widest.forEach(({ size, i }, done) => {
+      given[i] = Math.max(size, room / (widest.length - done))
+      room -= given[i]!
+    })
+    return given
+  }
   const bySize = wanted.map((size, i) => ({ size, i })).sort((a, b) => a.size - b.size)
   bySize.forEach(({ size, i }, done) => {
     given[i] = Math.min(size, room / (bySize.length - done))
