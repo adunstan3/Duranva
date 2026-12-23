@@ -14,12 +14,12 @@ it('exports a page with only what is on it', () => {
   expect(pictureTarget(scene, 'All')!.elements).toHaveLength(3)
 })
 
-it('leaves room for borders and leaves out hidden things', () => {
+it('leaves room for borders and the classification, and leaves out hidden things', () => {
   const editor = new Editor()
   editor.addShape('rectangle', { x: 0, y: 0, width: 100, height: 100 })
   editor.styleSelection({ strokeWidth: 10 })
   editor.addShape('ellipse', { x: 500, y: 0, width: 50, height: 50 })
   editor.toggleFlag('hidden')
-  expect(pictureTarget(editor.getState().scene, 'All')!.bounds).toEqual({ x: -5, y: -5, width: 110, height: 110 })
+  expect(pictureTarget(editor.getState().scene, 'All')!.bounds).toEqual({ x: -5, y: -5 - 14, width: 110, height: 110 + 28 })
   expect(pictureTarget(new Editor().getState().scene, 'All')).toBeNull()
 })

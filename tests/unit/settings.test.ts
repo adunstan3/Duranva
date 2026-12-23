@@ -5,13 +5,14 @@ import { pageTargets, pictureTarget } from '../../src/renderer/src/export/target
 import { markings, parseSettings, readableOn } from '../../src/renderer/src/scene/settings'
 
 const secret = markings.find((m) => m.text === 'SECRET')!
+const unclassified = markings.find((m) => m.text === 'UNCLASSIFIED')!
 
 it('saves, undoes and redoes the classification with the drawing', () => {
   const editor = new Editor()
   editor.changeSettings({ marking: secret })
   expect(decodeDrawing(encodeDrawing(editor.getState().scene)).settings.marking).toEqual(secret)
   editor.undo()
-  expect(editor.getState().scene.settings.marking).toBeNull()
+  expect(editor.getState().scene.settings.marking).toEqual(unclassified)
   editor.redo()
   expect(editor.getState().scene.settings.marking).toEqual(secret)
 })
@@ -19,6 +20,7 @@ it('saves, undoes and redoes the classification with the drawing', () => {
 it('marks every export, and leaves room for the bands around a picture', () => {
   const editor = new Editor()
   editor.addPage('slide')
+  editor.changeSettings({ marking: null })
   const plain = pictureTarget(editor.getState().scene, 'All')!
   editor.changeSettings({ marking: secret })
   const { scene } = editor.getState()
@@ -38,4 +40,20 @@ it('ignores damaged settings', () => {
 
 it('picks readable text for each band', () => {
   expect(markings.map((m) => readableOn(m.colour))).toEqual(['#FFFFFF', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#000000'])
+})
+
+it('starts new drawings as unclassified, but never guesses for one that was saved without a marking', () => {
+  const editor = new Editor()
+  expect(editor.getState().scene.settings.marking).toEqual(unclassified)
+  editor.changeSettings({ marking: null })
+  expect(decodeDrawing(encodeDrawing(editor.getState().scene)).settings.marking).toBeNull()
+})
+
+it('keeps the marking when going back to a version without one', () => {
+  const editor = new Editor()
+  editor.changeSettings({ marking: null })
+  editor.saveVersion('Old')
+  editor.changeSettings({ marking: secret })
+  editor.restoreVersion(editor.getState().scene.settings.versions[0]!.id)
+  expect(editor.getState().scene.settings.marking).toEqual(secret)
 })

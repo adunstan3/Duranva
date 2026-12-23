@@ -562,12 +562,12 @@ export class Editor {
 
   /** Goes back to a version, after keeping one of how things are now. */
   restoreVersion(id: string): void {
-    const { versions } = this.state.scene.settings
+    const { versions, marking } = this.state.scene.settings
     const version = versions.find((each) => each.id === id)
     if (!version) return
     const wanted = sceneOf(version)
     const kept = [...versions, this.versionNow(`Before going back to ${version.name}`)]
-    this.commit([{ type: 'replace', scene: { ...wanted, settings: { ...wanted.settings, versions: kept } } }], [])
+    this.commit([{ type: 'replace', scene: { ...wanted, settings: { ...wanted.settings, marking: wanted.settings.marking ?? marking, versions: kept } } }], [])
     this.zoomToFit()
   }
 

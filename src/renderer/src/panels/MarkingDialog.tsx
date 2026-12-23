@@ -7,15 +7,15 @@ export function MarkingDialog() {
   const { editor, state } = useEditor()
   const { marking } = state.scene.settings
   const isStandard = !marking || markings.some((m) => m.text === marking.text && m.colour === marking.colour)
-  const [choice, setChoice] = useState(marking ? (isStandard ? marking.text : 'custom') : 'none')
+  const [choice, setChoice] = useState(marking ? (isStandard ? marking.text : 'custom') : null)
   const [text, setText] = useState(marking?.text ?? '')
   const [colour, setColour] = useState(marking?.colour ?? '#084A79')
   const close = () => editor.openDialog(null)
   const isCustom = choice === 'custom'
 
   const save = () => {
-    const standard = markings.find((m) => m.text === choice) ?? null
-    editor.changeSettings({ marking: isCustom ? { text: text.trim(), colour } : standard })
+    const chosen = isCustom ? { text: text.trim(), colour } : markings.find((m) => m.text === choice)
+    if (chosen) editor.changeSettings({ marking: chosen })
     close()
   }
 
@@ -41,15 +41,15 @@ export function MarkingDialog() {
           <button type="button" onClick={close}>
             Cancel
           </button>
-          <button type="button" className="primary" disabled={isCustom && !text.trim()} onClick={save}>
+          <button type="button" className="primary" disabled={!choice || (isCustom && !text.trim())} onClick={save}>
             Apply
           </button>
         </>
       }
     >
-      <p>Shown at the top and bottom of every section, export and printout of this drawing.</p>
+      <p>Shown at the top and bottom of the canvas, and of every section, export and printout of this drawing.</p>
+      {!marking && <p>This drawing has no classification yet. Choose one.</p>}
       <div className="choices">
-        {option('none', 'No marking')}
         {markings.map((m) => option(m.text, m.text, m.colour))}
         {option('custom', 'Something else')}
       </div>

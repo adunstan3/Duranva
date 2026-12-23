@@ -1,6 +1,7 @@
 import type { DuranvaApi, FileInfo, SaveRequest, SaveResult } from '../../../shared/api'
 import type { Editor } from '../editor/editor'
 import { emptyScene, type Scene } from '../scene/model'
+import { defaultSettings } from '../scene/settings'
 import { decodeDrawing, encodeDrawing, UnreadableFileError } from './drva'
 
 /** Where the open drawing is kept: in a file, or as a draft until the user picks one. */
@@ -182,7 +183,7 @@ export class DocumentSession {
   async createNew(template?: Scene): Promise<void> {
     if (!(await this.leave())) return
     this.show({ draftId: crypto.randomUUID() }, emptyScene)
-    if (template) this.editor.load({ ...template, settings: { ...template.settings, template: null } })
+    if (template) this.editor.load({ ...template, settings: { ...template.settings, template: null, marking: template.settings.marking ?? defaultSettings.marking } })
   }
 
   /** Opens a known file, or asks for one. */

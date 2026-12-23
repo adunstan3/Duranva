@@ -37,11 +37,9 @@ export interface Settings {
   readonly layerSets: readonly LayerSet[]
   /** Turns lengths on the canvas into real distances. */
   readonly scale: MapScale | null
-  /** The classification shown at the top and bottom of every page, export and printout. */
+  /** The classification shown at the top and bottom of every page, export and printout. Only missing from drawings made before every one had to have it. */
   readonly marking: Marking | null
 }
-
-export const defaultSettings: Settings = { marking: null, scale: null, layerSets: [], template: null, versions: [] }
 
 /** The usual markings and their standard colours. */
 export const markings: readonly Marking[] = [
@@ -51,6 +49,8 @@ export const markings: readonly Marking[] = [
   { text: 'SECRET', colour: '#C8102E' },
   { text: 'TOP SECRET', colour: '#FF8C00' }
 ]
+
+export const defaultSettings: Settings = { marking: markings[0]!, scale: null, layerSets: [], template: null, versions: [] }
 
 export const isColour = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
 
@@ -75,6 +75,7 @@ export function parseSettings(input: unknown): Settings {
   const { perPixel, unit } = (scale ?? {}) as Record<string, unknown>
   const isScaled = typeof perPixel === 'number' && Number.isFinite(perPixel) && perPixel > 0 && typeof unit === 'string' && Object.hasOwn(distanceUnits, unit)
   const { text, colour } = (marking ?? {}) as Record<string, unknown>
+  // Never guesses a classification: a drawing without one stays unmarked until someone chooses.
   const isMarked = typeof text === 'string' && text.trim() !== '' && isColour(colour)
   return {
     // Read separately, because each one holds a drawing of its own.
