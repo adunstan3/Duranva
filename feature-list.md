@@ -7,7 +7,7 @@
   - Interface fonts: Space Grotesk for headings and Raleway for everything else. Calibri stays the default for text on the canvas.
   - App logo: a thicker version of the "D" from the wordmark, with a transparent background, in the app's upper-left corner (blue on light backgrounds, white on dark ones). The Windows taskbar icon is the blue D on a white rounded tile, [durandal-app-icon.ico](branding/durandal-app-icon.ico). Files are in [branding](branding/).
 - **Canvas:** infinite canvas with a light grey dot grid, fixed-size pages and slides, and named white sections that carry their contents when moved.
-- **Shapes:** fill, background, opacity, borders, double-click to add text, and separate text boxes.
+- **Shapes:** rectangles, ellipses, triangles, diamonds, and polygons or stars with any number of sides from 3 to 100. Fill, background, opacity, borders, double-click to add text, and separate text boxes.
 - **Arrows:** snap to shapes, stay attached, draggable bends, and tidy elbow routing.
 - **Organising:** layers and ordering, lock and unlock, named groups, and a layers tree on the left.
 - **Editing basics:** undo and redo, copy, paste and duplicate, multi-select, align and distribute, snapping guides, zoom and pan, and keyboard shortcuts.
@@ -18,6 +18,8 @@
 - **Rulers:** rulers along the edges of the workspace.
 - **Export:** from a selection, a section or an individual slide. PNG is the priority, then PDF, then SVG if time allows.
 - **Printing:** send a page or slide straight to a printer through the Windows print dialog.
+- **Canva import:** bring existing Canva drawings into Duranva, keeping them as editable as possible.
+- **Screen recording:** a button in the top bar that records the app window to a video file, so beta testers can show bugs. It records only Duranva, shows clearly when it's on, and never sends anything by itself.
 - **Library:** milsymbol military symbols, free icons for cars, planes and soldiers, a large custom antenna set, and terrain icons.
 - **Updates:** on launch, checks the releases in the private Duranva repo using a bundled read-only token, with a manual update file as the offline fallback. The app is for internal company use and its source is delivered with it, so a separate releases-only repo isn't needed. The token must be limited to reading this one repo, and is added at build time rather than committed.
 - **Future:** collaborative editing server, with stable IDs designed in now.
