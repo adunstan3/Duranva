@@ -11,11 +11,10 @@ import {
   type Echelon
 } from '../library/military'
 import { SymbolArt } from '../library/SymbolArt'
+import { OwnLibrary } from './OwnLibrary'
+import { symbolType } from './symbolType'
 import { LayersPanel } from './LayersPanel'
 import type { MenuPosition } from './ContextMenu'
-
-/** Marks a library symbol being dragged to the canvas. */
-export const symbolType = 'application/x-duranva-symbol'
 
 function Tile({ id }: { id: string }) {
   const { editor } = useEditor()
@@ -82,6 +81,7 @@ function LibraryPanel() {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
+      <OwnLibrary matches={(text) => words.every((word) => text.toLowerCase().includes(word))} />
       {categories.map((category) => {
         const ids = found.filter((item) => item.category === category).map((item) => item.id)
         return ids.length > 0 && <Group key={category} title={category} ids={ids} />

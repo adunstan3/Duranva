@@ -4,6 +4,7 @@ import icon from '../../branding/durandal-app-icon.ico?asset'
 import { channels } from '../shared/api'
 import { registerExportHandlers } from './export'
 import { allowFile, registerFileHandlers } from './files'
+import { registerLibraryHandlers } from './library'
 import { registerRecordingHandlers } from './recordings'
 import { cancelInstall, registerUpdateHandlers, runInstall } from './updates'
 
@@ -117,6 +118,7 @@ else {
     })
     registerFileHandlers(() => window)
     registerExportHandlers(() => window)
+    registerLibraryHandlers()
     registerRecordingHandlers(() => window)
     registerUpdateHandlers(() => window)
     createWindow()
