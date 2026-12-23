@@ -1,0 +1,84 @@
+import { isLocked } from '../scene/tree'
+import type { Editor } from './editor'
+
+export interface Command {
+  readonly label: string
+  /** As shown to the user, such as `Ctrl+Shift+G`. */
+  readonly shortcut?: string
+  readonly isAvailable: (editor: Editor) => boolean
+  readonly run: (editor: Editor) => void
+}
+
+const hasSelection = (editor: Editor) => editor.getState().selection.length > 0
+const hasEditable = (editor: Editor) => {
+  const { scene, selection } = editor.getState()
+  return selection.some((id) => !isLocked(scene, id))
+}
+const all = (flag: 'locked' | 'hidden') => (editor: Editor) => {
+  const { scene, selection } = editor.getState()
+  return selection.length > 0 && selection.every((id) => scene.elements[id]?.[flag])
+}
+
+/** Everything that acts on the selection. Shared by the keyboard and the right-click menu. */
+export const commandGroups = [
+  [
+    // These three go through the browser, which raises the matching clipboard event.
+    { label: 'Cut', shortcut: 'Ctrl+X', isAvailable: hasEditable, run: () => document.execCommand('cut') },
+    { label: 'Copy', shortcut: 'Ctrl+C', isAvailable: hasSelection, run: () => document.execCommand('copy') },
+    { label: 'Paste', shortcut: 'Ctrl+V', isAvailable: () => true, run: () => void window.duranva.paste() },
+    { label: 'Duplicate', shortcut: 'Ctrl+D', isAvailable: hasSelection, run: (e) => e.duplicateSelection() },
+    { label: 'Delete', shortcut: 'Delete', isAvailable: hasEditable, run: (e) => e.deleteSelection() }
+  ],
+  [
+    {
+      label: 'Group',
+      shortcut: 'Ctrl+G',
+      isAvailable: (e) => hasEditable(e) && e.getState().selection.length > 1,
+      run: (e) => e.groupSelection()
+    },
+    {
+      label: 'Ungroup',
+      shortcut: 'Ctrl+Shift+G',
+      isAvailable: (e) => {
+        const { scene, selection } = e.getState()
+        return selection.some((id) => scene.elements[id]?.kind === 'group' && !isLocked(scene, id))
+      },
+      run: (e) => e.ungroupSelection()
+    }
+  ],
+  [
+    { label: 'Bring to front', shortcut: 'Ctrl+Shift+]', isAvailable: hasEditable, run: (e) => e.arrangeSelection('front') },
+    { label: 'Bring forward', shortcut: 'Ctrl+]', isAvailable: hasEditable, run: (e) => e.arrangeSelection('forward') },
+    { label: 'Send backward', shortcut: 'Ctrl+[', isAvailable: hasEditable, run: (e) => e.arrangeSelection('backward') },
+    { label: 'Send to back', shortcut: 'Ctrl+Shift+[', isAvailable: hasEditable, run: (e) => e.arrangeSelection('back') }
+  ],
+  [
+    {
+      label: 'Lock',
+      shortcut: 'Ctrl+L',
+      isAvailable: (e) => hasSelection(e) && !all('locked')(e),
+      run: (e) => e.toggleFlag('locked')
+    },
+    { label: 'Unlock', shortcut: 'Ctrl+L', isAvailable: all('locked'), run: (e) => e.toggleFlag('locked') },
+    {
+      label: 'Hide',
+      shortcut: 'Ctrl+Shift+H',
+      isAvailable: (e) => hasSelection(e) && !all('hidden')(e),
+      run: (e) => e.toggleFlag('hidden')
+    },
+    { label: 'Show', shortcut: 'Ctrl+Shift+H', isAvailable: all('hidden'), run: (e) => e.toggleFlag('hidden') }
+  ]
+] as const satisfies readonly (readonly Command[])[]
+
+const clipboardShortcuts = ['Ctrl+X', 'Ctrl+C', 'Ctrl+V']
+
+const codes: Record<string, string> = { BracketLeft: '[', BracketRight: ']' }
+
+export function findCommand(event: KeyboardEvent, editor: Editor): Command | undefined {
+  const key = codes[event.code] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key)
+  const pressed = `${event.ctrlKey ? 'Ctrl+' : ''}${event.shiftKey ? 'Shift+' : ''}${key}`
+  // The browser turns these keys into clipboard events by itself.
+  if (clipboardShortcuts.includes(pressed)) return undefined
+  const commands: readonly Command[] = commandGroups.flat()
+  return commands.find((command) => command.shortcut === pressed && command.isAvailable(editor))
+}

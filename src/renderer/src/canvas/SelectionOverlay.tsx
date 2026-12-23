@@ -12,7 +12,13 @@ function handlePosition(box: Bounds, handle: Handle): { x: number; y: number } {
 }
 
 /** Drawn in screen units so outlines and handles stay the same size at any zoom. */
-export function SelectionOverlay({ elements, camera }: { elements: readonly SceneElement[]; camera: Camera }) {
+interface Props {
+  elements: readonly SceneElement[]
+  camera: Camera
+  locked: boolean
+}
+
+export function SelectionOverlay({ elements, camera, locked }: Props) {
   const bounds = unionBounds(elements)
   if (!bounds) return null
   const box = toScreen(camera, bounds)
@@ -20,8 +26,9 @@ export function SelectionOverlay({ elements, camera }: { elements: readonly Scen
     <g className="selection">
       {elements.length > 1 &&
         elements.map((element) => <rect key={element.id} className="outline" {...toScreen(camera, element)} />)}
-      <rect className="outline" data-testid="selection-box" {...box} />
+      <rect className={locked ? 'outline locked' : 'outline'} data-testid="selection-box" {...box} />
       {handles.map((handle) => {
+        if (locked) return null
         if (elements.length === 1 && elements[0]?.kind === 'text' && (handle === 'n' || handle === 's')) return null
         // Side handles would cover the corners of a very small box.
         const horizontal = handle === 'n' || handle === 's'

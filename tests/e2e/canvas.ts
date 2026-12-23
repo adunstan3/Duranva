@@ -5,7 +5,7 @@ export type Box = { x: number; y: number; width: number; height: number }
 
 export const shapes = (page: Page) => page.locator('.canvas [data-element-id]')
 export const selection = (page: Page) => page.getByTestId('selection-box')
-export const layer = (page: Page, name: string) => page.getByRole('complementary', { name: 'Layers' }).getByRole('button', { name })
+export const layer = (page: Page, name: string) => page.getByRole('complementary', { name: 'Layers' }).locator('.layer-name', { hasText: name })
 
 /** Positions in these tests are relative to the canvas. */
 export async function at(page: Page, x: number, y: number): Promise<[number, number]> {

@@ -7,8 +7,12 @@ export type ElementId = string
 
 export const shapeKinds = ['rectangle', 'ellipse', 'triangle', 'diamond'] as const
 export type ShapeKind = (typeof shapeKinds)[number]
-/** A `text` element is a box whose height always follows its text. */
-export type ElementKind = ShapeKind | 'text'
+/**
+ * A `text` element is a box whose height always follows its text. A `group` has no position or
+ * style of its own: those belong to the elements inside it.
+ */
+export const elementKinds = [...shapeKinds, 'text', 'group'] as const
+export type ElementKind = (typeof elementKinds)[number]
 
 export interface ElementStyle {
   /** A hex colour, or `transparent`. */
@@ -34,6 +38,10 @@ export interface SceneElement extends ElementStyle {
   readonly id: ElementId
   readonly kind: ElementKind
   readonly name: string
+  /** The container this element is in. */
+  readonly parent: ElementId | null
+  readonly locked: boolean
+  readonly hidden: boolean
   readonly x: number
   readonly y: number
   readonly width: number
@@ -52,6 +60,7 @@ export interface Scene {
 export type Operation =
   | { readonly type: 'add'; readonly element: SceneElement; readonly index: number }
   | { readonly type: 'remove'; readonly id: ElementId }
+  | { readonly type: 'reorder'; readonly id: ElementId; readonly index: number }
   | { readonly type: 'update'; readonly id: ElementId; readonly patch: ElementPatch }
 
 export const emptyScene: Scene = { elements: {}, order: [] }
@@ -88,6 +97,14 @@ export function applyOperation(scene: Scene, operation: Operation): { scene: Sce
       return {
         scene: { elements, order: scene.order.toSpliced(index, 1) },
         inverse: { type: 'add', element, index }
+      }
+    }
+    case 'reorder': {
+      const { id, index } = operation
+      const previous = scene.order.indexOf(getElement(scene, id).id)
+      return {
+        scene: { ...scene, order: scene.order.toSpliced(previous, 1).toSpliced(index, 0, id) },
+        inverse: { type: 'reorder', id, index: previous }
       }
     }
     case 'update': {

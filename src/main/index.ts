@@ -43,6 +43,7 @@ app.setAppUserModelId('us.durandal.duranva')
 void app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
   ipcMain.handle(channels.getVersion, () => app.getVersion())
+  ipcMain.handle(channels.paste, (event) => event.sender.paste())
   createWindow()
 })
 

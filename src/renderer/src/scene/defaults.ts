@@ -29,5 +29,5 @@ const textStyle: ElementStyle = {
 
 export function createElement(kind: ElementKind, bounds: Bounds, name = ''): SceneElement {
   const style = kind === 'text' ? textStyle : shapeStyle
-  return { id: crypto.randomUUID(), kind, name, ...bounds, ...style, text: '' }
+  return { id: crypto.randomUUID(), kind, name, parent: null, locked: false, hidden: false, ...bounds, ...style, text: '' }
 }
