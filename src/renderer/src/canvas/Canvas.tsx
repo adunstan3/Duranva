@@ -4,6 +4,7 @@ import { connect, type Connection } from '../arrows/connect'
 import { findSnap, type Snap } from '../arrows/attach'
 import { constrainAngle, dragHandle, handlesOf, removeStretch, tidyBends, type ArrowHandle } from '../arrows/handles'
 import { solveArrow } from '../arrows/solve'
+import { straightEnd, straighteningNudge, type StraightEnd } from '../arrows/straight'
 import { usePreferences } from '../editor/preferences'
 import { snapMove, snapResize, type Guide } from '../editor/snapping'
 import { movePatches, resizePatches, rotatePatches } from '../editor/transform'
@@ -22,7 +23,7 @@ import {
 } from '../scene/geometry'
 import { createElement } from '../scene/defaults'
 import { regularProportion } from '../scene/outline'
-import { elementsInOrder, type ElementId, type ElementKind, type SceneElement } from '../scene/model'
+import { elementsInOrder, type ElementId, type ElementKind, type ElementPatch, type SceneElement } from '../scene/model'
 import { masterContents } from '../scene/masters'
 import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
 import { ArrowOverlay, SnapOverlay } from './ArrowOverlay'
@@ -48,6 +49,8 @@ import { useShortcuts } from './useShortcuts'
 const dragThreshold = 3
 /** How close, in screen pixels, something has to be to line up with something else. */
 const snapReach = 6
+/** A little further, because a tiny step in an arrow is so easy to miss. */
+const straightReach = 9
 /** How far, in screen pixels, a stroke may differ from what was drawn. */
 const penDetail = 0.6
 const clickSize = { width: 160, height: 120 }
@@ -135,6 +138,19 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   /** Holding Ctrl keeps an arrow end from sticking to shapes. */
   function snapFor(event: ReactPointerEvent, point: Point): Snap | null {
     return event.ctrlKey ? null : findSnap(visibleElements(scene), point, camera.zoom)
+  }
+
+  /** Moves a dragged arrow end a little if that makes the arrow straight. */
+  function straighten(
+    event: ReactPointerEvent,
+    arrow: SceneElement,
+    isStart: boolean,
+    to: Point,
+    near: Snap | null,
+    withEnd: (point: Point, snap: Snap | null) => ElementPatch
+  ): StraightEnd | null {
+    if (event.ctrlKey || event.shiftKey) return null
+    return straightEnd(arrow, isStart, to, near, straightReach / camera.zoom, lookup, withEnd)
   }
 
   /** What a dragged shape can line up with: everything else in view, except arrows. */
@@ -296,25 +312,35 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       }
       case 'draw-arrow': {
         const origin = current.arrow.points[0]!
-        const found = snapFor(event, to)
-        const end = found?.point ?? (event.shiftKey ? constrainAngle(origin, to) : to)
-        const arrow = { ...current.arrow, points: [origin, end], endAttachment: found?.attachment ?? null }
+        const near = snapFor(event, to)
+        const withEnd = (end: Point, snap: Snap | null) => ({ points: [origin, end], endAttachment: snap?.attachment ?? null })
+        const straight = straighten(event, current.arrow, false, to, near, withEnd)
+        const found = straight ? straight.snap : near
+        const end = straight?.point ?? found?.point ?? (event.shiftKey ? constrainAngle(origin, to) : to)
+        const arrow = { ...current.arrow, ...withEnd(end, found) }
         setSnap(found)
         setDrawnArrow({ ...arrow, ...solveArrow(arrow, lookup) })
         break
       }
       case 'connect': {
         const { source, side } = current
-        const found = event.ctrlKey ? null : findSnap(visibleElements(scene), to, camera.zoom, source.id)
+        const near = event.ctrlKey ? null : findSnap(visibleElements(scene), to, camera.zoom, source.id)
+        const straight = straighten(event, connect(source, side, to, near).arrow, false, to, near, (end, snap) => connect(source, side, end, snap).arrow)
+        const found = straight ? straight.snap : near
         setSnap(found)
-        setConnection(connect(source, side, to, found))
+        setConnection(connect(source, side, straight?.point ?? to, found))
         break
       }
       case 'reshape': {
         const { arrow, handle } = current
-        const found = handle.type === 'end' ? snapFor(event, to) : null
+        const near = handle.type === 'end' ? snapFor(event, to) : null
         const neighbour = handle.type === 'end' ? arrow.points.at(handle.index === 0 ? 1 : -2)! : null
-        const target = neighbour && event.shiftKey ? constrainAngle(neighbour, to) : to
+        const straight =
+          handle.type === 'end'
+            ? straighten(event, arrow, handle.index === 0, to, near, (end, snap) => dragHandle(arrow, handle, end, snap))
+            : null
+        const found = straight ? straight.snap : near
+        const target = straight?.point ?? (neighbour && event.shiftKey ? constrainAngle(neighbour, to) : to)
         setSnap(found)
         editor.setPreview({ [arrow.id]: dragHandle(arrow, handle, target, found, event.ctrlKey ? 0 : snapReach / camera.zoom) })
         break
@@ -327,7 +353,12 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         const box = unionBounds(shapes.map(boundsOf))
         const snapped =
           box && !event.ctrlKey
-            ? snapMove({ ...box, x: box.x + delta.x, y: box.y + delta.y }, current.targets, snapReach / camera.zoom)
+            ? snapMove(
+                { ...box, x: box.x + delta.x, y: box.y + delta.y },
+                current.targets,
+                snapReach / camera.zoom,
+                straighteningNudge(scene, current.elements, delta, straightReach / camera.zoom)
+              )
             : null
         const { x, y } = snapped?.nudge ?? { x: 0, y: 0 }
         setGuides(snapped?.guides ?? [])

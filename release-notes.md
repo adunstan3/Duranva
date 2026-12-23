@@ -1,3 +1,4 @@
 # 0.3.3
 
 - Lock things in place with the small lock beside whatever is selected. Click something locked to select and unlock it.
+- Arrows snap straight when a shape or an arrow end is nearly level.

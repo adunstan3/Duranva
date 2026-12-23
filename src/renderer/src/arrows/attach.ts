@@ -9,6 +9,12 @@ export const canAttachTo = ({ kind }: SceneElement) => kind !== 'arrow' && kind 
 export const attachedPoint = (target: SceneElement, { x, y }: Attachment): Point =>
   rotatePoint({ x: target.x + x * target.width, y: target.y + y * target.height }, centreOf(target), target.rotation)
 
+/** Holds on to a point of a shape. */
+export function attachmentAt(target: SceneElement, point: Point): Attachment {
+  const { x, y } = rotatePoint(point, centreOf(target), -target.rotation)
+  return { id: target.id, x: (x - target.x) / target.width, y: (y - target.y) / target.height }
+}
+
 /** The side of the shape that an attachment faces, as seen on the canvas. */
 export function sideOf({ x, y }: Attachment, { rotation }: SceneElement): Side {
   const { x: dx, y: dy } = rotatePoint({ x: x - 0.5, y: y - 0.5 }, { x: 0, y: 0 }, rotation)
@@ -97,15 +103,10 @@ export function findSnap(elements: readonly SceneElement[], point: Point, zoom: 
     // Dropped deep inside a small shape, there's no meaningful edge, so use the nearest side.
     const isDeep = distance(edge, point) > margin
     const chosen = anchor && (isDeep || distance(anchor, point) <= anchorReach / zoom) ? anchor : edge
-    const upright = rotatePoint(chosen, centreOf(target), -target.rotation)
     return {
       target,
       point: chosen,
-      attachment: {
-        id: target.id,
-        x: (upright.x - target.x) / target.width,
-        y: (upright.y - target.y) / target.height
-      }
+      attachment: attachmentAt(target, chosen)
     }
   }
   return null
