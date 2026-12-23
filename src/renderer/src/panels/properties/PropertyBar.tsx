@@ -28,6 +28,11 @@ const alignments: { value: ElementStyle['align']; label: string; icon: ReactNode
   { value: 'right', label: 'Align right', icon: icon('M4 6h16M10 11h10M7 16h13') }
 ]
 
+const lists: { value: ElementStyle['list']; label: string; icon: ReactNode }[] = [
+  { value: 'bullet', label: 'Bullet list', icon: icon('M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01') },
+  { value: 'number', label: 'Numbered list', icon: icon('M10 6h10M10 12h10M10 18h10M4 4.5l1.5-1V9M3.5 14.5c1-1.5 3-.5 2 1L3.5 19H6') }
+]
+
 const headNames: Record<ArrowHead, string> = {
   none: 'No head',
   triangle: 'Arrow',
@@ -121,7 +126,7 @@ export function PropertyBar() {
     </Field>
   )
 
-  const toggle = (label: string, key: 'bold' | 'italic' | 'underline', content: ReactNode) => (
+  const toggle = (label: string, key: 'bold' | 'italic' | 'underline' | 'strikethrough', content: ReactNode) => (
     <button type="button" aria-label={label} title={label} aria-pressed={shown[key]} onClick={() => commit({ [key]: !shown[key] })}>
       {content}
     </button>
@@ -341,6 +346,7 @@ export function PropertyBar() {
             {toggle('Bold', 'bold', <b>B</b>)}
             {toggle('Italic', 'italic', <i>I</i>)}
             {toggle('Underline', 'underline', <u>U</u>)}
+            {toggle('Strikethrough', 'strikethrough', <s>S</s>)}
           </Field>
           <Field label="Align">
             {alignments.map(({ value, label, icon }) => (
@@ -356,6 +362,22 @@ export function PropertyBar() {
               </button>
             ))}
           </Field>
+          {elements.some((e) => e.kind !== 'table') && (
+            <Field label="List">
+              {lists.map(({ value, label, icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={shown.list === value}
+                  onClick={() => commit({ list: shown.list === value ? 'none' : value })}
+                >
+                  {icon}
+                </button>
+              ))}
+            </Field>
+          )}
           {elements.some((e) => e.kind !== 'arrow' && e.kind !== 'section' && e.kind !== 'symbol' && e.kind !== 'coverage') && (
             <Field label="Position">
               <select

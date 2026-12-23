@@ -180,6 +180,16 @@ export async function importPresentation(
       const paragraphs = children(body, 'p')
       const runs = paragraphs.flatMap((p) => children(p, 'r').concat(children(p, 'fld')))
       const counters: number[] = []
+      // A simple list stays a list. Anything else, such as one with levels, keeps its bullets as text.
+      const kinds = paragraphs
+        .filter((p) => children(p, 'r').some((run) => find(run, 't')?.textContent?.trim()))
+        .map((p) => {
+          const properties = find(p, 'pPr')
+          const numbering = find(properties, 'buAutoNum')
+          if (numberOf(properties, 'lvl') > 0 || children(p, 'br').length > 0 || numberOf(numbering, 'startAt', 1) !== 1) return 'none'
+          return numbering ? 'number' : find(properties, 'buChar') ? 'bullet' : 'none'
+        })
+      const list = kinds.length > 0 && kinds.every((kind) => kind === kinds[0]) ? kinds[0]! : 'none'
       const text = paragraphs
         .map((paragraph) => {
           const properties = find(paragraph, 'pPr')
@@ -202,12 +212,13 @@ export async function importPresentation(
               return find(part, 'rPr')?.getAttribute('cap') === 'all' ? written.toUpperCase() : written
             })
             .join('')
-          return '  '.repeat(level) + start + words
+          return list === 'none' ? '  '.repeat(level) + start + words : words
         })
         .join('\n')
         .replace(/\s+$/, '')
       if (!text) return
       draft.text = text
+      draft.list = list
 
       const length = (run: Element) => find(run, 't')?.textContent?.length ?? 0
       const longest = runs.toSorted((a, b) => length(b) - length(a))[0]
@@ -230,6 +241,7 @@ export async function importPresentation(
       draft.bold = isOn(setting('b'), 'b') || / (?:semi-|ultra-)?bold| heavy/i.test(typeface)
       draft.italic = isOn(setting('i'), 'i') || / italic/i.test(typeface)
       draft.underline = (setting('u')?.getAttribute('u') ?? 'none') !== 'none'
+      draft.strikethrough = (setting('strike')?.getAttribute('strike') ?? 'noStrike') !== 'noStrike'
       draft.fontSize = Math.round((numberOf(setting('sz'), 'sz', defaultPoints * 100) / 100) * textScale * 10) / 10
       draft.textColor = paint?.colour ?? scheme?.colour ?? '#000000'
       if (paint && draft.fill === 'transparent' && draft.strokeWidth === 0) draft.opacity *= paint.opacity

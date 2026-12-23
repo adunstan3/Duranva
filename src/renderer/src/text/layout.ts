@@ -19,6 +19,20 @@ export interface TextLayout {
   readonly lineHeight: number
   /** Distance from the top of a line to its baseline. */
   readonly baseline: number
+  /** The space on the left of the lines of a list. */
+  readonly indent: number
+  readonly markers: readonly ListMarker[]
+}
+
+/** A bullet or number in front of a paragraph. */
+export interface ListMarker {
+  readonly text: string
+  /** The line it's on. */
+  readonly line: number
+  /** From the left of the text block. */
+  readonly x: number
+  /** Only shown while typing, because nothing follows it yet. */
+  readonly isEmpty: boolean
 }
 
 /** The part of a shape that text is wrapped inside. */
@@ -76,7 +90,28 @@ export function layoutText(element: SceneElement): TextLayout {
   const cached = cache.get(element)
   if (cached) return cached
   const region = textRegion(element)
-  const lines = wrapText(element.text, region.width + 0.01, (text) => textWidth(text, element))
+  const paragraphs = element.text.split('\n')
+  const hasList = element.list !== 'none'
+  const markerOf = (number: number) => (element.list === 'number' ? `${number}.` : '•')
+  const gap = element.fontSize * 0.4
+  const wanted = hasList ? Math.max(element.fontSize * 0.8, textWidth(markerOf(paragraphs.length), element) + gap) : 0
+  const indent = Math.min(wanted, region.width / 2)
+  const room = region.width - indent
+  const lines: string[] = []
+  const markers: ListMarker[] = []
+  let number = 1
+  for (const paragraph of paragraphs) {
+    const wrapped = wrapText(paragraph, room + 0.01, (text) => textWidth(text, element))
+    if (hasList) {
+      // Beside the words, wherever they're aligned.
+      const spare = room - textWidth(wrapped[0]!, element)
+      const x = element.align === 'left' ? 0 : element.align === 'center' ? spare / 2 : spare
+      const isEmpty = paragraph.trim() === ''
+      markers.push({ text: markerOf(number), line: lines.length, x, isEmpty })
+      if (!isEmpty) number++
+    }
+    lines.push(...wrapped)
+  }
   const lineHeight = element.fontSize * lineSpacing
   const height = lines.length * lineHeight
   const spare = region.height - height
@@ -85,7 +120,9 @@ export function layoutText(element: SceneElement): TextLayout {
     box: { ...region, y: region.y + offset, height },
     lines,
     lineHeight,
-    baseline: textBaseline(element)
+    baseline: textBaseline(element),
+    indent,
+    markers
   }
   cache.set(element, layout)
   return layout

@@ -563,10 +563,22 @@ button:focus-visible {
   overflow: hidden;
 }
 
-.text-editor {
+.text-frame {
   position: absolute;
   top: 0;
   left: 0;
+  transform-origin: 0 0;
+}
+
+.text-frame span {
+  position: absolute;
+  pointer-events: none;
+  white-space: pre;
+}
+
+.text-editor {
+  display: block;
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -574,7 +586,6 @@ button:focus-visible {
   outline: 1.5px solid var(--selection);
   background: none;
   resize: none;
-  transform-origin: 0 0;
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }

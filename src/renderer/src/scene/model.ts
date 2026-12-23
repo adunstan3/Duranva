@@ -69,6 +69,9 @@ export interface ElementStyle {
   readonly bold: boolean
   readonly italic: boolean
   readonly underline: boolean
+  readonly strikethrough: boolean
+  /** Puts a bullet or a number before every paragraph. */
+  readonly list: 'none' | 'bullet' | 'number'
   readonly align: 'left' | 'center' | 'right'
   readonly verticalAlign: 'top' | 'middle' | 'bottom'
   // These are only for arrows.

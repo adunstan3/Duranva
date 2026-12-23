@@ -208,27 +208,34 @@ function Outline({ element }: { element: SceneElement }) {
   }
 }
 
+/** Lines under or through the letters. */
+const decorationOf = ({ underline, strikethrough }: SceneElement) =>
+  [underline && 'underline', strikethrough && 'line-through'].filter(Boolean).join(' ') || undefined
+
 const lettering = (element: SceneElement): SVGProps<SVGTextElement> => ({
   fill: element.textColor,
   fontFamily: fontStack(element.fontFamily),
   fontSize: element.fontSize,
   fontWeight: element.bold ? 700 : 400,
   fontStyle: element.italic ? 'italic' : undefined,
-  textDecoration: element.underline ? 'underline' : undefined,
+  textDecoration: decorationOf(element),
   textAnchor: element.align === 'left' ? 'start' : element.align === 'center' ? 'middle' : 'end',
   style: { whiteSpace: 'pre' }
 })
 
 /** Real SVG text, wrapped by us, so that exported files stay editable and look the same elsewhere. */
 function Text({ element }: { element: SceneElement }) {
-  const { box, lines, lineHeight, baseline } = layoutText(element)
+  const { box, lines, lineHeight, baseline, indent, markers } = layoutText(element)
   const { align } = element
   // Labels on coverage stay level whichever way it points.
   const level = element.kind === 'coverage' && element.rotation !== 0
-  const x = align === 'left' ? box.x : align === 'center' ? box.x + box.width / 2 : box.x + box.width
-  return (
+  const left = box.x + indent
+  const x = align === 'left' ? left : align === 'center' ? (left + box.x + box.width) / 2 : box.x + box.width
+  const transform = level ? `rotate(${-element.rotation} ${box.x + box.width / 2} ${box.y + box.height / 2})` : undefined
+  const shown = markers.filter((marker) => !marker.isEmpty)
+  const words = (
     <text
-      transform={level ? `rotate(${-element.rotation} ${box.x + box.width / 2} ${box.y + box.height / 2})` : undefined}
+      transform={transform}
       {...lettering(element)}
       // A pale edge keeps labels readable on top of their arrow.
       {...(element.kind === 'arrow' && {
@@ -244,6 +251,19 @@ function Text({ element }: { element: SceneElement }) {
         </tspan>
       ))}
     </text>
+  )
+  if (shown.length === 0) return words
+  return (
+    <>
+      <text transform={transform} {...lettering(element)} textAnchor="start" textDecoration={undefined}>
+        {shown.map((marker) => (
+          <tspan key={marker.line} x={box.x + marker.x} y={box.y + marker.line * lineHeight + baseline}>
+            {marker.text}
+          </tspan>
+        ))}
+      </text>
+      {words}
+    </>
   )
 }
 
