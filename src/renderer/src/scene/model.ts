@@ -5,7 +5,7 @@
  */
 export type ElementId = string
 
-export const shapeKinds = ['rectangle', 'ellipse', 'triangle', 'diamond'] as const
+export const shapeKinds = ['rectangle', 'ellipse', 'triangle', 'diamond', 'polygon'] as const
 export type ShapeKind = (typeof shapeKinds)[number]
 /**
  * A `text` element is a box whose height always follows its text. A `group` has no position or
@@ -22,6 +22,10 @@ export interface ElementStyle {
   readonly strokeStyle: 'solid' | 'dashed' | 'dotted'
   /** Only rectangles use this. */
   readonly cornerRadius: number
+  /** How many sides a polygon has. */
+  readonly sides: number
+  /** From 0 for a plain polygon to 0.95 for a thin-armed star. */
+  readonly starDepth: number
   /** From 0 to 1. */
   readonly opacity: number
   readonly fontFamily: string

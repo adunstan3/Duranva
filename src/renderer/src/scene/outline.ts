@@ -1,0 +1,41 @@
+import type { Point } from './geometry'
+import type { SceneElement } from './model'
+
+export const minimumSides = 3
+export const maximumSides = 100
+export const maximumStarDepth = 0.95
+
+/** The corners of a straight-sided shape, clockwise from the top. */
+export function cornersOf({ kind, x, y, width, height, sides, starDepth }: SceneElement): Point[] {
+  const centre = { x: x + width / 2, y: y + height / 2 }
+  switch (kind) {
+    case 'triangle':
+      return [
+        { x: centre.x, y },
+        { x: x + width, y: y + height },
+        { x, y: y + height }
+      ]
+    case 'diamond':
+      return [
+        { x: centre.x, y },
+        { x: x + width, y: centre.y },
+        { x: centre.x, y: y + height },
+        { x, y: centre.y }
+      ]
+    case 'polygon': {
+      const isStar = starDepth > 0
+      const count = isStar ? sides * 2 : sides
+      return Array.from({ length: count }, (_, i) => {
+        const angle = (i / count) * 2 * Math.PI
+        // Measured from the middle of a side, so a shallow star starts out as the plain polygon.
+        const radius = isStar && i % 2 === 1 ? Math.cos(Math.PI / sides) * (1 - starDepth) : 1
+        return {
+          x: centre.x + (Math.sin(angle) * radius * width) / 2,
+          y: centre.y - (Math.cos(angle) * radius * height) / 2
+        }
+      })
+    }
+    default:
+      return []
+  }
+}

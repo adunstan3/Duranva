@@ -28,54 +28,54 @@ To approve an idea, put an `x` in its box, like this: `[x]`. Approved ideas come
 
 ### Radio and mission planning
 
-- [ ] ★ **1. Coverage shapes:** antenna beams, range rings and jamming zones with adjustable range, beamwidth and direction.
-- [ ] ★ **2. Link lines:** arrow styles for radio, radar, wired and jammed links, labelled with details such as frequency or band.
+- [x] ★ **1. Coverage shapes:** antenna beams, range rings and jamming zones with adjustable range, beamwidth and direction.
+- [x] ★ **2. Link lines:** arrow styles for radio, radar, wired and jammed links, labelled with details such as frequency or band.
 - [ ] **3. Map backgrounds:** import a map image, set its scale, then measure real distances and size range rings to match.
-- [ ] **4. Object data:** attach fields such as frequency, power or callsign to an object, and optionally show them as labels.
-- [ ] **5. Automatic legend:** build a key from the symbols used on the page.
+- [x] **4. Object data:** attach fields such as frequency, power or callsign to an object, and optionally show them as labels.
+- [x] **5. Automatic legend:** build a key from the symbols used on the page.
 - [ ] **6. Frequency chart:** a spectrum bar showing which bands each system uses, with overlaps highlighted.
 - [ ] **7. Quick radio calculations:** estimate free-space path loss and radio horizon, and draw the result as a ring or link label.
 - [ ] **8. Terrain profile:** sketch a side view between two points to show line of sight.
 
 ### Documents and sharing
 
-- [ ] ★ **9. Classification banners:** set a marking once and it appears on every page, export and printout.
-- [ ] ★ **10. Your own library:** save any group as a reusable item, and share packs of items as files.
-- [ ] **11. Templates and master pages:** reusable backgrounds, logos, titles and page numbers.
-- [ ] **12. Layer sets:** switch groups of objects on or off, such as "friendly", "threat" and "terrain".
-- [ ] **13. Version history:** name snapshots and restore them offline.
+- [x] ★ **9. Classification banners:** set a marking once and it appears on every page, export and printout.
+- [x] ★ **10. Your own library:** save any group as a reusable item, and share packs of items as files.
+- [x] **11. Templates and master pages:** reusable backgrounds, logos, titles and page numbers.
+- [x] **12. Layer sets:** switch groups of objects on or off, such as "friendly", "threat" and "terrain".
+- [x] **13. Version history:** name snapshots and restore them offline.
 - [ ] **14. Compare versions:** highlight what changed between two copies of a drawing.
-- [ ] **15. Comments and sticky notes:** left out of exports by default.
+- [x] **15. Comments and sticky notes:** left out of exports by default.
 - [ ] **16. Password-protected files:** encrypt sensitive `.drva` files.
-- [ ] **17. PowerPoint export:** slides with shapes that stay editable.
-- [ ] **18. Export everything:** save all pages and sections in one go, with sensible file names.
-- [ ] **19. SVG import:** bring in artwork from other programs as editable shapes.
+- [x] **17. PowerPoint export:** slides with shapes that stay editable.
+- [x] **18. Export everything:** save all pages and sections in one go, with sensible file names.
+- [x] **19. SVG import:** bring in artwork from other programs as editable shapes.
 
 ### Presenting
 
-- [ ] ★ **20. Presentation mode:** show slides full screen, or step through sections of the infinite canvas.
+- [x] ★ **20. Presentation mode:** show slides full screen, or step through sections of the infinite canvas.
 - [ ] **21. Step-by-step reveals:** show parts of a diagram in phases while presenting.
 - [ ] **22. Links:** click an object to jump to another section or page.
 
 ### Faster editing
 
-- [ ] **23. Quick connect:** drag from a shape's edge to create a connected copy.
-- [ ] **24. Copy style:** apply one object's look to others.
-- [ ] **25. Colour picker from the screen:** take a colour from anything on the canvas.
-- [ ] **26. Command search:** press Ctrl+K to find any action, object or library item.
-- [ ] **27. Find and replace:** search text across the whole file.
-- [ ] **28. Linked copies:** edit the master symbol and every copy updates.
-- [ ] **29. Tables:** simple grids for equipment lists and frequency plans.
+- [x] **23. Quick connect:** drag from a shape's edge to create a connected copy.
+- [x] **24. Copy style:** apply one object's look to others.
+- [x] **25. Colour picker from the screen:** take a colour from anything on the canvas.
+- [x] **26. Command search:** press Ctrl+K to find any action, object or library item.
+- [x] **27. Find and replace:** search text across the whole file.
+- [x] **28. Linked copies:** edit the master symbol and every copy updates.
+- [x] **29. Tables:** simple grids for equipment lists and frequency plans.
 - [ ] **30. Diagrams from a spreadsheet:** turn a CSV list of systems and links into a first draft.
-- [ ] **31. Auto-layout:** tidy a messy diagram in one click.
-- [ ] **32. Freehand pen and highlighter:** quick mark-ups.
-- [ ] **33. Icon recolouring:** match any library icon to your palette.
-- [ ] **34. Overview map:** a small view of the whole canvas for getting around large drawings.
-- [ ] **35. Offline spell check:** with a custom dictionary for acronyms.
+- [x] **31. Auto-layout:** tidy a messy diagram in one click.
+- [x] **32. Freehand pen and highlighter:** quick mark-ups.
+- [x] **33. Icon recolouring:** match any library icon to your palette.
+- [x] **34. Overview map:** a small view of the whole canvas for getting around large drawings.
+- [x] **35. Offline spell check:** with a custom dictionary for acronyms.
 
 ### App and beta testing
 
-- [ ] **36. Dark mode:** a dark interface to suit the Durandal blue.
-- [ ] **37. Custom shortcuts:** change any keyboard shortcut.
-- [ ] **38. Offline feedback report:** testers save logs and a description to one file and send it to you.
-- [ ] **39. Update rollback:** return to the previous version if a beta build breaks.
+- [x] **36. Dark mode:** a dark interface to suit the Durandal blue.
+- [x] **37. Custom shortcuts:** change any keyboard shortcut.
+- [x] **38. Offline feedback report:** testers save logs and a description to one file and send it to you.
+- [x] **39. Update rollback:** return to the previous version if a beta build breaks.

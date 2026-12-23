@@ -14,6 +14,7 @@ const tools: { tool: Tool; label: string; shortcut: string; icon: ReactNode }[] 
   { tool: 'ellipse', label: 'Ellipse', shortcut: 'O', icon: <ellipse cx="12" cy="12" rx="9" ry="8" /> },
   { tool: 'triangle', label: 'Triangle', shortcut: 'Y', icon: <path d="M12 4l9 16H3z" /> },
   { tool: 'diamond', label: 'Diamond', shortcut: 'D', icon: <path d="M12 3l9 9-9 9-9-9z" /> },
+  { tool: 'polygon', label: 'Polygon', shortcut: 'P', icon: <path d="M8 4h8l5 8-5 8H8l-5-8z" /> },
   { tool: 'text', label: 'Text', shortcut: 'T', icon: <path d="M5 7V5h14v2M12 5v14M9 19h6" /> }
 ]
 

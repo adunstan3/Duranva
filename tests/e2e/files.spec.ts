@@ -13,7 +13,7 @@ const chooseFile = (app: ElectronApplication, path: string | null) =>
 
 const status = (page: Page) => page.getByRole('status')
 
-test('saves to one file, autosaves, and opens it again from the recent list', async ({ app, page, folder }) => {
+test('saves to one file, autosaves, and opens it again from the recent list', async ({ app, page, folder }, testInfo) => {
   const path = join(folder, 'Radar plan.drva')
   await draw(page, 'Rectangle', [100, 100], [300, 200])
   await page.mouse.dblclick(...(await at(page, 200, 150)))
@@ -32,6 +32,8 @@ test('saves to one file, autosaves, and opens it again from the recent list', as
   expect(await readdir(join(folder, 'profile', 'drafts')).catch(() => [])).toEqual([])
 
   await page.getByRole('button', { name: 'Files' }).click()
+  await page.getByRole('button', { name: /Radar plan/ }).waitFor()
+  await page.screenshot({ path: testInfo.outputPath('home.png') })
   await page.getByRole('button', { name: /Radar plan/ }).click()
   await expect(shapes(page)).toHaveCount(2)
   await expect(page.locator('tspan')).toHaveText('Site A')

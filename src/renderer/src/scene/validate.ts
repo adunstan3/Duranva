@@ -1,5 +1,6 @@
 import { createElement } from './defaults'
 import { applyOperations, elementKinds, type ElementId, type Scene, type SceneElement } from './model'
+import { maximumSides, maximumStarDepth, minimumSides } from './outline'
 import { isContainer, restructure } from './tree'
 
 const choices: Record<string, readonly string[]> = {
@@ -8,13 +9,25 @@ const choices: Record<string, readonly string[]> = {
   verticalAlign: ['top', 'middle', 'bottom']
 }
 const colourKeys = ['fill', 'stroke', 'textColor']
-const minimums: Record<string, number> = { width: 0, height: 0, strokeWidth: 0, cornerRadius: 0, opacity: 0, fontSize: 1 }
+const ranges: Record<string, readonly [minimum: number, maximum: number]> = {
+  width: [0, Infinity],
+  height: [0, Infinity],
+  strokeWidth: [0, Infinity],
+  cornerRadius: [0, Infinity],
+  sides: [minimumSides, maximumSides],
+  starDepth: [0, maximumStarDepth],
+  opacity: [0, 1],
+  fontSize: [1, Infinity]
+}
 
 /** Checks one value from outside against the type of its default. */
 function isValid(key: string, value: unknown, fallback: unknown): boolean {
   if (key === 'parent') return value === null || typeof value === 'string'
   if (typeof value !== typeof fallback) return false
-  if (typeof value === 'number') return Number.isFinite(value) && value >= (minimums[key] ?? -Infinity)
+  if (typeof value === 'number') {
+    const [minimum, maximum] = ranges[key] ?? [-Infinity, Infinity]
+    return Number.isFinite(value) && value >= minimum && value <= maximum && (key !== 'sides' || Number.isInteger(value))
+  }
   if (choices[key]) return choices[key].includes(value as string)
   if (colourKeys.includes(key)) return value === 'transparent' || /^#[0-9a-f]{6}$/i.test(value as string)
   return true
