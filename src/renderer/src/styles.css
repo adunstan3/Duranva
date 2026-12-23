@@ -47,7 +47,7 @@ h2 {
   opacity: 0.7;
 }
 
-.history {
+.actions {
   display: flex;
   gap: 4px;
   margin-left: 24px;
@@ -67,15 +67,15 @@ button:focus-visible {
   outline-offset: 1px;
 }
 
-.history button {
+.actions button {
   padding: 6px 10px;
 }
 
-.history button:hover:enabled {
+.actions button:hover:enabled {
   background: rgb(255 255 255 / 12%);
 }
 
-.history button:disabled {
+.actions button:disabled {
   opacity: 0.4;
   cursor: default;
 }
@@ -517,4 +517,129 @@ button:focus-visible {
 
 .custom-colour input[type='text'] {
   width: 84px;
+}
+
+.app.at-home {
+  grid-template: 52px 1fr / 1fr;
+}
+
+.document-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 auto;
+  white-space: nowrap;
+}
+
+.document-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.document-name [role='status'] {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.home {
+  overflow: auto;
+  padding: 48px max(32px, calc(50% - 420px));
+  background: var(--workspace);
+}
+
+.home h2 {
+  margin-top: 36px;
+  font-size: 18px;
+}
+
+.home p {
+  margin: 4px 0 0;
+  opacity: 0.75;
+}
+
+.home ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home li {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.home li button,
+.home-actions button {
+  padding: 12px 16px;
+  background: var(--panel);
+}
+
+.home li button:hover,
+.home-actions button:hover {
+  box-shadow: 0 0 0 2px var(--selection);
+}
+
+.home .file {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr auto;
+  gap: 2px 16px;
+  min-width: 0;
+  text-align: left;
+}
+
+.home .file span {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.home .path {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.home-actions button {
+  padding: 16px 28px;
+  font-size: 16px;
+}
+
+.home-actions .primary {
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
+.home-actions .primary:hover {
+  background: var(--primaryHover);
+}
+
+.notice {
+  position: fixed;
+  z-index: 5;
+  bottom: 24px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 720px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--topBar);
+  color: var(--topBarText);
+  box-shadow: 0 4px 20px rgb(0 24 40 / 35%);
+  transform: translateX(-50%);
+}
+
+.notice button {
+  flex: none;
+  padding: 6px 10px;
+  background: rgb(255 255 255 / 14%);
 }

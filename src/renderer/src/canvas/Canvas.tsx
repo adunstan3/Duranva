@@ -73,6 +73,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const observer = new ResizeObserver(measure)
     observer.observe(element)
     measure()
+    // A drawing that has just been opened starts out fitted to the view.
+    editor.zoomToFit()
 
     // React's wheel listener is passive, so it can't stop the page from zooming.
     const onWheel = (event: WheelEvent) => {

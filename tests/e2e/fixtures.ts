@@ -3,27 +3,66 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron, test as base, type ElectronApplication, type Page } from '@playwright/test'
 
-/** Launches the built app with its window hidden and a throwaway profile. */
-export const test = base.extend<{ app: ElectronApplication; page: Page }>({
+interface Options {
+  /** Stay on the home screen instead of starting a new drawing. */
+  startAtHome: boolean
+}
+
+interface Fixtures {
+  /** A throwaway folder for this test's settings, drafts and files. */
+  folder: string
+  /** Starts the built app with its window hidden. */
+  launch: (...args: string[]) => Promise<ElectronApplication>
+  app: ElectronApplication
+  page: Page
+}
+
+/** The first page, once its interface has loaded and is listening for input. */
+export async function firstPage(app: ElectronApplication): Promise<Page> {
+  const page = await app.firstWindow()
+  await page.getByText(/^v\d/).waitFor()
+  return page
+}
+
+/** Ends the app at once, as a crash would, without giving it a chance to save. */
+export async function kill(app: ElectronApplication): Promise<void> {
+  const closed = app.waitForEvent('close')
+  // This skips the window's closing step. The connection drops before it can answer.
+  await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+  await closed
+}
+
+export const test = base.extend<Options & Fixtures>({
+  startAtHome: [false, { option: true }],
   // eslint-disable-next-line no-empty-pattern
-  app: async ({}, use) => {
-    const profile = await mkdtemp(join(tmpdir(), 'duranva-e2e-'))
+  folder: async ({}, use) => {
+    const folder = await mkdtemp(join(tmpdir(), 'duranva-e2e-'))
+    await use(folder)
+    await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  },
+  launch: async ({ folder }, use) => {
+    const running = new Set<ElectronApplication>()
     const env = Object.fromEntries(
       Object.entries(process.env).filter((e): e is [string, string] => e[1] !== undefined)
     )
     delete env.ELECTRON_RUN_AS_NODE
-    const app = await electron.launch({
-      args: [resolve('.'), `--user-data-dir=${profile}`],
-      env: { ...env, DURANVA_HEADLESS: '1' }
+    await use(async (...args) => {
+      const app = await electron.launch({
+        args: [resolve('.'), `--user-data-dir=${join(folder, 'profile')}`, ...args],
+        env: { ...env, DURANVA_HEADLESS: '1' }
+      })
+      running.add(app)
+      app.on('close', () => running.delete(app))
+      return app
     })
-    await use(app)
-    await app.close()
-    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    await Promise.all([...running].map(kill))
   },
-  page: async ({ app }, use) => {
-    const page = await app.firstWindow()
-    // The version arrives only after the interface has loaded and is listening for input.
-    await page.getByText(/^v\d/).waitFor()
+  app: async ({ launch }, use) => {
+    await use(await launch())
+  },
+  page: async ({ app, startAtHome }, use) => {
+    const page = await firstPage(app)
+    if (!startAtHome) await page.getByRole('button', { name: 'New drawing' }).click()
     await use(page)
   }
 })

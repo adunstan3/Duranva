@@ -44,7 +44,7 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
 
     function handle(event: KeyboardEvent, target: HTMLElement): boolean {
       const key = event.key.toLowerCase()
-      if (event.altKey) return false
+      if (event.altKey || event.defaultPrevented) return false
       const command = findCommand(event, editor)
       if (command) return run(() => command.run(editor))
 

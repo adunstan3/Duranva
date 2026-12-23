@@ -1,13 +1,18 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, Menu } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron'
 import icon from '../../branding/durandal-app-icon.ico?asset'
 import { channels } from '../shared/api'
+import { allowFile, registerFileHandlers } from './files'
 
 // End-to-end tests set this so that no window ever appears on the developer's screen.
 const headless = process.env.DURANVA_HEADLESS === '1'
+const savingTimeout = 10_000
+
+let window: BrowserWindow
+let requestedFile: string | null = null
 
 function createWindow(): void {
-  const window = new BrowserWindow({
+  window = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 1000,
@@ -28,6 +33,7 @@ function createWindow(): void {
   })
 
   if (!headless) window.once('ready-to-show', () => window.show())
+  saveBeforeClosing(window)
 
   // The app is offline and single-page: never open windows or leave the page.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -38,13 +44,74 @@ function createWindow(): void {
   else void window.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
+/** Lets the page save its last changes before the window goes away. */
+function saveBeforeClosing(window: BrowserWindow): void {
+  let closing = false
+  let pageIsGone = false
+  window.webContents.on('render-process-gone', () => (pageIsGone = true))
+
+  window.on('close', (event) => {
+    if (pageIsGone) return
+    event.preventDefault()
+    if (closing) return
+    closing = true
+
+    const finish = async (problem: string | null) => {
+      clearTimeout(timer)
+      ipcMain.removeListener(channels.readyToClose, onReady)
+      if (problem) {
+        const { response } = await dialog.showMessageBox(window, {
+          type: 'warning',
+          message: "Your latest changes couldn't be saved.",
+          detail: problem,
+          buttons: ['Go back', 'Close without saving'],
+          defaultId: 0,
+          cancelId: 0
+        })
+        if (response === 0) {
+          closing = false
+          return
+        }
+      }
+      window.destroy()
+    }
+    const onReady = (_event: unknown, problem: string | null) => void finish(problem)
+    const timer = setTimeout(() => void finish('Saving is taking too long.'), savingTimeout)
+    ipcMain.once(channels.readyToClose, onReady)
+    window.webContents.send(channels.closing)
+  })
+}
+
+function requestFile(args: readonly string[]): void {
+  const path = args.slice(1).find((arg) => arg.toLowerCase().endsWith('.drva'))
+  if (path) requestedFile = allowFile(path)
+}
+
 app.setAppUserModelId('us.durandal.duranva')
 
-void app.whenReady().then(() => {
-  Menu.setApplicationMenu(null)
-  ipcMain.handle(channels.getVersion, () => app.getVersion())
-  ipcMain.handle(channels.paste, (event) => event.sender.paste())
-  createWindow()
-})
-
-app.on('window-all-closed', () => app.quit())
+// Opening a file while the app is running passes it to the window that's already open.
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+  requestFile(process.argv)
+  app.on('second-instance', (_event, args) => {
+    requestFile(args)
+    if (!headless) {
+      if (window.isMinimized()) window.restore()
+      window.focus()
+    }
+    window.webContents.send(channels.fileRequested)
+  })
+  void app.whenReady().then(() => {
+    Menu.setApplicationMenu(null)
+    ipcMain.handle(channels.getVersion, () => app.getVersion())
+    ipcMain.handle(channels.paste, (event) => event.sender.paste())
+    ipcMain.handle(channels.takeRequestedFile, () => {
+      const path = requestedFile
+      requestedFile = null
+      return path
+    })
+    registerFileHandlers(() => window)
+    createWindow()
+  })
+  app.on('window-all-closed', () => app.quit())
+}
