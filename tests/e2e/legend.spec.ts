@@ -12,3 +12,35 @@ test('builds a legend from what is on the page', async ({ page }, testInfo) => {
   await expect(page.locator('.canvas tspan').filter({ hasText: 'Yagi' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('legend.png') })
 })
+
+test('keeps the size of a scaled legend, and grows for a new item', async ({ page }, testInfo) => {
+  const add = async (name: string) => {
+    await page.getByRole('button', { name: 'Library', exact: true }).click()
+    await page.getByRole('button', { name, exact: true }).click()
+    await page.getByRole('button', { name: 'Library', exact: true }).click()
+  }
+  const update = async () => {
+    await page.getByRole('button', { name: 'Tools', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Add or update legend' }).click()
+  }
+  const frame = page.locator('.canvas rect[fill="#FFFFFF"][stroke-width="1"]')
+  await add('Yagi')
+  await update()
+  const first = (await frame.boundingBox())!
+  const handle = (await page.locator('[data-handle="se"]').boundingBox())!
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(handle.x + 100, handle.y + 100, { steps: 5 })
+  await page.mouse.up()
+  const scaled = (await frame.boundingBox())!
+  expect(scaled.width).toBeGreaterThan(first.width + 50)
+  await page.screenshot({ path: testInfo.outputPath('scaled.png') })
+
+  await add('Loop')
+  await update()
+  await expect(page.locator('.canvas tspan').filter({ hasText: 'Loop' })).toBeVisible()
+  const grown = (await frame.boundingBox())!
+  expect(Math.abs(grown.width - scaled.width)).toBeLessThan(2)
+  expect(grown.height).toBeGreaterThan(scaled.height + 40)
+  await page.screenshot({ path: testInfo.outputPath('grown.png') })
+})
