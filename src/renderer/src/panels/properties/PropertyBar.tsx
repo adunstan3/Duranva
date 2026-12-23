@@ -71,6 +71,12 @@ export function PropertyBar() {
             <PenProperties tool={state.tool} />
           </>
         )}
+        {state.tool === 'table' && (
+          <>
+            <span className="divider" />
+            <span className="hint">Drag to draw a table, or press Ctrl+V to paste one from Excel.</span>
+          </>
+        )}
         {state.tool === 'polygon' && (
           <>
             <span className="divider" />

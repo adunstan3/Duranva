@@ -12,3 +12,4 @@
 - The Link, Start, Route and End menus show a small picture of each choice.
 - Highlighter strokes no longer offer a fill.
 - A new colour picker behind the rainbow button. Its dropper stops when the mouse comes back to the picker.
+- Tables are typed in right on the canvas. Draw one bigger to get more cells, paste one from Excel, or right-click to add and remove rows and columns.

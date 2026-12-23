@@ -67,7 +67,7 @@ function Picture({ element, border }: { element: SceneElement; border: SVGProps<
   )
 }
 
-function Table({ element }: { element: SceneElement }) {
+function Table({ element, hiddenCell }: { element: SceneElement; hiddenCell?: string }) {
   const { x, y, width, height, stroke, strokeWidth, align } = element
   const { columns, rows, cells, padding } = layoutTable(element)
   const at = (sizes: readonly number[], from: number) => sizes.slice(0, -1).map((_, i) => from + sizes.slice(0, i + 1).reduce((a, b) => a + b, 0))
@@ -91,7 +91,7 @@ function Table({ element }: { element: SceneElement }) {
         />
       )}
       {cells
-        .filter(({ text }) => text)
+        .filter(({ text, row, column }) => text && `${row} ${column}` !== hiddenCell)
         .map(({ row, column, box, lines, textTop, style }) => {
           const left = align === 'left' ? box.x + padding.x : align === 'center' ? box.x + box.width / 2 : box.x + box.width - padding.x
           const baseline = textBaseline(style)
@@ -109,7 +109,7 @@ function Table({ element }: { element: SceneElement }) {
   )
 }
 
-function Outline({ element }: { element: SceneElement }) {
+function Outline({ element, hiddenCell }: { element: SceneElement; hiddenCell?: string }) {
   const { kind, x, y, width: w, height: h } = element
   const common = {
     fill: element.fill,
@@ -131,7 +131,7 @@ function Outline({ element }: { element: SceneElement }) {
       return <rect {...common} x={x} y={y} width={w} height={h} rx={radius} />
     }
     case 'table':
-      return <Table element={element} />
+      return <Table element={element} hiddenCell={hiddenCell} />
     case 'symbol':
       return (
         <>
@@ -308,13 +308,15 @@ function RangeLabels({ element, scale }: { element: SceneElement; scale: MapScal
 interface Props {
   element: SceneElement
   hideText?: boolean
+  /** The row and column of a table cell being typed in. */
+  hiddenCell?: string
   /** Locked elements let clicks through to whatever is behind them. */
   locked?: boolean
   /** Needed to show real distances. */
   scale?: MapScale | null
 }
 
-export const ShapeView = memo(function ShapeView({ element, hideText, locked, scale = null }: Props) {
+export const ShapeView = memo(function ShapeView({ element, hideText, hiddenCell, locked, scale = null }: Props) {
   const drawn = labelled(element, { scale })
   const { rotation } = element
   const { x, y } = centreOf(element)
@@ -325,7 +327,7 @@ export const ShapeView = memo(function ShapeView({ element, hideText, locked, sc
       transform={rotation ? `rotate(${rotation} ${x} ${y})` : undefined}
       pointerEvents={locked ? 'none' : undefined}
     >
-      <Outline element={element} />
+      <Outline element={element} hiddenCell={hiddenCell} />
       {drawn.text && !hideText && <Text element={drawn} />}
       {element.kind === 'coverage' && element.showDistance && scale && <RangeLabels element={element} scale={scale} />}
     </g>

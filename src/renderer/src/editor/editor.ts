@@ -9,7 +9,6 @@ import {
   type Attachment,
   type ElementId,
   type ElementKind,
-  type ElementStyle,
   type ElementPatch,
   type Operation,
   type Scene,
@@ -47,7 +46,7 @@ import { presets, type Preset } from '../library/presets'
 import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { matchStyle } from './copiedStyle'
-import { tableHeight, type Cells } from '../text/table'
+import { changeCells, tableHeight, writeInto, type CellPlace, type Cells } from '../text/table'
 import { tidyPatches } from './tidy'
 import { followLinks } from './links'
 import { countMatches, replaceMatches, type FindOptions } from './find'
@@ -61,7 +60,7 @@ const equationSize = 32
 
 export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
-export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find' | 'table' | 'equation' | 'shortcuts' | 'feedback' | 'spelling' | 'data'
+export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling' | 'data'
 
 export interface NewImage {
   readonly asset: string
@@ -80,7 +79,9 @@ export interface EditorState {
   /** Changes shown during a drag. They join the scene and history only when committed. */
   readonly preview: Patches
   /** The element whose text is being typed. A new text box joins the scene once it has text. */
-  readonly editing: { readonly element: SceneElement; readonly isNew: boolean } | null
+  readonly editing: { readonly element: SceneElement; readonly isNew: boolean; /** In a table. */ readonly cell?: CellPlace } | null
+  /** The table cell that was right-clicked. */
+  readonly pointedCell: (CellPlace & { readonly id: ElementId }) | null
   /** The image being cropped. */
   readonly cropping: ElementId | null
   readonly dialog: Dialog | null
@@ -111,6 +112,7 @@ export class Editor {
     view: { width: 0, height: 0 },
     preview: {},
     editing: null,
+    pointedCell: null,
     cropping: null,
     dialog: null,
     canUndo: false,
@@ -227,7 +229,7 @@ export class Editor {
     return [...moved, ...scene.order.filter((id) => [null, ...resized].includes(scene.elements[id]!.parent))]
   }
 
-  addShape(kind: ElementKind, bounds: Bounds, style: Partial<ElementStyle> = {}): void {
+  addShape(kind: ElementKind, bounds: Bounds, style: ElementPatch = {}): void {
     const blank = { ...createElement(kind, bounds, this.nextName(kind)), ...style }
     const element = { ...blank, ...completePatch(blank, {}) }
     if (kind === 'section') this.insertSection(element)
@@ -431,12 +433,12 @@ export class Editor {
 
   // Text
 
-  startEditing(id: ElementId): void {
+  startEditing(id: ElementId, cell: CellPlace = { row: 0, column: 0 }): void {
     const { scene } = this.state
     const element = scene.elements[id]
     if (!element || element.kind === 'group' || element.kind === 'section' || isLocked(scene, id)) return
     if (element.equation) return this.set({ dialog: 'equation', selection: [id], tool: 'select' })
-    if (element.kind === 'table') return this.set({ dialog: 'table', selection: [id], tool: 'select' })
+    if (element.kind === 'table') return this.set({ editing: { element, isNew: false, cell }, selection: [id], tool: 'select' })
     // Pictures have no text, so opening one crops it.
     if (element.kind === 'image') this.set({ cropping: id, selection: [id], tool: 'select' })
     else this.set({ editing: { element, isNew: false }, selection: [id], tool: 'select' })
@@ -445,11 +447,24 @@ export class Editor {
   changeTable(id: ElementId, cells: Cells, hasHeader: boolean): void {
     const table = this.state.scene.elements[id]
     if (!table) return
-    const next = { ...table, cells, hasHeader }
-    // Rows that were made roomier stay that way.
-    const roomier = Math.max(0, table.height - tableHeight(table))
-    this.setPreview({ [id]: { cells, hasHeader, height: tableHeight(next) + roomier } })
+    this.setPreview({ [id]: changeCells(table, cells, hasHeader) })
     this.commitPreview()
+  }
+
+  /** Moves to another cell of the table being typed in. */
+  editCell(cell: CellPlace): void {
+    const { editing } = this.state
+    if (editing?.cell) this.set({ editing: { ...editing, cell } })
+  }
+
+  /** Fills in cells of the table being typed in. */
+  writeCells(place: CellPlace, block: Cells): void {
+    const table = this.state.editing?.element
+    if (table) this.changeEditing(changeCells(table, writeInto(table.cells, place, block)))
+  }
+
+  pointAtCell(id: ElementId, cell: CellPlace | null): void {
+    this.set({ pointedCell: cell && { id, ...cell } })
   }
 
   /** Opens the window for a new equation. */
@@ -500,6 +515,8 @@ export class Editor {
   }
 
   setEditingText(text: string): void {
+    const cell = this.state.editing?.cell
+    if (cell) return this.writeCells(cell, [[text]])
     this.changeEditing({ text })
   }
 

@@ -26,7 +26,9 @@ import { regularProportion } from '../scene/outline'
 import { elementsInOrder, type ElementId, type ElementKind, type ElementPatch, type SceneElement } from '../scene/model'
 import { masterContents } from '../scene/masters'
 import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
+import { cellAt, cellsFor, type CellPlace } from '../text/table'
 import { ArrowOverlay, SnapOverlay } from './ArrowOverlay'
+import { CellEditor } from './CellEditor'
 import { LockButton } from './LockButton'
 import { findOwnItem } from '../library/ownItems'
 import { ownPrefix } from '../panels/OwnLibrary'
@@ -211,8 +213,21 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
   }
 
+  const canvasPoint = (event: ReactMouseEvent): Point => {
+    const { left, top } = svg.current!.getBoundingClientRect()
+    return toCanvas(camera, { x: event.clientX - left, y: event.clientY - top })
+  }
+
+  /** Another cell of the table being typed in, which a click moves to. */
+  function editedCellAt(event: ReactMouseEvent): CellPlace | null {
+    const isInside = editing?.cell && elementIdOf(event.target as Element) === editing.element.id
+    return isInside ? cellAt(editing.element, canvasPoint(event)) : null
+  }
+
   function onPointerDown(event: ReactPointerEvent<SVGSVGElement>): void {
     if (gesture.current || (event.button !== 0 && event.button !== 1)) return
+    const cell = event.button === 0 ? editedCellAt(event) : null
+    if (cell) return editor.editCell(cell)
     // Taking focus finishes any text editing, so read the state after it.
     svg.current!.focus({ preventScroll: true })
     const { tool, selection } = editor.getState()
@@ -450,7 +465,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           current.dragging
             ? { ...drawn, width: Math.max(minimumSize, drawn.width), height: Math.max(minimumSize, drawn.height) }
             : { x: from.x - size.width / 2, y: from.y - size.height / 2, ...size },
-          current.kind === 'polygon' ? { sides } : {}
+          current.kind === 'polygon' ? { sides } : current.kind === 'table' && current.dragging ? { cells: cellsFor(drawn) } : {}
         )
         editor.setTool('select')
         // An empty note or table is no use, so typing starts straight away.
@@ -477,7 +492,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const cursor = panning ? 'grabbing' : tool === 'hand' || spaceHeld ? 'grab' : tool === 'select' ? 'default' : 'crosshair'
   const selected = drawablesIn(scene, state.selection).filter((e) => !isHidden(scene, e.id))
   const outline = dragBox?.kind === 'marquee' || dragBox?.kind === 'text' ? dragBox.bounds : null
-  const drawing = dragBox && dragBox.kind !== 'marquee' && !outline ? { ...createElement(dragBox.kind, dragBox.bounds), sides } : null
+  const drawing = dragBox && dragBox.kind !== 'marquee' && !outline ? { ...createElement(dragBox.kind, dragBox.bounds), sides, ...(dragBox.kind === 'table' && { cells: cellsFor(dragBox.bounds) }) } : null
 
   /** What a click on something locked selects. Dragging and drawing pass straight through it. */
   function lockedAt(event: ReactMouseEvent, selection: readonly ElementId[]): ElementId | null {
@@ -497,6 +512,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     // The controls of what's selected, such as the bends of an arrow, belong to it.
     else if (!id && !(event.target as Element).closest('.selection, .lock-button')) editor.select([])
     editor.setTool('select')
+    const table = id ? scene.elements[id] : undefined
+    editor.pointAtCell(id ?? '', table?.kind === 'table' ? cellAt(table, canvasPoint(event)) : null)
     onMenu({ x: event.clientX, y: event.clientY })
   }
 
@@ -554,7 +571,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       tabIndex={0}
       role="application"
       aria-label="Drawing canvas"
-      onMouseDown={(event) => event.button === 1 && event.preventDefault()}
+      // Moving to another cell keeps the typing going, so the canvas must not take the focus.
+      onMouseDown={(event) => (event.button === 1 || (event.button === 0 && editedCellAt(event))) && event.preventDefault()}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -568,7 +586,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       <g transform={`scale(${camera.zoom}) translate(${-camera.x} ${-camera.y})`}>
         {visibleElements(scene).map((element) => (
           <Fragment key={element.id}>
-            <ShapeView element={shown(element)} scale={scene.settings.scale} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} />
+            <ShapeView element={shown(element)} scale={scene.settings.scale} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} hiddenCell={editing?.cell && editing.element.id === element.id ? `${editing.cell.row} ${editing.cell.column}` : undefined} />
             {element.kind === 'section' && element.master && (
               <g className="from-master">
                 {masterContents(scene, shown(element)).map((part) => (
@@ -626,7 +644,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       <SectionNameField section={scene.elements[renaming]} camera={camera} onDone={() => setRenaming(null)} />
     )}
     {showRulers && <Rulers camera={camera} view={state.view} selection={unionBounds(selected.map(shown).map(boundsOf))} />}
-    {editing && <TextEditor key={editing.element.id} element={editing.element} camera={camera} />}
+    {editing?.cell && <CellEditor key={editing.element.id} table={editing.element} place={editing.cell} camera={camera} onMenu={onMenu} />}
+    {editing && !editing.cell && <TextEditor key={editing.element.id} element={editing.element} camera={camera} />}
     </>
   )
 }

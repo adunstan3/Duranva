@@ -5,6 +5,7 @@ import { canMeasure } from '../scene/labels'
 import { mastersIn } from '../scene/masters'
 import { isLocked } from '../scene/tree'
 import { pageFormats, type PageFormat } from '../scene/model'
+import { maximumColumns, maximumRows, type Cells } from '../text/table'
 import type { Editor, Tool } from './editor'
 import { changePreferences, getPreferences, type Preferences } from './preferences'
 
@@ -47,6 +48,39 @@ const selectedPage = (editor: Editor) => {
 /** The newest master that a selected section could use. */
 const masterFor = (editor: Editor) => (selectedPage(editor)?.isMaster === false ? mastersIn(editor.getState().scene).at(-1) : undefined)
 
+/** The table that was right-clicked, and where. */
+const pointedTable = (editor: Editor) => {
+  const table = onlySelected(editor)
+  const { pointedCell } = editor.getState()
+  if (table?.kind !== 'table' || pointedCell?.id !== table.id) return null
+  const { cells } = table
+  return { table, cells, row: Math.min(pointedCell.row, cells.length - 1), column: Math.min(pointedCell.column, cells[0]!.length - 1) }
+}
+type Pointed = NonNullable<ReturnType<typeof pointedTable>>
+const tableCommand = (label: string, isPossible: (pointed: Pointed) => boolean, change: (pointed: Pointed) => Cells): Command => ({
+  label,
+  isAvailable: (editor) => {
+    const pointed = pointedTable(editor)
+    return !!pointed && isPossible(pointed)
+  },
+  run: (editor) => {
+    const pointed = pointedTable(editor)
+    if (pointed) editor.changeTable(pointed.table.id, change(pointed), pointed.table.hasHeader)
+  }
+})
+const addRow = (label: string, after: number) =>
+  tableCommand(label, ({ cells }) => cells.length < maximumRows, ({ cells, row }) => cells.toSpliced(row + after, 0, cells[0]!.map(() => '')))
+const addColumn = (label: string, after: number) =>
+  tableCommand(label, ({ cells }) => cells[0]!.length < maximumColumns, ({ cells, column }) => cells.map((line) => line.toSpliced(column + after, 0, '')))
+const setHeading = (label: string, hasHeader: boolean): Command => ({
+  label,
+  isAvailable: (editor) => pointedTable(editor)?.table.hasHeader === !hasHeader,
+  run: (editor) => {
+    const pointed = pointedTable(editor)
+    if (pointed) editor.changeTable(pointed.table.id, pointed.cells, hasHeader)
+  }
+})
+
 const hasOneEquation = (editor: Editor) => {
   const { scene, selection } = editor.getState()
   return selection.length === 1 && hasEditable(editor) && scene.elements[selection[0]!]?.equation !== ''
@@ -72,6 +106,16 @@ export const commandGroups = [
     { label: 'Paste style', shortcut: 'Ctrl+Shift+V', isAvailable: (e) => e.hasCopiedStyle && hasEditable(e), run: (e) => e.pasteStyle() },
     { label: 'Edit equation…', isAvailable: hasOneEquation, run: (e) => e.startEditing(e.getState().selection[0]!) },
     { label: 'Delete', shortcut: 'Delete', isAvailable: hasEditable, run: (e) => e.deleteSelection() }
+  ],
+  [
+    addRow('Add row above', 0),
+    addRow('Add row below', 1),
+    addColumn('Add column to the left', 0),
+    addColumn('Add column to the right', 1),
+    tableCommand('Remove row', ({ cells }) => cells.length > 1, ({ cells, row }) => cells.toSpliced(row, 1)),
+    tableCommand('Remove column', ({ cells }) => cells[0]!.length > 1, ({ cells, column }) => cells.map((line) => line.toSpliced(column, 1))),
+    setHeading('Make the first row a heading', true),
+    setHeading('Make the first row ordinary', false)
   ],
   [
     {

@@ -1,4 +1,4 @@
-import type { Bounds } from '../scene/geometry'
+import { centreOf, rotatePoint, type Bounds, type Point } from '../scene/geometry'
 import type { SceneElement } from '../scene/model'
 import { readableOn } from '../scene/settings'
 import { lineSpacing, textWidth, wrapText } from './measure'
@@ -30,6 +30,26 @@ export function readCells(text: string): Cells {
     if (end === '') break
   }
   return tidyCells(rows)
+}
+
+export interface CellPlace {
+  readonly row: number
+  readonly column: number
+}
+
+/** As many cells as fit comfortably in the box drawn for a new table. */
+export const cellsFor = ({ width, height }: Bounds): Cells =>
+  blankCells(Math.min(maximumRows, Math.max(1, Math.floor(height / 36))), Math.min(maximumColumns, Math.max(1, Math.floor(width / 110))))
+
+/** Puts a block of cells into a table, which grows if they don't fit. */
+export function writeInto(cells: Cells, { row, column }: CellPlace, block: Cells): Cells {
+  const next = cells.map((line) => [...line])
+  block.forEach((line, i) => {
+    next[row + i] ??= []
+    line.forEach((text, j) => (next[row + i]![column + j] = text))
+  })
+  // Skipped cells are holes, which this fills in.
+  return tidyCells(next.map((line) => Array.from(line, (text) => text ?? '')))
 }
 
 export interface TableCell {
@@ -103,6 +123,19 @@ const sum = (sizes: readonly number[]) => sizes.reduce((total, size) => total + 
 
 /** The least height that fits all the words. */
 export const tableHeight = (element: SceneElement): number => sum(rowHeights(element, wrapCells(element, columnWidths(element))))
+
+/** A change to a table's words. Rows that were made roomier stay that way. */
+export function changeCells(table: SceneElement, cells: Cells, hasHeader = table.hasHeader) {
+  const roomier = Math.max(0, table.height - tableHeight(table))
+  return { cells, hasHeader, height: tableHeight({ ...table, cells, hasHeader }) + roomier }
+}
+
+/** The cell at a point on the canvas. */
+export function cellAt(table: SceneElement, point: Point): CellPlace | null {
+  const { x, y } = rotatePoint(point, centreOf(table), -table.rotation)
+  const cell = layoutTable(table).cells.find(({ box }) => x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height)
+  return cell ? { row: cell.row, column: cell.column } : null
+}
 
 const cache = new WeakMap<SceneElement, TableLayout>()
 
