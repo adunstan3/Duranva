@@ -45,7 +45,7 @@ export function MarkingChangeDialog() {
         {wanted.text} is higher than the classification of the drawing{scene.settings.marking && `, which is ${scene.settings.marking.text}`}. If {section.name} becomes{' '}
         {wanted.text}, the whole drawing does too.
       </p>
-      <p>Other sections keep the classification they have now.</p>
+      <p>So do the sections that match the overall document. The others keep their own classification.</p>
     </Dialog>
   )
 }
