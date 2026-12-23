@@ -101,6 +101,7 @@ function textRegion({ kind, x, y, width, height, path }: SceneElement): Bounds {
       const { x, y } = middleOf(path)
       return { x: x - labelWidth / 2, y, width: labelWidth, height: 0 }
     }
+    case 'section':
     case 'group':
       return { x, y, width, height }
   }

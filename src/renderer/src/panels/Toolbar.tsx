@@ -3,6 +3,8 @@ import { useSession } from '../document/useSession'
 import type { Tool } from '../editor/editor'
 import { useEditor } from '../editor/useEditor'
 import { importImages } from '../images/importImages'
+import { pageFormats, type PageFormat } from '../scene/model'
+import { usePopover } from './usePopover'
 
 const tools: { tool: Tool; label: string; shortcut: string; icon: ReactNode }[] = [
   { tool: 'select', label: 'Select', shortcut: 'V', icon: <path d="M5 3l14 8-6.5 1.8L9.5 19z" /> },
@@ -19,8 +21,39 @@ const tools: { tool: Tool; label: string; shortcut: string; icon: ReactNode }[] 
   { tool: 'polygon', label: 'Polygon', shortcut: 'P', icon: <path d="M8 4h8l5 8-5 8H8l-5-8z" /> },
   { tool: 'arrow', label: 'Arrow', shortcut: 'A', icon: <path d="M4 20L20 4M11 4h9v9" /> },
   { tool: 'line', label: 'Line', shortcut: 'L', icon: <path d="M4 20L20 4" /> },
+  { tool: 'section', label: 'Section', shortcut: 'S', icon: <path d="M4 8h16v12H4zM4 4h7" /> },
   { tool: 'text', label: 'Text', shortcut: 'T', icon: <path d="M5 7V5h14v2M12 5v14M9 19h6" /> }
 ]
+
+function PageButton() {
+  const { editor } = useEditor()
+  const { open, setOpen, root } = usePopover()
+  return (
+    <div className="popover-root" ref={root} onMouseDown={(event) => event.preventDefault()}>
+      <button type="button" aria-label="Page" title="Add a page or slide" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 3h8l4 4v14H6zM12 10v6M9 13h6" />
+        </svg>
+      </button>
+      {open && (
+        <div className="popover page-menu" role="dialog" aria-label="Add a page">
+          {Object.entries(pageFormats).map(([format, { label }]) => (
+            <button
+              key={format}
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                editor.addPage(format as PageFormat)
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export function Toolbar() {
   const { editor, state } = useEditor()
@@ -44,6 +77,7 @@ export function Toolbar() {
           </svg>
         </button>
       ))}
+      <PageButton />
       <button
         type="button"
         aria-label="Image"

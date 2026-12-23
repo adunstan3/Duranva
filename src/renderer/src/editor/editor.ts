@@ -4,6 +4,8 @@ import {
   applyOperations,
   elementsInOrder,
   emptyScene,
+  pageFormats,
+  type PageFormat,
   type Attachment,
   type ElementId,
   type ElementKind,
@@ -13,12 +15,16 @@ import {
   type SceneElement
 } from '../scene/model'
 import {
+  ancestorsOf,
   arrangeOperations,
   drawablesIn,
   groupOperations,
   isHidden,
   isLocked,
   moveInTreeOperations,
+  movablesIn,
+  newSectionIndex,
+  rehomeOperations,
   outermost,
   removeOperations,
   restructure,
@@ -64,6 +70,9 @@ interface HistoryEntry {
   readonly undo: readonly Operation[]
   readonly redo: readonly Operation[]
 }
+
+/** The space left between pages. */
+const pageGap = 80
 
 const defaultCamera: Camera = { x: 0, y: 0, zoom: 1 }
 
@@ -117,11 +126,16 @@ export class Editor {
     this.zoomToFit()
   }
 
-  /** Makes one undoable change, however many operations it contains. */
-  commit(operations: readonly Operation[], selection = this.state.selection): void {
+  /**
+   * Makes one undoable change, however many operations it contains. Anything in `placed` then joins
+   * the section it lies on.
+   */
+  commit(operations: readonly Operation[], selection = this.state.selection, placed: readonly ElementId[] = []): void {
     if (operations.length === 0) return this.set({ preview: {}, selection })
-    const { scene, inverses } = applyOperations(this.state.scene, operations)
-    this.undoStack.push({ undo: inverses, redo: operations })
+    const changed = applyOperations(this.state.scene, operations)
+    const rehomed = rehomeOperations(changed.scene, placed)
+    const { scene, inverses } = applyOperations(changed.scene, rehomed)
+    this.undoStack.push({ undo: [...inverses, ...changed.inverses], redo: [...operations, ...rehomed] })
     this.redoStack = []
     this.set({ scene, preview: {}, selection })
   }
@@ -158,11 +172,54 @@ export class Editor {
         return element && Object.entries(patch).some(([key, value]) => element[key as keyof ElementPatch] !== value)
       })
       .map(([id, patch]) => ({ type: 'update' as const, id, patch }))
-    this.commit(operations)
+    this.commit(operations, this.state.selection, this.placedBy(preview))
+  }
+
+  /** Finds what may have entered or left a section. */
+  private placedBy(preview: Patches): ElementId[] {
+    const { scene } = this.state
+    const moved = Object.keys(preview).filter((id) => {
+      const [element, patch] = [scene.elements[id]!, preview[id]!]
+      const isPlaced = (['x', 'y', 'width', 'height'] as const).some((k) => (patch[k] ?? element[k]) !== element[k])
+      // Whatever is carried by a section stays in it.
+      return isPlaced && !ancestorsOf(scene, id).some((a) => scene.elements[a]!.kind === 'section' && preview[a])
+    })
+    const isResized = (id: ElementId) => {
+      const { kind, width, height } = scene.elements[id]!
+      return kind === 'section' && ((preview[id]!.width ?? width) !== width || (preview[id]!.height ?? height) !== height)
+    }
+    const resized = moved.filter(isResized)
+    if (resized.length === 0) return moved
+    return [...moved, ...scene.order.filter((id) => [null, ...resized].includes(scene.elements[id]!.parent))]
   }
 
   addShape(kind: ElementKind, bounds: Bounds): void {
-    this.insert(createElement(kind, bounds, this.nextName(kind)))
+    const element = createElement(kind, bounds, this.nextName(kind))
+    if (kind === 'section') this.insertSection(element)
+    else this.insert(element)
+  }
+
+  /** Adds a page or slide to the right of the others, and shows it. */
+  addPage(format: PageFormat): void {
+    const { scene } = this.state
+    const { name, width, height } = pageFormats[format]
+    const sections = elementsInOrder(scene).filter((e) => e.kind === 'section')
+    const last = sections.sort((a, b) => a.x + a.width - b.x - b.width).at(-1)
+    const centre = toCanvas(this.state.camera, this.viewCentre())
+    const position = last
+      ? { x: last.x + last.width + pageGap, y: last.y }
+      : { x: Math.round(centre.x - width / 2), y: Math.round(centre.y - height / 2) }
+    const page = { ...createElement('section', { ...position, width, height }, this.nextName(name)), format }
+    this.insertSection(page)
+    this.showBounds(page)
+  }
+
+  /** A new section goes behind loose shapes, and takes in the ones it covers. */
+  private insertSection(section: SceneElement): void {
+    const { scene } = this.state
+    const loose = scene.order.filter((id) => scene.elements[id]!.parent === null)
+    this.commit([{ type: 'add', element: section, index: newSectionIndex(scene) }], [section.id], loose)
+    this.set({ tool: 'select' })
   }
 
   addArrow(arrow: SceneElement): void {
@@ -192,11 +249,12 @@ export class Editor {
     const start = this.state.scene.order.length
     this.commit(
       elements.map((element, i) => ({ type: 'add', element, index: start + i })),
+      elements.map((e) => e.id),
       elements.map((e) => e.id)
     )
   }
 
-  private nextName(kind: ElementKind, others: readonly SceneElement[] = []): string {
+  private nextName(kind: string, others: readonly SceneElement[] = []): string {
     const label = kind.charAt(0).toUpperCase() + kind.slice(1)
     const pattern = new RegExp(`^${label} (\\d+)$`)
     const numbers = [...elementsInOrder(this.state.scene), ...others].map((e) => Number(e.name.match(pattern)?.[1] ?? 0))
@@ -214,7 +272,7 @@ export class Editor {
   startEditing(id: ElementId): void {
     const { scene } = this.state
     const element = scene.elements[id]
-    if (!element || element.kind === 'group' || isLocked(scene, id)) return
+    if (!element || element.kind === 'group' || element.kind === 'section' || isLocked(scene, id)) return
     // Pictures have no text, so opening one crops it.
     if (element.kind === 'image') this.set({ cropping: id, selection: [id], tool: 'select' })
     else this.set({ editing: { element, isNew: false }, selection: [id], tool: 'select' })
@@ -267,7 +325,7 @@ export class Editor {
   groupSelection(): void {
     const { scene } = this.state
     const ids = outermost(scene, this.editableSelection())
-    if (ids.length < 2) return
+    if (ids.length < 2 || ids.some((id) => scene.elements[id]!.kind === 'section')) return
     const group = createElement('group', { x: 0, y: 0, width: 0, height: 0 }, this.nextName('group'))
     this.commit(groupOperations(scene, ids, group), [group.id])
   }
@@ -311,7 +369,10 @@ export class Editor {
   }
 
   duplicateSelection(): void {
-    this.insertCopies(this.copySelection(), { x: 20, y: 20 }, true)
+    const elements = this.copySelection()
+    const sections = unionBounds(elements.filter((e) => e.kind === 'section'))
+    // A copied page goes beside the original, not on top of it.
+    this.insertCopies(elements, sections ? { x: sections.width + pageGap, y: 0 } : { x: 20, y: 20 }, true)
   }
 
   /** Adds a text box holding plain text from another program. */
@@ -343,7 +404,8 @@ export class Editor {
     const copies: SceneElement[] = []
     for (const element of elements) {
       const outside = keepParents ? element.parent : null
-      const isAutoNamed = new RegExp(`^${element.kind} \\d+$`, 'i').test(element.name)
+      const label = element.format === 'free' ? element.kind : pageFormats[element.format].name
+      const isAutoNamed = new RegExp(`^${label} \\d+$`, 'i').test(element.name)
       const moveAttachment = (attachment: Attachment | null) => {
         const id = attachment && ids.get(attachment.id)
         return id ? { ...attachment, id } : null
@@ -353,7 +415,7 @@ export class Editor {
         ...element,
         id: ids.get(element.id)!,
         parent: (element.parent && ids.get(element.parent)) ?? outside,
-        name: isAutoNamed ? this.nextName(element.kind, copies) : element.name,
+        name: isAutoNamed ? this.nextName(label, copies) : element.name,
         ...shift(element),
         points: element.points.map(shift),
         path: element.path.map(shift),
@@ -365,11 +427,12 @@ export class Editor {
     const added = applyOperations(scene, adds).scene
     const copied = new Set(copies.map((e) => e.id))
     const selection = copies.filter((e) => !e.parent || !copied.has(e.parent)).map((e) => e.id)
-    this.commit([...adds, ...restructure(added)], selection)
+    // A section's contents come with it, so only the outermost copies need placing.
+    this.commit([...adds, ...restructure(added)], selection, selection)
   }
 
   moveSelection(delta: Point): void {
-    this.setPreview(movePatches(this.selectedElements(), delta))
+    this.setPreview(movePatches(this.movingElements(), delta))
     this.commitPreview()
   }
 
@@ -377,7 +440,7 @@ export class Editor {
   rotateSelection(degrees: number): void {
     const elements = this.selectedElements()
     const bounds = unionBounds(elements.map(boundsOf))
-    if (!bounds) return
+    if (!bounds || elements.some((e) => e.kind === 'section')) return
     this.setPreview(rotatePatches(elements, centreOf(bounds), degrees))
     this.commitPreview()
   }
@@ -395,10 +458,15 @@ export class Editor {
 
   // Selection and tools
 
-  /** The parts of the selection that can be moved and styled, with groups opened up. */
+  /** The parts of the selection that can be styled and resized, with groups opened up. */
   selectedElements(): SceneElement[] {
     const { scene, selection } = this.state
     return drawablesIn(scene, selection).filter((e) => !isLocked(scene, e.id) && !isHidden(scene, e.id))
+  }
+
+  /** The selection and everything carried along when it moves, even locked contents of a section. */
+  movingElements(): SceneElement[] {
+    return movablesIn(this.state.scene, this.editableSelection())
   }
 
   private editableSelection(): ElementId[] {
@@ -447,7 +515,10 @@ export class Editor {
   }
 
   zoomToFit(): void {
-    const bounds = unionBounds(visibleElements(this.state.scene).map(boundsOf))
+    this.showBounds(unionBounds(visibleElements(this.state.scene).map(boundsOf)))
+  }
+
+  private showBounds(bounds: Bounds | null): void {
     this.set({ camera: bounds && this.state.view.width > 0 ? fitBounds(bounds, this.state.view) : defaultCamera })
   }
 

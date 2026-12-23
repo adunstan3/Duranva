@@ -1,12 +1,13 @@
 import { boundsOf, unionBounds, type Bounds, type Point } from '../scene/geometry'
 import type { ElementId, Scene, SceneElement } from '../scene/model'
-import { drawablesIn, outermost } from '../scene/tree'
+import { drawablesIn, movablesIn, outermost } from '../scene/tree'
 import { movePatches, type Patches } from './transform'
 
 export type Alignment = 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom'
 export type Direction = 'horizontal' | 'vertical'
 
 interface Unit {
+  /** Everything that moves, including what's inside a section. */
   readonly elements: readonly SceneElement[]
   readonly bounds: Bounds
 }
@@ -14,11 +15,11 @@ interface Unit {
 /** Each selected thing, with a group counting as one. Attached arrows just follow their shapes. */
 export function unitsIn(scene: Scene, selection: readonly ElementId[]): Unit[] {
   return outermost(scene, selection).flatMap((id): Unit[] => {
-    const elements = drawablesIn(scene, [id])
-    const [only] = elements
-    if (elements.length === 1 && only!.kind === 'arrow' && (only!.startAttachment || only!.endAttachment)) return []
-    const bounds = unionBounds(elements.map(boundsOf))
-    return bounds ? [{ elements, bounds }] : []
+    const shown = drawablesIn(scene, [id])
+    const [only] = shown
+    if (shown.length === 1 && only!.kind === 'arrow' && (only!.startAttachment || only!.endAttachment)) return []
+    const bounds = unionBounds(shown.map(boundsOf))
+    return bounds ? [{ elements: movablesIn(scene, [id]), bounds }] : []
   })
 }
 

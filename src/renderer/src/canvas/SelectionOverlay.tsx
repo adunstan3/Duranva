@@ -63,6 +63,8 @@ export function SelectionOverlay({ elements, camera, locked }: Props) {
   const rotation = only?.rotation ?? 0
   const centre = centreOf(box)
   const bottom = box.y + box.height
+  const hasSection = elements.some((e) => e.kind === 'section')
+  const canResize = !locked && elements.every((e) => e.format === 'free')
   return (
     <g className="selection" transform={rotation ? `rotate(${rotation} ${centre.x} ${centre.y})` : undefined}>
       {elements.length > 1 &&
@@ -72,7 +74,7 @@ export function SelectionOverlay({ elements, camera, locked }: Props) {
           return <rect key={element.id} className="outline" {...own} transform={`rotate(${element.rotation} ${x} ${y})`} />
         })}
       <rect className={locked ? 'outline locked' : 'outline'} data-testid="selection-box" {...box} />
-      {!locked && (
+      {canResize && !hasSection && (
         <>
           <path className="outline" d={`M${centre.x} ${bottom}v${rotateDistance}`} />
           <circle className="rotate-handle" data-rotate cx={centre.x} cy={bottom + rotateDistance} r={6}>
@@ -80,7 +82,7 @@ export function SelectionOverlay({ elements, camera, locked }: Props) {
           </circle>
         </>
       )}
-      {!locked && <ResizeHandles box={box} rotation={rotation} sidesOnly={only?.kind === 'text'} />}
+      {canResize && <ResizeHandles box={box} rotation={rotation} sidesOnly={only?.kind === 'text'} />}
     </g>
   )
 }

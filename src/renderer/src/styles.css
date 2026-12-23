@@ -797,3 +797,42 @@ button:focus-visible {
   background: var(--panel);
   pointer-events: none;
 }
+
+.section-edge {
+  fill: none;
+  stroke: #b9b9c4;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.section-label {
+  fill: var(--text);
+  font: 600 13px var(--font-body);
+  cursor: move;
+  user-select: none;
+}
+
+.section-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200px;
+  height: 24px;
+  padding: 0 4px;
+  border: 1.5px solid var(--selection);
+  border-radius: 4px;
+  font: 600 13px var(--font-body);
+}
+
+.page-menu {
+  top: 0;
+  left: 46px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  white-space: nowrap;
+}
+
+.page-menu button {
+  text-align: left;
+}

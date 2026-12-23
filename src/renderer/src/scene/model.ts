@@ -30,9 +30,10 @@ export type ArrowRoute = (typeof arrowRoutes)[number]
 
 /**
  * A `text` element is a box whose height always follows its text. A `group` has no position or
- * style of its own: those belong to the elements inside it.
+ * style of its own: those belong to the elements inside it. A `section` is a named area that carries
+ * its contents. Sections are never inside anything else. Pages and slides are sections of a fixed size.
  */
-export const elementKinds = [...shapeKinds, 'text', 'image', 'arrow', 'group'] as const
+export const elementKinds = [...shapeKinds, 'text', 'image', 'arrow', 'group', 'section'] as const
 export type ElementKind = (typeof elementKinds)[number]
 
 export interface ElementStyle {
@@ -82,6 +83,8 @@ export interface SceneElement extends ElementStyle {
   readonly asset: string | null
   /** The part of the picture that's shown, as fractions of its full size. */
   readonly crop: Bounds
+  /** The fixed size of a page or slide. A `free` section can be any size. */
+  readonly format: PageFormat | 'free'
   /** An arrow's start, bends and end. Empty for everything else. */
   readonly points: readonly Point[]
   /** The line an arrow is drawn along, worked out from its points, route and attachments. */
@@ -89,6 +92,16 @@ export interface SceneElement extends ElementStyle {
   readonly startAttachment: Attachment | null
   readonly endAttachment: Attachment | null
 }
+
+/** Sizes that pages can have, in pixels at 96 to the inch, as on paper. */
+export const pageFormats = {
+  slide: { label: 'Slide (16:9)', name: 'Slide', width: 1280, height: 720 },
+  'a4-portrait': { label: 'A4 portrait', name: 'Page', width: 794, height: 1123 },
+  'a4-landscape': { label: 'A4 landscape', name: 'Page', width: 1123, height: 794 },
+  'letter-portrait': { label: 'Letter portrait', name: 'Page', width: 816, height: 1056 },
+  'letter-landscape': { label: 'Letter landscape', name: 'Page', width: 1056, height: 816 }
+} as const
+export type PageFormat = keyof typeof pageFormats
 
 export type ElementPatch = Partial<Omit<SceneElement, 'id' | 'kind'>>
 

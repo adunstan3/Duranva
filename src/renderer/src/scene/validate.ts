@@ -1,7 +1,7 @@
 import { createElement } from './defaults'
 import { solveArrow } from '../arrows/solve'
 import { isAssetId } from '../document/assets'
-import { applyOperations, arrowHeads, arrowRoutes, elementKinds, type Bounds, type ElementId, type Scene, type SceneElement } from './model'
+import { applyOperations, arrowHeads, arrowRoutes, elementKinds, pageFormats, type Bounds, type ElementId, type Scene, type SceneElement } from './model'
 import { maximumSides, maximumStarDepth, minimumSides } from './outline'
 import { isContainer, restructure } from './tree'
 
@@ -9,6 +9,7 @@ const choices: Record<string, readonly string[]> = {
   strokeStyle: ['solid', 'dashed', 'dotted'],
   align: ['left', 'center', 'right'],
   verticalAlign: ['top', 'middle', 'bottom'],
+  format: ['free', ...Object.keys(pageFormats)],
   route: arrowRoutes,
   startHead: arrowHeads,
   endHead: arrowHeads
@@ -87,6 +88,9 @@ export function parseElements(input: unknown): SceneElement[] {
 export function sceneFromElements(elements: readonly SceneElement[]): Scene {
   const byId: Record<ElementId, SceneElement> = Object.fromEntries(elements.map((e) => [e.id, e]))
   for (const element of elements) {
+    if (element.kind === 'section') byId[element.id] = { ...element, parent: null }
+  }
+  for (const element of Object.values(byId)) {
     const seen = new Set([element.id])
     let parent = element.parent
     while (parent !== null) {
