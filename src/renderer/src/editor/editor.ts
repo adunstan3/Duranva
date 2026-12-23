@@ -45,6 +45,7 @@ import { presets, type Preset } from '../library/presets'
 import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { matchStyle } from './copiedStyle'
+import { countMatches, replaceMatches, type FindOptions } from './find'
 import { buildLegend, legendName } from './legend'
 import type { Connection } from '../arrows/connect'
 import { completePatches, solveArrow } from '../arrows/solve'
@@ -52,7 +53,7 @@ import { movePatches, rotatePatches, type Patches } from './transform'
 
 export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image' | 'symbol'>
 
-export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search'
+export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find'
 
 export interface NewImage {
   readonly asset: string
@@ -371,7 +372,6 @@ export class Editor {
     return `${label} ${Math.max(0, ...numbers) + 1}`
   }
 
-  /** Changes how the selection looks. A preview is shown but isn't recorded. */
   /** Makes a change that depends on each selected element, as one step. */
   changeSelection(change: (element: SceneElement) => ElementPatch): void {
     this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, change(e)])))
@@ -392,9 +392,21 @@ export class Editor {
     if (source) this.changeSelection((element) => matchStyle(source, element))
   }
 
+  /** Changes how the selection looks. A preview is shown but isn't recorded. */
   styleSelection(patch: ElementPatch, previewOnly = false): void {
     this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, patch])))
     if (!previewOnly) this.commitPreview()
+  }
+
+  /** Replaces words in the given elements as one step, and says how many were replaced or skipped. */
+  replaceText(ids: readonly ElementId[], query: string, replacement: string, options: FindOptions): { replaced: number; locked: number } {
+    const { scene } = this.state
+    const count = (some: readonly ElementId[]) =>
+      some.reduce((total, id) => total + countMatches(scene.elements[id]!, query, options), 0)
+    const free = ids.filter((id) => !isLocked(scene, id))
+    this.setPreview(Object.fromEntries(free.map((id) => [id, replaceMatches(scene.elements[id]!, query, replacement, options)])))
+    this.commitPreview()
+    return { replaced: count(free), locked: count(ids) - count(free) }
   }
 
   // Text

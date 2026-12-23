@@ -1692,3 +1692,44 @@ button:focus-visible {
   font: inherit;
   font-size: 13px;
 }
+
+.find-panel {
+  top: 36px;
+  right: 16px;
+  display: grid;
+  width: 340px;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  font-size: 13px;
+}
+
+.find-panel input[type='text'] {
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #c9c9d2;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.find-panel input[aria-label='Replace with'] {
+  grid-column: 1;
+}
+
+.find-panel .check {
+  grid-column: 2 / -1;
+}
+
+.find-panel .buttons {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+
+.find-panel button {
+  height: 32px;
+}

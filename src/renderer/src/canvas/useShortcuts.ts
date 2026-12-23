@@ -21,7 +21,9 @@ export function useShortcuts(editor: Editor, session: DocumentSession, isBusy: (
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
       const target = event.target as HTMLElement
-      if (editor.getState().dialog) return
+      // Finding happens beside the drawing, which stays usable.
+      const { dialog } = editor.getState()
+      if (dialog && dialog !== 'find') return
       if (target.closest('input:not([type="range"]), textarea, select')) return
 
       // Mid-drag, only Escape does anything: undoing or deleting then would corrupt the drag.
