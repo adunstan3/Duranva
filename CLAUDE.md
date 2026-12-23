@@ -29,6 +29,14 @@ When checking the app by hand, drive it through Playwright too. Never take over 
 
 ### Releases
 
+Version numbers are `major.minor.patch`. Which one goes up depends on where the app is:
+
+- **Now, before beta testing:** the last number, for example 0.3.0 to 0.3.1, whatever the release contains.
+- **Once it goes to beta testers:** the middle number.
+- **Once it's deployed to its final place:** the first number.
+
+The user says when a new stage starts.
+
 1. Raise the version in `package.json` in a `chore: release x.y.z` pull request and merge it.
 2. From an up-to-date `main`, run `npm run release -- --publish`. Installed copies offer the new version the next time they start.
 
