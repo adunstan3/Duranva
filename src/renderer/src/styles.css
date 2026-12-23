@@ -27,13 +27,30 @@ h2 {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 16px;
+  /* Windows draws its own buttons at the right end. */
+  padding: 0 calc(100vw - env(titlebar-area-width, calc(100vw - 138px)) + 8px) 0 16px;
   background: var(--topBar);
   color: var(--topBarText);
 }
 
+/* Dragging these moves the window, as with any title bar. */
+.top-bar,
+.crash {
+  -webkit-app-region: drag;
+}
+
+/* Whatever is in the bar, or can cover it, still has to receive the mouse. */
+button,
+dialog,
+.popover,
+.context-menu,
+.presenter {
+  -webkit-app-region: no-drag;
+}
+
 .top-bar h1 {
-  font-size: 18px;
+  display: flex;
+  flex: none;
 }
 
 .logo {
@@ -118,8 +135,9 @@ h2 {
 
 .actions {
   display: flex;
+  flex: none;
   gap: 4px;
-  margin-left: 24px;
+  margin-left: 4px;
 }
 
 button {
@@ -141,6 +159,8 @@ button:focus-visible {
 }
 
 .top-bar button {
+  flex: none;
+  white-space: nowrap;
   transition: background-color 120ms;
 }
 

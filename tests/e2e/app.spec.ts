@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 
 test('opens the branded workspace', async ({ page }, testInfo) => {
   await expect(page).toHaveTitle('Duranva')
-  const logo = page.getByRole('img', { name: 'Durandal' })
+  const logo = page.getByRole('img', { name: 'Duranva' })
   await expect(logo).toBeVisible()
   expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
   await expect(page.getByRole('banner')).toHaveCSS('background-color', 'rgb(5, 33, 54)')

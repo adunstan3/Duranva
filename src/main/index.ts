@@ -15,6 +15,8 @@ const savingTimeout = 10_000
 
 let window: BrowserWindow
 let requestedFile: string | null = null
+/** The app's own top bar is the title bar. Windows only draws the buttons at its right end. */
+let titleBar = { color: '#052136', symbolColor: '#FFFFFF', height: 52 }
 
 function createWindow(): void {
   window = new BrowserWindow({
@@ -26,6 +28,8 @@ function createWindow(): void {
     icon,
     title: 'Duranva',
     backgroundColor: '#EAEAEE',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: titleBar,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -140,6 +144,12 @@ else {
     ipcMain.handle(channels.setFullScreen, (_event, on: boolean) => {
       // Going full screen would show the hidden window that tests use.
       if (!headless) window.setFullScreen(on)
+      // Keeps the window buttons from standing out against a presentation.
+      window.setTitleBarOverlay(on ? { color: '#000000', symbolColor: '#000000' } : titleBar)
+    })
+    ipcMain.handle(channels.setTitleBarColours, (_event, color: string, symbolColor: string) => {
+      titleBar = { ...titleBar, color, symbolColor }
+      window.setTitleBarOverlay(titleBar)
     })
     ipcMain.handle(channels.captureWindow, async () => (await window.webContents.capturePage()).toPNG())
     registerFileHandlers(() => window)

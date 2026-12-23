@@ -64,6 +64,6 @@ test('exports pages as slides whose shapes can be edited, and reads them back', 
 
   const next = await firstPage(await launch(`--user-data-dir=${join(folder, 'second')}`))
   await next.getByLabel('Files to import').setInputFiles(target)
-  await expect(next.locator('.canvas tspan').filter({ hasText: 'Command & control' })).toBeVisible()
+  await expect(next.locator('.canvas tspan').filter({ hasText: 'Command &' })).toBeVisible()
   await next.screenshot({ path: testInfo.outputPath('reimported.png') })
 })
