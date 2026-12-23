@@ -3,7 +3,7 @@ import { rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { channels, type ExportFile, type ExportResult, type ExportType } from '../shared/api'
-import { explain, startingFolder, writeSafely } from './files'
+import { explain, markedPath, startingFolder, writeSafely } from './files'
 
 const typeNames: Record<ExportType, string> = { png: 'PNG image', pdf: 'PDF document', svg: 'SVG drawing', pptx: 'PowerPoint presentation', drvapack: 'Duranva library pack', zip: 'Feedback report' }
 
@@ -12,13 +12,13 @@ const safeName = (name: string) =>
   // eslint-disable-next-line no-control-regex
   name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').replace(/[. ]+$/, '') || 'Untitled'
 
-async function chooseFile(window: BrowserWindow, name: string, type: ExportType): Promise<string | null> {
+async function chooseFile(window: BrowserWindow, name: string, type: ExportType, mark?: string | null): Promise<string | null> {
   const { canceled, filePath } = await dialog.showSaveDialog(window, {
     filters: [{ name: typeNames[type], extensions: [type] }],
     defaultPath: join(await startingFolder(), `${safeName(name)}.${type}`)
   })
   if (canceled || !filePath) return null
-  return filePath.toLowerCase().endsWith(`.${type}`) ? filePath : `${filePath}.${type}`
+  return markedPath(filePath.toLowerCase().endsWith(`.${type}`) ? filePath : `${filePath}.${type}`, mark)
 }
 
 /** Finds a name that isn't taken, so exporting several pages never replaces anything. */
@@ -50,10 +50,10 @@ const attempt = (task: () => Promise<ExportResult>): Promise<ExportResult> =>
   task().catch((error: unknown) => ({ status: 'failed', message: explain(error) }))
 
 export function registerExportHandlers(getWindow: () => BrowserWindow): void {
-  ipcMain.handle(channels.exportFiles, (_event, type: ExportType, files: readonly ExportFile[]) =>
+  ipcMain.handle(channels.exportFiles, (_event, type: ExportType, files: readonly ExportFile[], mark?: string | null) =>
     attempt(async () => {
       if (files.length === 1) {
-        const path = await chooseFile(getWindow(), files[0]!.name, type)
+        const path = await chooseFile(getWindow(), files[0]!.name, type, mark)
         if (!path) return { status: 'cancelled' }
         await writeSafely(path, files[0]!.data)
         return { status: 'done', path }
@@ -76,9 +76,9 @@ export function registerExportHandlers(getWindow: () => BrowserWindow): void {
     })
   )
 
-  ipcMain.handle(channels.exportPdf, (_event, name: string, html: string) =>
+  ipcMain.handle(channels.exportPdf, (_event, name: string, html: string, mark?: string | null) =>
     attempt(async () => {
-      const path = await chooseFile(getWindow(), name, 'pdf')
+      const path = await chooseFile(getWindow(), name, 'pdf', mark)
       if (!path) return { status: 'cancelled' }
       const data = await withPage(html, (window) =>
         window.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true })
