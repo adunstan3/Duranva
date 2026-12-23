@@ -2,3 +2,4 @@
 
 - Shapes and images catch at exactly 1:1 while you draw, resize or crop them, and a small label shows it.
 - The logo is smaller, inside the blue bar.
+- The File menu has a Home choice. Clicking the logo still goes there too.

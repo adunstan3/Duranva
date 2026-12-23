@@ -15,8 +15,8 @@ export function FileMenu() {
   const [showsImport, setShowsImport] = useState(false)
   const { guide, field } = useImport(() => setOpen(false))
 
-  const item = (label: string) => {
-    const command = named(label)
+  const item = (label: string, commandLabel = label) => {
+    const command = named(commandLabel)
     return (
       <button
         type="button"
@@ -45,6 +45,7 @@ export function FileMenu() {
       </button>
       {open && (
         <div className="popover tools-menu" role="dialog" aria-label="File">
+          {item('Home', 'Go to your files')}
           {item('Save')}
           {item('Save as…')}
           <button type="button" aria-expanded={showsImport} onClick={() => setShowsImport(!showsImport)}>
