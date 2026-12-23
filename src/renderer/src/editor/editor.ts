@@ -55,6 +55,7 @@ import { countMatches, replaceMatches, type FindOptions } from './find'
 import { findMarks } from './findMarks'
 import { buildLegend, legendName } from './legend'
 import type { Connection } from '../arrows/connect'
+import { limitMove, settleOperations } from './bump'
 import { completePatches, solveArrow } from '../arrows/solve'
 import { movePatches, rotatePatches, type Patches } from './transform'
 
@@ -182,15 +183,30 @@ export class Editor {
 
   /**
    * Makes one undoable change, however many operations it contains. Anything in `placed` then joins
-   * the section it lies on.
+   * the section it lies on. Sections never end up on top of each other.
    */
   commit(operations: readonly Operation[], selection = this.state.selection, placed: readonly ElementId[] = []): void {
     if (operations.length === 0) return this.set({ preview: {}, selection })
     operations = [...operations, ...this.raiseForAdded(operations)]
-    const changed = applyOperations(this.state.scene, operations)
-    const rehomed = rehomeOperations(changed.scene, placed)
-    const { scene, inverses } = applyOperations(changed.scene, rehomed)
-    this.undoStack.push({ undo: [...inverses, ...changed.inverses], redo: [...operations, ...rehomed] })
+    const before = this.state.scene
+    // A whole drawing that is brought back stays as it was.
+    const isReplaced = operations.some(({ type }) => type === 'replace')
+    const steps: ((scene: Scene) => readonly Operation[])[] = [
+      () => operations,
+      (scene) => (isReplaced ? [] : settleOperations(before, scene)),
+      (scene) => rehomeOperations(scene, placed),
+      (scene) => restructure(scene)
+    ]
+    let scene = before
+    const [undo, redo]: [Operation[], Operation[]] = [[], []]
+    for (const step of steps) {
+      const next = step(scene)
+      const applied = applyOperations(scene, next)
+      scene = applied.scene
+      undo.unshift(...applied.inverses)
+      redo.push(...next)
+    }
+    this.undoStack.push({ undo, redo })
     this.redoStack = []
     this.set({ scene, preview: {}, selection: selection.filter((id) => scene.elements[id]) })
   }
@@ -373,7 +389,7 @@ export class Editor {
     const master = pagesIn(scene).findLast((e) => e.width === width && e.height === height)?.master ?? null
     const page = { ...createElement('section', { ...position, width, height }, this.nextName('section')), format, master }
     this.insertSection(page)
-    this.showBounds(page)
+    this.showBounds(this.state.scene.elements[page.id]!)
   }
 
   /** A new section goes behind loose shapes, and takes in the ones it covers. */
@@ -863,6 +879,10 @@ export class Editor {
   private insertCopies(elements: readonly SceneElement[], offset: Point, keepParents: boolean): void {
     if (elements.length === 0) return
     const { scene } = this.state
+    const pages = elements.filter((e) => e.kind === 'section')
+    const isTaken = limitMove(scene, pages.map((e) => ({ ...e, id: '' })), offset) !== offset
+    // Pages that would land on others go to the end of the row.
+    if (isTaken) offset = { x: this.nextPagePosition().x - unionBounds(pages)!.x, y: 0 }
     const ids = new Map(elements.map((e) => [e.id, crypto.randomUUID() as ElementId]))
     const copies: SceneElement[] = []
     for (const element of elements) {
@@ -892,10 +912,12 @@ export class Editor {
     const selection = copies.filter((e) => !e.parent || !copied.has(e.parent)).map((e) => e.id)
     // A section's contents come with it, so only the outermost copies need placing.
     this.commit([...adds, ...restructure(added)], selection, selection)
+    if (isTaken) this.showBounds(unionBounds(this.selectedElements().map(boundsOf)))
   }
 
   moveSelection(delta: Point): void {
-    this.setPreview(movePatches(this.movingElements(), delta))
+    const moving = this.movingElements()
+    this.setPreview(movePatches(moving, limitMove(this.state.scene, moving, delta)))
     this.commitPreview()
   }
 

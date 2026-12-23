@@ -14,10 +14,14 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
   const [dragging, setDragging] = useState<readonly ElementId[]>([])
   const [drop, setDrop] = useState<{ id: ElementId; position: DropPosition } | null>(null)
 
+  const isSection = (id: ElementId) => scene.elements[id]?.kind === 'section'
+  /** Dragging sections changes the order of the pages, so they only go between each other. */
+  const arePages = dragging.length > 0 && dragging.every(isSection)
+
   function dropPosition(event: DragEvent, element: SceneElement): DropPosition {
     const { top, height } = event.currentTarget.getBoundingClientRect()
     const part = (event.clientY - top) / height
-    if (isContainer(element.kind) && part > 0.25 && part < 0.75) return 'inside'
+    if (!arePages && isContainer(element.kind) && part > 0.25 && part < 0.75) return 'inside'
     return part < 0.5 ? 'above' : 'below'
   }
 
@@ -27,14 +31,12 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
     else editor.select([id])
   }
 
-  // Front to back, so the top of the list is the top of the drawing.
-  const rows = (parent: ElementId | null, depth: number) => (
-    <ul role={depth ? 'group' : undefined}>
-      {childrenOf(scene, parent)
-        .reverse()
-        .map((id) => row(scene.elements[id]!, depth))}
-    </ul>
-  )
+  /** Front to back, so the top of the list is the top of the drawing. Then the sections, in the order of the pages. */
+  const rows = (parent: ElementId | null, depth: number) => {
+    const inside = childrenOf(scene, parent)
+    const listed = [...inside.filter((id) => !isSection(id)).reverse(), ...inside.filter(isSection)]
+    return <ul role={depth ? 'group' : undefined}>{listed.map((id) => row(scene.elements[id]!, depth))}</ul>
+  }
 
   const row = (element: SceneElement, depth: number) => {
     const { id, kind, locked, hidden } = element
@@ -53,7 +55,7 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
             setDragging(selection.includes(id) ? selection : [id])
           }}
           onDragOver={(event) => {
-            if (dragging.length === 0) return
+            if (dragging.length === 0 || (arePages && !isSection(id))) return
             event.preventDefault()
             const position = dropPosition(event, element)
             if (drop?.id !== id || drop.position !== position) setDrop({ id, position })
