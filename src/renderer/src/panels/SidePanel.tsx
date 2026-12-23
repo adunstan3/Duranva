@@ -116,29 +116,51 @@ function LibraryPanel() {
   )
 }
 
-const tabs = { layers: 'Layers', library: 'Library', details: 'Details' } as const
+const tabs = {
+  layers: { label: 'Layers', icon: 'M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5' },
+  library: { label: 'Library', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13l3.5 7h-7z' },
+  details: { label: 'Details', icon: 'M4 6h10M18 6h2M4 12h3M11 12h9M4 18h8M16 18h4M16 4v4M9 10v4M14 16v4' }
+} as const
 
-/** The left side of the window. */
+const Icon = ({ path }: { path: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d={path} />
+  </svg>
+)
+
+/** The left side of the window: a strip of buttons, each opening a panel beside it. */
 export function SidePanel({ onMenu }: { onMenu: (position: MenuPosition) => void }) {
-  const [tab, setTab] = useState<keyof typeof tabs>('layers')
+  const [tab, setTab] = useState<keyof typeof tabs | null>(null)
   return (
     <div className="side">
-      <div className="tabs" role="tablist">
-        {Object.entries(tabs).map(([value, label]) => (
+      <div className="tabs" role="tablist" aria-orientation="vertical">
+        {Object.entries(tabs).map(([value, { label, icon }]) => (
           <button
             key={value}
             type="button"
             role="tab"
             aria-selected={tab === value}
-            onClick={() => setTab(value as keyof typeof tabs)}
+            title={tab === value ? `Close ${label.toLowerCase()}` : label}
+            onClick={() => setTab(tab === value ? null : (value as keyof typeof tabs))}
           >
+            <Icon path={icon} />
             {label}
           </button>
         ))}
       </div>
-      {tab === 'layers' && <LayersPanel onMenu={onMenu} />}
-      {tab === 'library' && <LibraryPanel />}
-      {tab === 'details' && <DetailsPanel />}
+      {tab && (
+        <div className="side-panel">
+          <div className="side-header">
+            <h2>{tabs[tab].label}</h2>
+            <button type="button" aria-label="Collapse the side panel" title="Collapse" onClick={() => setTab(null)}>
+              <Icon path="M15 5l-7 7 7 7" />
+            </button>
+          </div>
+          {tab === 'layers' && <LayersPanel onMenu={onMenu} />}
+          {tab === 'library' && <LibraryPanel />}
+          {tab === 'details' && <DetailsPanel />}
+        </div>
+      )}
     </div>
   )
 }
