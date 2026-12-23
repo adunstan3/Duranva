@@ -807,7 +807,8 @@ export class Editor {
     const bounds = page ? scene.elements[page]! : unionBounds(visible.map(boundsOf))
     if (!bounds) return false
     const previous = old ? unionBounds(drawablesIn(scene, [old]).map(boundsOf)) : null
-    const legend = buildLegend(used, previous ?? { x: page ? bounds.x + 24 : bounds.x + bounds.width + 40, y: bounds.y + (page ? 40 : 0) })
+    const corner = previous ?? { x: page ? bounds.x + 24 : bounds.x + bounds.width + 40, y: bounds.y + (page ? 40 : 0) }
+    const legend = buildLegend(used, corner, old ? drawablesIn(scene, [old]) : [])
     if (!legend) return false
     const removed = old ? removeOperations(scene, [old]) : []
     const kept = applyOperations(scene, removed).scene
