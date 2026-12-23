@@ -216,7 +216,7 @@ button:focus-visible {
   cursor: default;
 }
 
-.side-header svg,
+.close-icon,
 .rail svg {
   display: block;
   width: 22px;
@@ -2342,6 +2342,15 @@ input.document-name {
 
 .find-panel button {
   height: 32px;
+}
+
+.floating .close {
+  display: grid;
+  justify-self: end;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
 }
 
 /* Library pictures and page previews are drawn for a light background. */

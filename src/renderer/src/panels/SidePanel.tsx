@@ -16,6 +16,7 @@ import { SymbolArt } from '../library/SymbolArt'
 import { useFavouriteMenu } from './FavouriteMenu'
 import { OwnLibrary, ownPrefix, OwnTile } from './OwnLibrary'
 import { symbolType } from './symbolType'
+import { CloseIcon } from './CloseIcon'
 import { LayersPanel } from './LayersPanel'
 import type { MenuPosition } from './ContextMenu'
 
@@ -177,9 +178,7 @@ export function SidePanel({ panel, onClose, onMenu }: { panel: Panel; onClose: (
       <div className="side-header">
         <h2>{panels[panel].name}</h2>
         <button type="button" aria-label={`Close ${panel}`} title="Close" onClick={onClose}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <CloseIcon />
         </button>
       </div>
       {panel === 'layers' ? <LayersPanel onMenu={onMenu} /> : <LibraryPanel />}

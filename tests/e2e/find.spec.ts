@@ -16,6 +16,8 @@ test('finds and replaces words across the drawing', async ({ page }, testInfo) =
   await page.keyboard.press('Enter')
   await expect(selection(page)).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('find.png') })
+  const cross = (await page.getByRole('dialog', { name: 'Find and replace' }).getByRole('button', { name: 'Close' }).locator('svg').boundingBox())!
+  expect(cross.width).toBeGreaterThanOrEqual(20)
 
   await panel.getByLabel('Replace with').fill('Node')
   await panel.getByRole('button', { name: 'Replace', exact: true }).click()

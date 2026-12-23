@@ -4,6 +4,7 @@ import type { FoundMatch } from '../editor/editor'
 import { countMatches, rangesIn } from '../editor/find'
 import { useEditor } from '../editor/useEditor'
 import { elementsInOrder, type Scene } from '../scene/model'
+import { CloseIcon } from './CloseIcon'
 
 const allMatches = (scene: Scene, query: string, matchCase: boolean): FoundMatch[] =>
   elementsInOrder(scene).flatMap((element) =>
@@ -63,7 +64,7 @@ export function FindPanel() {
       />
       <span role="status">{query && (total === 0 ? 'No matches' : current >= 0 ? `${current + 1} of ${total}` : `${total} ${total === 1 ? 'match' : 'matches'}`)}</span>
       <button type="button" className="close" aria-label="Close" onClick={close}>
-        ×
+        <CloseIcon />
       </button>
       <input
         type="text"
