@@ -6,7 +6,7 @@ import { constrainAngle, dragHandle, handlesOf, removeStretch, tidyBends, type A
 import { solveArrow } from '../arrows/solve'
 import { straightEnd, straighteningNudge, type StraightEnd } from '../arrows/straight'
 import { usePreferences } from '../editor/preferences'
-import { snapMove, snapResize, type Guide } from '../editor/snapping'
+import { snapMove, snapResize, squareNudge, type Guide } from '../editor/snapping'
 import { movePatches, resizePatches, rotatePatches } from '../editor/transform'
 import { useEditor } from '../editor/useEditor'
 import {
@@ -16,6 +16,7 @@ import {
   centreOf,
   minimumSize,
   resizeBounds,
+  rotatePoint,
   unionBounds,
   type Bounds,
   type Handle,
@@ -44,6 +45,7 @@ import { SectionLabels, SectionNameField } from './SectionLabels'
 import { SelectionOverlay } from './SelectionOverlay'
 import { MarkingBands } from './MarkingBands'
 import { ShapeView } from './ShapeView'
+import { SquareMark } from './SquareMark'
 import { TextEditor } from './TextEditor'
 import { isPenTool, penNames, strokeElement, type PenTool } from './pen'
 import { useShortcuts } from './useShortcuts'
@@ -73,6 +75,10 @@ function drawnBounds(kind: string, from: Point, to: Point, isRegular: boolean, s
   return { ...box, height, y: to.y < from.y ? from.y - height : from.y }
 }
 const textWidth = 240
+
+const isSquare = ({ width, height }: Bounds) => Math.abs(width - height) < 0.01 && width > minimumSize
+/** Text boxes and tables follow their words, so being square means nothing to them. */
+const squares = (kind: ElementKind) => kind !== 'text' && kind !== 'table'
 
 const contains = (outer: Bounds, inner: Bounds) =>
   inner.x >= outer.x &&
@@ -127,6 +133,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const [snap, setSnap] = useState<Snap | null>(null)
   const [renaming, setRenaming] = useState<ElementId | null>(null)
   const [guides, setGuides] = useState<readonly Guide[]>([])
+  /** What's being drawn or resized, while it's exactly square. */
+  const [square, setSquare] = useState<{ box: Bounds; rotation: number } | null>(null)
   const preferences = usePreferences()
   const { sides } = preferences
   const { showRulers } = preferences
@@ -140,6 +148,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     setPanning(false)
     setSnap(null)
     setGuides([])
+    setSquare(null)
     setDrawnArrow(null)
     setStroke(null)
     setConnection(null)
@@ -230,6 +239,15 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   function editedCellAt(event: ReactMouseEvent): CellPlace | null {
     const isInside = editing?.cell && elementIdOf(event.target as Element) === editing.element.id
     return isInside ? cellAt(editing.element, canvasPoint(event)) : null
+  }
+
+  /** The box for a new shape, made exactly square if it nearly is. */
+  function drawnBox(event: ReactPointerEvent, kind: ElementKind, from: Point, to: Point): Bounds {
+    const box = drawnBounds(kind, from, to, event.shiftKey, sides)
+    if (event.shiftKey || event.ctrlKey || !squares(kind)) return box
+    const handle = `${to.y < from.y ? 'n' : 's'}${to.x < from.x ? 'w' : 'e'}` as Handle
+    const nudge = squareNudge(box, handle, snapReach / camera.zoom)
+    return nudge ? resizeBounds(box, handle, nudge) : box
   }
 
   function onPointerDown(event: ReactPointerEvent<SVGSVGElement>): void {
@@ -368,9 +386,12 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         editor.setPreview({ [arrow.id]: dragHandle(arrow, handle, target, found, event.ctrlKey ? 0 : snapReach / camera.zoom) })
         break
       }
-      case 'create':
-        setDragBox({ bounds: drawnBounds(current.kind, from, to, event.shiftKey, sides), kind: current.kind })
+      case 'create': {
+        const bounds = drawnBox(event, current.kind, from, to)
+        setSquare(isSquare(bounds) && squares(current.kind) ? { box: bounds, rotation: 0 } : null)
+        setDragBox({ bounds, kind: current.kind })
         break
+      }
       case 'move': {
         const shapes = current.elements.filter((e) => e.kind !== 'arrow')
         const box = unionBounds(shapes.map(boundsOf))
@@ -399,10 +420,33 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             ? null
             : snapResize(resizeBounds(current.bounds, handle, delta), handle, current.targets, snapReach / camera.zoom)
         const { x, y } = snapped?.nudge ?? { x: 0, y: 0 }
-        setGuides(snapped?.guides ?? [])
         const drag = { x: delta.x + x, y: delta.y + y }
-        if (cropsAtEdge(current)) editor.setPreview({ [elements[0]!.id]: dragEdge(elements[0]!, handle, drag, edgeStop / camera.zoom) })
-        else editor.setPreview(resizePatches(elements, current.bounds, handle, drag, keepAspect))
+        const patchesFor = (drag: Point) =>
+          cropsAtEdge(current)
+            ? { [elements[0]!.id]: dragEdge(elements[0]!, handle, drag, edgeStop / camera.zoom) }
+            : resizePatches(elements, current.bounds, handle, drag, keepAspect)
+        let patches = patchesFor(drag)
+        let guides = snapped?.guides ?? []
+
+        const only = elements.length === 1 && !keepAspect && !event.ctrlKey && squares(elements[0]!.kind) ? elements[0]! : null
+        const resized = only && { ...only, ...patches[only.id] }
+        const nudge = resized && squareNudge(resized, handle, snapReach / camera.zoom, x ? 'x' : y ? 'y' : undefined)
+        let squared = null
+        if (only && nudge) {
+          // The nudge is along the sides of the shape, which may be turned.
+          const further = rotatePoint(nudge, { x: 0, y: 0 }, only.rotation)
+          const next = patchesFor({ x: drag.x + further.x, y: drag.y + further.y })
+          const box = { ...only, ...next[only.id] }
+          // Words or the edge of a picture can keep it from getting there.
+          if (isSquare(box)) {
+            patches = next
+            guides = guides.filter(({ axis }) => Math.abs(nudge[axis]) < 0.01)
+            squared = { box, rotation: only.rotation }
+          }
+        }
+        setSquare(squared)
+        setGuides(guides)
+        editor.setPreview(patches)
         break
       }
       case 'crop': {
@@ -459,7 +503,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       }
     } else if (current.type === 'create') {
       const from = toCanvas(camera, current.start)
-      const drawn = drawnBounds(current.kind, from, toCanvas(camera, screenPoint(event)), event.shiftKey, sides)
+      const drawn = drawnBox(event, current.kind, from, toCanvas(camera, screenPoint(event)))
       if (current.kind === 'text') {
         if (current.dragging) editor.startNewText(drawn, Math.max(40, drawn.width))
         else editor.startNewText(from, textWidth)
@@ -643,6 +687,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         const { x, y, width, height } = toScreen(camera, box)
         return <line key={`${axis}${at}`} className="guide" data-testid="guide" x1={x} y1={y} x2={x + width} y2={y + height} />
       })}
+      {square && <SquareMark {...square} camera={camera} />}
       {snap && <SnapOverlay snap={snap} camera={camera} />}
       {cropping && scene.elements[cropping] ? (
         <CropOverlay element={shown(scene.elements[cropping])} camera={camera} />

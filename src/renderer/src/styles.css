@@ -1132,6 +1132,29 @@ input.document-name {
   pointer-events: none;
 }
 
+.square-mark {
+  pointer-events: none;
+}
+
+.square-mark path {
+  stroke: #d6336c;
+  stroke-dasharray: 4 4;
+}
+
+.square-mark rect {
+  fill: #d6336c;
+}
+
+.square-mark text {
+  fill: #fff;
+  stroke: none;
+  font-size: 14px;
+  font-variant-numeric: lining-nums;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
 .ruler {
   position: absolute;
   top: 0;
