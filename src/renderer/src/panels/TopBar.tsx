@@ -55,25 +55,25 @@ export function TopBar({ recorder, panel, onPanel }: Props) {
             </>
           )}
           <HelpMenu />
-          {location && (
-            <>
-              <button type="button" className="icon-button" aria-label="Undo" title={'Undo' + keysHint('Undo')} disabled={!state.canUndo} onClick={() => editor.undo()}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-                </svg>
-              </button>
-              <button type="button" className="icon-button" aria-label="Redo" title={'Redo' + keysHint('Redo')} disabled={!state.canRedo} onClick={() => editor.redo()}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
-                </svg>
-              </button>
-            </>
-          )}
         </div>
       </div>
       {location && <b className="document-name">{'file' in location ? location.file.name : 'Untitled draft'}</b>}
       <div className="bar-end">
         {location && <span role="status">{statusText[status]}</span>}
+        {location && (
+          <div className="actions" onMouseDown={(event) => event.preventDefault()}>
+            <button type="button" className="icon-button" aria-label="Undo" title={'Undo' + keysHint('Undo')} disabled={!state.canUndo} onClick={() => editor.undo()}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+              </svg>
+            </button>
+            <button type="button" className="icon-button" aria-label="Redo" title={'Redo' + keysHint('Redo')} disabled={!state.canRedo} onClick={() => editor.redo()}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+              </svg>
+            </button>
+          </div>
+        )}
         <RecordButton recorder={recorder} />
       </div>
     </header>

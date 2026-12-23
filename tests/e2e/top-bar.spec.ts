@@ -20,15 +20,20 @@ test('every button in the top bar reacts to the mouse', async ({ page }, testInf
   await expect.poll(background).not.toBe(before)
 })
 
-test('the name is in the middle, and the menus, undo and redo are together', async ({ page }, testInfo) => {
+test('the name is in the middle, and undo and redo are beside Record', async ({ page }, testInfo) => {
   const middle = () =>
     page.locator('.document-name').evaluate((name) => {
       const { left, right } = name.getBoundingClientRect()
       return Math.abs((left + right) / 2 - innerWidth / 2)
     })
   await expect.poll(middle).toBeLessThan(1)
-  const buttons = page.locator('.actions button')
-  await expect(buttons).toHaveText(['File', 'View', 'Layers', 'Library', 'Tools', 'Help', '', ''])
+  await expect(page.locator('.bar-start .actions button')).toHaveText(['File', 'View', 'Layers', 'Library', 'Tools', 'Help'])
+  const [undo, redo, record] = await Promise.all(
+    ['Undo', 'Redo', 'Record'].map(async (name) => (await page.getByRole('button', { name, exact: true }).boundingBox())!.x)
+  )
+  expect(undo).toBeLessThan(redo!)
+  expect(redo).toBeLessThan(record!)
+  expect(record! - redo!).toBeLessThan(70)
   await draw(page, 'Rectangle', [300, 200], [500, 300])
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.locator('.canvas [data-element-id]')).toHaveCount(0)
