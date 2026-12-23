@@ -31,7 +31,7 @@ test('the name is in the middle, and the tools are down the left, two to a row',
   const place = async (selector: string) => (await page.locator(selector).first().boundingBox())!
   const [logo, menus, rail, strip] = [await place('.top-bar h1'), await place('.top-bar'), await place('.rail'), await place('.marking-strip')]
   expect(logo.y + logo.height).toBeLessThanOrEqual(menus.height)
-  expect(rail).toMatchObject({ x: 0, y: strip.y + strip.height })
+  expect(rail).toMatchObject({ x: 0, y: menus.height })
   // The classification is right below the top bar.
   expect(strip.y).toBe(menus.height)
 
