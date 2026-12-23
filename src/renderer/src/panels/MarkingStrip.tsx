@@ -1,4 +1,5 @@
-import { useCallback, useState, type DragEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useState, type DragEvent, type KeyboardEvent } from 'react'
+import { checkConnection } from '../editor/connection'
 import { changePreferences, usePreferences } from '../editor/preferences'
 import { useEditor } from '../editor/useEditor'
 import { isSameText, markingOf, markingsInOrder, moveCustom, providedMarking, withCustom, type CustomMarking } from '../scene/marking'
@@ -15,6 +16,7 @@ const matchLabel = 'Match overall document'
 export function MarkingMenu({ position, section = null, onClose }: { position: MenuPosition; section?: ElementId | null; onClose: () => void }) {
   const { editor, state } = useEditor()
   const { classifications } = usePreferences()
+  useEffect(() => void checkConnection(), [])
   const [dragged, setDragged] = useState<Marking | null>(null)
   const [drop, setDrop] = useState<{ text: string; side: 'below' | 'above' } | null>(null)
   const { elements, settings } = state.scene

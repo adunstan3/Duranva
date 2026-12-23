@@ -1,6 +1,6 @@
 # Duranva server plan
 
-How people will share drawings and work on them together. This is a plan: none of it is built yet.
+How people will share drawings and work on them together. This is a plan. The [order of work](#order-of-work) shows what's done.
 
 **In short:** one central server on an unclassified network, with Microsoft sign-in. People reach it from the desktop app or from a website that runs the same code. The desktop app keeps working fully offline with `.drva` files.
 
@@ -175,7 +175,7 @@ Automatic tests stay headless, as they are now.
 
 Each stage is useful by itself and is split into small pull requests.
 
-1. **Classification warning.** Desktop app only, no server needed.
+1. **Classification warning.** Desktop app only, no server needed. *Done. It checks the update service, and will also check the Duranva server once there is one.*
 2. **Groundwork.** The local server, database, made-up users and demo command. The app's interface running in a browser.
 3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look.
 4. **First real use.** Microsoft sign-in, the hosted test and real servers, backups and the activity log. A small group tries it with UNCLASSIFIED drawings.

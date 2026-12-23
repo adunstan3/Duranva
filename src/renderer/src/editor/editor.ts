@@ -41,7 +41,8 @@ import { createMaster, pagesIn } from '../scene/masters'
 import { sceneOf, type Version } from '../scene/versions'
 import type { TypesetEquation } from '../equations/typeset'
 import { getPreferences } from './preferences'
-import { isHigher, sectionsAbove } from '../scene/marking'
+import { isOnline } from './connection'
+import { isHigher, sectionsAbove, sensitiveAdded } from '../scene/marking'
 import type { LayerSet, Marking, Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
@@ -65,7 +66,7 @@ const equationSize = 32
 
 export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
-export type Dialog = 'export' | 'marking' | 'marking-change' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
+export type Dialog = 'export' | 'marking' | 'marking-change' | 'online' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
 
 export interface NewImage {
   readonly asset: string
@@ -108,8 +109,17 @@ export interface EditorState {
   readonly find: FindState | null
   /** The classification being chosen, and the section it's for. Without a section it's for the drawing. */
   readonly markingRequest: { readonly section: ElementId | null; readonly marking: Marking | null } | null
+  /** A change that waits until the user has read the warning about being online. */
+  readonly heldChange: HeldChange | null
   readonly canUndo: boolean
   readonly canRedo: boolean
+}
+
+interface HeldChange {
+  readonly marking: Marking
+  readonly scene: Scene
+  readonly entry: HistoryEntry
+  readonly selection: readonly ElementId[]
 }
 
 interface HistoryEntry {
@@ -145,6 +155,7 @@ export class Editor {
     dialog: null,
     find: null,
     markingRequest: null,
+    heldChange: null,
     canUndo: false,
     canRedo: false
   }
@@ -187,10 +198,14 @@ export class Editor {
 
   /**
    * Makes one undoable change, however many operations it contains. Anything in `placed` then joins
-   * the section it lies on. Sections never end up on top of each other.
+   * the section it lies on. Sections never end up on top of each other. Returns false if the change
+   * waits for the user, because it brings in a sensitive classification while online.
    */
-  commit(operations: readonly Operation[], selection = this.state.selection, placed: readonly ElementId[] = []): void {
-    if (operations.length === 0) return this.set({ preview: {}, selection })
+  commit(operations: readonly Operation[], selection = this.state.selection, placed: readonly ElementId[] = [], isWarned = false): boolean {
+    if (operations.length === 0) {
+      this.set({ preview: {}, selection })
+      return true
+    }
     operations = [...operations, ...this.raiseForAdded(operations)]
     const before = this.state.scene
     // A whole drawing that is brought back stays as it was.
@@ -210,9 +225,29 @@ export class Editor {
       undo.unshift(...applied.inverses)
       redo.push(...next)
     }
-    this.undoStack.push({ undo, redo })
+    const marking = isOnline() && !isWarned ? sensitiveAdded(before, scene) : null
+    if (marking) {
+      this.set({ preview: {}, dialog: 'online', markingRequest: null, find: null, heldChange: { marking, scene, entry: { undo, redo }, selection } })
+      return false
+    }
+    this.apply(scene, { undo, redo }, selection)
+    return true
+  }
+
+  private apply(scene: Scene, entry: HistoryEntry, selection: readonly ElementId[]): void {
+    this.undoStack.push(entry)
     this.redoStack = []
     this.set({ scene, preview: {}, selection: selection.filter((id) => scene.elements[id]) })
+  }
+
+  /** Goes ahead with the change that was waiting. */
+  commitHeld(): void {
+    const { heldChange } = this.state
+    this.openDialog(null)
+    if (!heldChange) return
+    this.apply(heldChange.scene, heldChange.entry, heldChange.selection)
+    // An older version can be anywhere.
+    if (heldChange.entry.redo.some(({ type }) => type === 'replace')) this.zoomToFit()
   }
 
   changeSettings(patch: Partial<Settings>): void {
@@ -259,11 +294,11 @@ export class Editor {
     return !!highest
   }
 
-  /** Goes ahead with a section that raises the whole drawing. */
-  confirmMarking(): void {
+  /** Goes ahead with a section that raises the whole drawing. `isWarned` is whether the user has read that they're online. */
+  confirmMarking(isWarned = false): void {
     const { section, marking } = this.state.markingRequest ?? {}
     this.openDialog(null)
-    if (section && marking) this.commit([{ type: 'settings', patch: { marking } }, { type: 'update', id: section, patch: { marking } }])
+    if (section && marking) this.commit([{ type: 'settings', patch: { marking } }, { type: 'update', id: section, patch: { marking } }], this.state.selection, [], isWarned)
   }
 
   undo(): void {
@@ -726,15 +761,16 @@ export class Editor {
     return { id: crypto.randomUUID(), name, time: Date.now(), elements: elementsInOrder(scene), settings: { ...scene.settings, versions: [] } }
   }
 
-  /** Goes back to a version, after keeping one of how things are now. */
-  restoreVersion(id: string): void {
+  /** Goes back to a version, after keeping one of how things are now. Returns false if that waits for the user. */
+  restoreVersion(id: string): boolean {
     const { versions, marking } = this.state.scene.settings
     const version = versions.find((each) => each.id === id)
-    if (!version) return
+    if (!version) return false
     const wanted = sceneOf(version)
     const kept = [...versions, this.versionNow(`Before going back to ${version.name}`)]
-    this.commit([{ type: 'replace', scene: { ...wanted, settings: { ...wanted.settings, marking: wanted.settings.marking ?? marking, versions: kept } } }], [])
-    this.zoomToFit()
+    const isDone = this.commit([{ type: 'replace', scene: { ...wanted, settings: { ...wanted.settings, marking: wanted.settings.marking ?? marking, versions: kept } } }], [])
+    if (isDone) this.zoomToFit()
+    return isDone
   }
 
   removeVersion(id: string): void {
@@ -920,8 +956,8 @@ export class Editor {
     const copied = new Set(copies.map((e) => e.id))
     const selection = copies.filter((e) => !e.parent || !copied.has(e.parent)).map((e) => e.id)
     // A section's contents come with it, so only the outermost copies need placing.
-    this.commit([...adds, ...restructure(added)], selection, selection)
-    if (isTaken) this.showBounds(unionBounds(this.selectedElements().map(boundsOf)))
+    const isDone = this.commit([...adds, ...restructure(added)], selection, selection)
+    if (isTaken && isDone) this.showBounds(unionBounds(this.selectedElements().map(boundsOf)))
   }
 
   moveSelection(delta: Point): void {
@@ -993,7 +1029,7 @@ export class Editor {
   }
 
   openDialog(dialog: Dialog | null): void {
-    this.set({ dialog, markingRequest: null, find: null })
+    this.set({ dialog, markingRequest: null, heldChange: null, find: null })
   }
 
   setTool(tool: Tool): void {

@@ -3,6 +3,7 @@ import { channels, type DuranvaApi, type UpdateState } from '../shared/api'
 
 const api: DuranvaApi = {
   getVersion: () => ipcRenderer.invoke(channels.getVersion),
+  isOnline: () => ipcRenderer.invoke(channels.isOnline),
   paste: () => ipcRenderer.invoke(channels.paste),
   listFiles: () => ipcRenderer.invoke(channels.listFiles),
   openFile: (path) => ipcRenderer.invoke(channels.openFile, path),

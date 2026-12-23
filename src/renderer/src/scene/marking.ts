@@ -17,6 +17,8 @@ const maximumCustom = 100
 const keyOf = (text: string) => text.trim().toUpperCase()
 export const isSameText = (a: Marking | null, b: Marking | null) => !!a && !!b && keyOf(a.text) === keyOf(b.text)
 export const providedMarking = (text: string): Marking | undefined => markings.find((m) => m.text === keyOf(text))
+/** Whether it has no place on an unclassified network, as far as the app can tell. It can't for the user's own. */
+export const isSensitive = ({ text }: Marking): boolean => !['UNCLASSIFIED', 'CUI'].includes(keyOf(text))
 export const isSameMarking = (a: Marking | null, b: Marking | null) => a?.text === b?.text && a?.colour === b?.colour
 
 /** Above everything provided but TOP SECRET, unless it's a kind of TOP SECRET itself. */
@@ -89,3 +91,10 @@ export const markableSections = (scene: Scene): SceneElement[] =>
 /** The sections that a drawing with this classification would mark too low. */
 export const sectionsAbove = (scene: Scene, marking: Marking, custom: readonly CustomMarking[] = []): SceneElement[] =>
   markableSections(scene).filter((e) => e.marking && isHigher(e.marking, marking, custom))
+
+/** The first classification above CUI, or of the user's own, that a change brings into a drawing. */
+export function sensitiveAdded(before: Scene, after: Scene): Marking | null {
+  const used = (scene: Scene) => [scene.settings.marking, ...markableSections(scene).map((e) => e.marking)].filter((m) => m !== null)
+  const known = used(before)
+  return used(after).find((m) => isSensitive(m) && !known.some((other) => isSameText(m, other))) ?? null
+}

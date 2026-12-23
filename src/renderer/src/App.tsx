@@ -3,6 +3,7 @@ import { Canvas } from './canvas/Canvas'
 import { DocumentSession } from './document/session'
 import { SessionContext, useSession } from './document/useSession'
 import { findCommand } from './editor/commands'
+import { watchConnection } from './editor/connection'
 import { connectClipboard } from './editor/clipboard'
 import { Editor } from './editor/editor'
 import { usePreferences } from './editor/preferences'
@@ -16,6 +17,7 @@ import { loadOwnItems } from './library/ownItems'
 import { MarkingChangeDialog } from './panels/MarkingChangeDialog'
 import { MarkingDialog } from './panels/MarkingDialog'
 import { MarkingStrip } from './panels/MarkingStrip'
+import { OnlineWarning } from './panels/OnlineWarning'
 import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { SaveItemDialog } from './panels/SaveItemDialog'
@@ -50,6 +52,7 @@ async function openRequestedFile(): Promise<void> {
   const path = await window.duranva.takeRequestedFile()
   if (path) await session.open(path)
 }
+watchConnection()
 void loadOwnItems().catch(session.report)
 window.duranva.onFileRequested(() => void openRequestedFile())
 void openRequestedFile()
@@ -112,6 +115,7 @@ function Workspace() {
       {state.location && dialog === 'export' && <ExportDialog />}
       {state.location && dialog === 'marking' && <MarkingDialog />}
       {state.location && dialog === 'marking-change' && <MarkingChangeDialog />}
+      {state.location && dialog === 'online' && <OnlineWarning />}
       {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}
       {state.location && dialog === 'versions' && <VersionsDialog />}
       {state.location && dialog === 'search' && <SearchDialog />}

@@ -69,6 +69,8 @@ export type UpdateState =
 /** The only surface the renderer can use to reach the desktop side of the app. */
 export interface DuranvaApi {
   getVersion(): Promise<string>
+  /** Whether the internet can be reached. */
+  isOnline(): Promise<boolean>
   /** Raises a normal paste event, as if the user had pressed Ctrl+V. */
   paste(): Promise<void>
 
@@ -141,6 +143,7 @@ export interface DuranvaApi {
 
 export const channels = {
   getVersion: 'app:get-version',
+  isOnline: 'app:is-online',
   paste: 'edit:paste',
   listFiles: 'files:list',
   openFile: 'files:open',

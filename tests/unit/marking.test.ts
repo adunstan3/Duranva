@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { decodeDrawing, encodeDrawing } from '../../src/renderer/src/document/drva'
+import { setOnline } from '../../src/renderer/src/editor/connection'
 import { Editor } from '../../src/renderer/src/editor/editor'
 import { pageTargets, pictureTarget } from '../../src/renderer/src/export/targets'
 import { isHigher, markableSections, markingOf, markingsInOrder, moveCustom, parseCustomMarkings, withCustom } from '../../src/renderer/src/scene/marking'
@@ -20,6 +21,8 @@ const shown = (editor: Editor) => {
   const { scene } = editor.getState()
   return [scene.settings.marking?.text, ...markableSections(scene).map((e) => markingOf(e, scene.settings)?.text)]
 }
+
+afterEach(() => void setOnline(false))
 
 it('knows which classification is higher', () => {
   const ordered = [...markings.slice(0, -1), other('SECRET//NOFORN'), markings.at(-1)!, other('TOP SECRET//SI')]
@@ -127,4 +130,64 @@ it('puts custom classifications below only TOP SECRET, until they are moved', ()
   expect(parseCustomMarkings([null, { text: 'CUI', colour: '#111111' }, { text: 'A', colour: 'red' }, { text: 'B', colour: '#111111', after: 'x' }, { text: 'b', colour: '#111111' }])).toEqual([
     { text: 'B', colour: '#111111', after: 'SECRET//REL TO USA, FVEY' }
   ])
+})
+
+it('waits for the user before bringing in a sensitive classification while online', () => {
+  setOnline(true)
+  const { editor, first, second } = withSections()
+  const isWaiting = () => editor.getState().dialog === 'online'
+  editor.chooseMarking(cui, null)
+  expect(isWaiting()).toBe(false)
+  editor.chooseMarking(secret, null)
+  expect(isWaiting()).toBe(true)
+  expect(shown(editor)).toEqual(['CUI', 'CUI', 'CUI'])
+  editor.openDialog(null)
+  editor.commitHeld()
+  expect(shown(editor)).toEqual(['CUI', 'CUI', 'CUI'])
+
+  editor.chooseMarking(secret, null)
+  editor.commitHeld()
+  expect(shown(editor)).toEqual(['SECRET', 'SECRET', 'SECRET'])
+  // It's known by now, and undoing or redoing never asks.
+  editor.chooseMarking(secret, first)
+  expect(isWaiting()).toBe(false)
+  editor.undo()
+  editor.undo()
+  expect(shown(editor)).toEqual(['CUI', 'CUI', 'CUI'])
+  editor.redo()
+  expect(isWaiting()).toBe(false)
+  editor.undo()
+
+  // The user's own could be anything.
+  editor.chooseMarking(other('COMPANY'), null)
+  expect(isWaiting()).toBe(true)
+  editor.openDialog(null)
+  // Raising the drawing only asks once, if the first question mentions it.
+  editor.chooseMarking(secret, second)
+  editor.confirmMarking(true)
+  expect(isWaiting()).toBe(false)
+  expect(shown(editor)).toEqual(['SECRET', 'SECRET', 'SECRET'])
+})
+
+it('also waits when a paste or an older version brings one in', () => {
+  const { editor, first } = withSections()
+  editor.chooseMarking(secret, first)
+  editor.confirmMarking()
+  const copied = editor.getState().scene.elements[first]!
+  editor.saveVersion('Secret one')
+  const { versions } = editor.getState().scene.settings
+  setOnline(true)
+
+  const target = new Editor()
+  target.paste([copied], { x: 0, y: 0 })
+  expect(target.getState()).toMatchObject({ dialog: 'online', scene: { order: [] } })
+  target.commitHeld()
+  expect(shown(target)).toEqual(['SECRET', 'SECRET'])
+
+  const later = new Editor()
+  later.changeSettings({ versions })
+  expect(later.restoreVersion(versions[0]!.id)).toBe(false)
+  expect(shown(later)).toEqual(['UNCLASSIFIED'])
+  later.commitHeld()
+  expect(shown(later)).toEqual(['SECRET', 'SECRET', 'SECRET'])
 })

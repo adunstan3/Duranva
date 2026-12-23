@@ -800,6 +800,12 @@ button:focus-visible {
   opacity: 0.7;
 }
 
+.online-note {
+  padding: 10px 12px;
+  border-left: 4px solid #c8102e;
+  background: var(--workspace);
+}
+
 .caption {
   font-size: 10px;
   line-height: 12px;
