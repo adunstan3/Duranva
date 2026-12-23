@@ -15,9 +15,9 @@ electronFuses:
 fileAssociations:
   - ext: drva
     name: Duranva drawing
-    icon: branding/durandal-app-icon.ico
+    icon: branding/duranva-app-icon.ico
 win:
-  icon: branding/durandal-app-icon.ico
+  icon: branding/duranva-app-icon.ico
   target:
     - target: nsis
       arch: x64

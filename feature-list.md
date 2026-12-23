@@ -5,7 +5,7 @@
 - **Branding (from [durandal.us](https://www.durandal.us/)):**
   - Colours: a standard Durandal palette ships with the app, built from Durandal blue `#084A79`. Defined in [durandal-theme.json](branding/durandal-theme.json).
   - Interface fonts: Space Grotesk for headings and Raleway for everything else. Calibri stays the default for text on the canvas.
-  - App logo: a thicker version of the "D" from the wordmark, with a transparent background, in the app's upper-left corner (blue on light backgrounds, white on dark ones). The Windows taskbar icon is the blue D on a white rounded tile, [durandal-app-icon.ico](branding/durandal-app-icon.ico). Files are in [branding](branding/).
+  - App logo: a "D" with a paintbrush across it, its bristles at the top left, in the app's upper-left corner (blue on light backgrounds, white on dark ones, with lighter blue bristles). The Windows taskbar icon is the same logo on a white rounded tile, [duranva-app-icon.ico](branding/duranva-app-icon.ico). Files are in [branding](branding/).
 - **Canvas:** infinite canvas with a light grey dot grid, and named white sections that carry their contents when moved, in any size or as a slide or page.
 - **Shapes:** rectangles, ellipses, and polygons or stars with any number of sides from 3 to 100. Fill, background, opacity, borders, double-click to add text, and separate text boxes.
 - **Arrows:** snap to shapes, stay attached, draggable bends, and tidy elbow routing.
