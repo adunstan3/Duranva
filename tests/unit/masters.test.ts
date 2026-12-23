@@ -15,10 +15,10 @@ const words = (editor: Editor) => pageTargets(editor.getState().scene).map((page
 
 it('fills in titles and page numbers on every page, and is not a page itself', () => {
   const editor = twoPages()
-  expect(words(editor)).toEqual([['Slide 1', '1 / 2'], ['Slide 2', '2 / 2']])
+  expect(words(editor)).toEqual([['Section 1', '1 / 2'], ['Section 2', '2 / 2']])
   editor.addPage('slide')
-  expect(words(editor)[2]).toEqual(['Slide 3', '3 / 3'])
-  expect(words({ getState: () => ({ scene: decodeDrawing(encodeDrawing(editor.getState().scene)) }) } as Editor)[0]).toEqual(['Slide 1', '1 / 3'])
+  expect(words(editor)[2]).toEqual(['Section 3', '3 / 3'])
+  expect(words({ getState: () => ({ scene: decodeDrawing(encodeDrawing(editor.getState().scene)) }) } as Editor)[0]).toEqual(['Section 1', '1 / 3'])
 })
 
 it('places the contents where the page is', () => {
@@ -35,7 +35,7 @@ it('goes back to plain pages when the master is removed, in one step', () => {
   editor.deleteSelection()
   expect(words(editor)).toEqual([[], []])
   editor.undo()
-  expect(words(editor)[0]).toEqual(['Slide 1', '1 / 2'])
+  expect(words(editor)[0]).toEqual(['Section 1', '1 / 2'])
   editor.undo()
   expect(mastersIn(editor.getState().scene)).toHaveLength(0)
 })

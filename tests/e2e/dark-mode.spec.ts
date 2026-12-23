@@ -2,7 +2,7 @@ import { draw } from './canvas'
 import { expect, firstPage, kill, test } from './fixtures'
 
 test('dark mode is remembered and leaves the drawing as it is', async ({ app, page, launch }, testInfo) => {
-  await page.getByRole('button', { name: 'Page', exact: true }).click()
+  await page.getByRole('button', { name: 'Section', exact: true }).click()
   await page.getByRole('button', { name: 'Slide (16:9)' }).click()
   await draw(page, 'Rectangle', [300, 200], [500, 300])
   const drawing = () => page.locator('.canvas > g').first().innerHTML()

@@ -51,11 +51,11 @@ function PageFields({ page }: { page: SceneElement }) {
   const masters = mastersIn(state.scene)
   const current = masters.some((e) => e.id === page.master) ? page.master! : ''
   return (
-    <section aria-label="Page">
-      <h3>Master page</h3>
+    <section aria-label="Section">
+      <h3>Master section</h3>
       {!page.isMaster && masters.length > 0 && (
         <label className="stacked">
-          This page uses
+          This section uses
           <select value={current} onChange={(event) => editor.styleSelection({ master: event.target.value || null })}>
             <option value="">No master</option>
             {masters.map(({ id, name }) => (
@@ -68,17 +68,17 @@ function PageFields({ page }: { page: SceneElement }) {
       )}
       {!page.isMaster && masters.length === 0 && (
         <button type="button" className="wide-button" onClick={() => editor.addMaster()}>
-          Add a master page
+          Add a master section
         </button>
       )}
       <label className="check">
         <input type="checkbox" checked={page.isMaster} onChange={(event) => editor.setMaster(page.id, event.target.checked)} />
-        This is a master page
+        This is a master section
       </label>
       {page.isMaster && (
         <p className="hint">
-          What you put here appears behind every page that uses it. Write {'{page}'}, {'{pages}'} or {'{title}'} to fill in
-          the page number, the number of pages or the page&apos;s name. Masters aren&apos;t exported.
+          What you put here appears behind every section that uses it. Write {'{page}'}, {'{pages}'} or {'{title}'} to fill in
+          the section&apos;s number, how many there are or its name. Masters aren&apos;t exported.
         </p>
       )}
     </section>

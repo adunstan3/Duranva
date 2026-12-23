@@ -140,11 +140,11 @@ export interface SceneElement extends ElementStyle {
 
 /** Sizes that pages can have, in pixels at 96 to the inch, as on paper. */
 export const pageFormats = {
-  slide: { label: 'Slide (16:9)', name: 'Slide', width: 1280, height: 720 },
-  'a4-portrait': { label: 'A4 portrait', name: 'Page', width: 794, height: 1123 },
-  'a4-landscape': { label: 'A4 landscape', name: 'Page', width: 1123, height: 794 },
-  'letter-portrait': { label: 'Letter portrait', name: 'Page', width: 816, height: 1056 },
-  'letter-landscape': { label: 'Letter landscape', name: 'Page', width: 1056, height: 816 }
+  slide: { label: 'Slide (16:9)', width: 1280, height: 720 },
+  'a4-portrait': { label: 'A4 portrait', width: 794, height: 1123 },
+  'a4-landscape': { label: 'A4 landscape', width: 1123, height: 794 },
+  'letter-portrait': { label: 'Letter portrait', width: 816, height: 1056 },
+  'letter-landscape': { label: 'Letter landscape', width: 1056, height: 816 }
 } as const
 export type PageFormat = keyof typeof pageFormats
 

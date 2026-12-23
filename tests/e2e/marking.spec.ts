@@ -4,7 +4,7 @@ import { draw } from './canvas'
 import { chooseFile, expect, test } from './fixtures'
 
 test('marks pages and exports with a classification', async ({ app, page, folder }, testInfo) => {
-  await page.getByRole('button', { name: 'Page', exact: true }).click()
+  await page.getByRole('button', { name: 'Section', exact: true }).click()
   await page.getByRole('button', { name: 'Slide (16:9)' }).click()
   await draw(page, 'Rectangle', [350, 250], [500, 350])
   await page.getByRole('button', { name: 'Tools', exact: true }).click()

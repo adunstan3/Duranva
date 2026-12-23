@@ -279,14 +279,14 @@ export class Editor {
 
   addPage(format: PageFormat): void {
     const { scene } = this.state
-    const { name, width, height } = pageFormats[format]
+    const { width, height } = pageFormats[format]
     const centre = toCanvas(this.state.camera, this.viewCentre())
     const position = elementsInOrder(scene).some((e) => e.kind === 'section')
       ? this.nextPagePosition()
       : { x: Math.round(centre.x - width / 2), y: Math.round(centre.y - height / 2) }
     // New pages match the others.
     const master = pagesIn(scene).findLast((e) => e.width === width && e.height === height)?.master ?? null
-    const page = { ...createElement('section', { ...position, width, height }, this.nextName(name)), format, master }
+    const page = { ...createElement('section', { ...position, width, height }, this.nextName('section')), format, master }
     this.insertSection(page)
     this.showBounds(page)
   }

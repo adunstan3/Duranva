@@ -21,13 +21,16 @@ test('a section carries its contents, and can be renamed', async ({ page }, test
   await page.screenshot({ path: testInfo.outputPath('section.png') })
 })
 
-test('adds pages of a fixed size', async ({ page }, testInfo) => {
-  await page.getByRole('button', { name: 'Page', exact: true }).click()
+test('adds sections of a fixed size', async ({ page }, testInfo) => {
+  await page.getByRole('button', { name: 'Section', exact: true }).click()
+  const sizes = page.getByRole('dialog', { name: 'Add a section' })
+  await expect(sizes.getByRole('button').first()).toHaveText('Custom')
+  await page.screenshot({ path: testInfo.outputPath('sizes.png') })
   await page.getByRole('button', { name: 'Slide (16:9)' }).click()
-  await expect(layer(page, 'Slide 1')).toBeVisible()
+  await expect(layer(page, 'Section 1')).toBeVisible()
   await expect(selection(page)).toBeVisible()
   await expect(page.locator('.handle')).toHaveCount(0)
-  await page.getByLabel('Page size').selectOption('a4-portrait')
+  await page.getByLabel('Section size').selectOption('a4-portrait')
   await expect.poll(() => shapes(page).first().locator('rect').first().getAttribute('height')).toBe('1123')
   await page.screenshot({ path: testInfo.outputPath('page.png') })
 })

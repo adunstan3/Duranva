@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 
 test('presents pages one at a time', async ({ page }, testInfo) => {
   for (const colour of ['first', 'second']) {
-    await page.getByRole('button', { name: 'Page', exact: true }).click()
+    await page.getByRole('button', { name: 'Section', exact: true }).click()
     await page.getByRole('button', { name: 'Slide (16:9)' }).click()
     await draw(page, 'Text', [400, 300], [800, 340])
     await page.keyboard.type(`The ${colour} slide`)

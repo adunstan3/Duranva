@@ -56,12 +56,12 @@ it('resizes and recolours without touching its contents', () => {
 
 it('adds pages side by side, and copies them whole', () => {
   editor.addPage('slide')
-  expect(find('Slide 1')).toMatchObject({ x: 480, y: 0, width: 1280, height: 720 })
+  expect(find('Section 2')).toMatchObject({ x: 480, y: 0, width: 1280, height: 720 })
   // It opened over the ellipse, so the ellipse is now on it.
-  expect(homeOf('Ellipse 1')).toBe('Slide 1')
+  expect(homeOf('Ellipse 1')).toBe('Section 2')
   editor.duplicateSelection()
-  expect(find('Slide 2').x).toBe(480 + 1280 + 80)
-  expect(homeOf('Ellipse 2')).toBe('Slide 2')
+  expect(find('Section 3').x).toBe(480 + 1280 + 80)
+  expect(homeOf('Ellipse 2')).toBe('Section 3')
 })
 
 it('never ends up inside something else', () => {
@@ -69,9 +69,9 @@ it('never ends up inside something else', () => {
   editor.selectAll()
   editor.groupSelection()
   expect(all().some((e) => e.kind === 'group')).toBe(false)
-  editor.moveInTree([find('Slide 1').id], find('Section 1').id, 'inside')
-  expect(homeOf('Slide 1')).toBeNull()
-  const nested = all().map((e) => (e.name === 'Slide 1' ? { ...e, parent: find('Section 1').id } : e))
+  editor.moveInTree([find('Section 2').id], find('Section 1').id, 'inside')
+  expect(homeOf('Section 2')).toBeNull()
+  const nested = all().map((e) => (e.name === 'Section 2' ? { ...e, parent: find('Section 1').id } : e))
   const { elements } = sceneFromElements(parseElements(nested))
-  expect(elements[find('Slide 1').id]!.parent).toBeNull()
+  expect(elements[find('Section 2').id]!.parent).toBeNull()
 })

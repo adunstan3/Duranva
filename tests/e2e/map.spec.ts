@@ -33,7 +33,7 @@ test('keeps data with an object and can show it', async ({ page }, testInfo) => 
 })
 
 test('builds a legend from what is on the page', async ({ page }, testInfo) => {
-  await page.getByRole('button', { name: 'Page', exact: true }).click()
+  await page.getByRole('button', { name: 'Section', exact: true }).click()
   await page.getByRole('button', { name: 'Slide (16:9)' }).click()
   await page.getByRole('tab', { name: 'Library' }).click()
   for (const name of ['Yagi', 'Loop']) await page.getByRole('button', { name, exact: true }).click()
