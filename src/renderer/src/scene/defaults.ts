@@ -7,6 +7,8 @@ const shapeStyle: ElementStyle = {
   strokeWidth: 2,
   strokeStyle: 'solid',
   cornerRadius: 0,
+  sides: 6,
+  starDepth: 0,
   opacity: 1,
   fontFamily: 'Calibri',
   fontSize: 20,

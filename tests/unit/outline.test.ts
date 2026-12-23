@@ -1,0 +1,32 @@
+import { expect, it } from 'vitest'
+import { createElement } from '../../src/renderer/src/scene/defaults'
+import { cornersOf } from '../../src/renderer/src/scene/outline'
+import { parseElements } from '../../src/renderer/src/scene/validate'
+
+const polygon = { ...createElement('polygon', { x: 0, y: 0, width: 200, height: 200 }), sides: 13 }
+const distances = (points: { x: number; y: number }[]) =>
+  points.map((p, i) => {
+    const next = points[(i + 1) % points.length]!
+    return Math.hypot(p.x - next.x, p.y - next.y)
+  })
+
+it('makes a regular shape with 13 equal sides', () => {
+  const corners = cornersOf(polygon)
+  expect(corners).toHaveLength(13)
+  const lengths = distances(corners)
+  expect(Math.max(...lengths)).toBeCloseTo(Math.min(...lengths))
+  for (const { x, y } of corners) expect(Math.hypot(x - 100, y - 100)).toBeCloseTo(100)
+})
+
+it('pulls every second corner in for a star', () => {
+  const corners = cornersOf({ ...polygon, sides: 5, starDepth: 0.5 })
+  expect(corners).toHaveLength(10)
+  const radii = corners.map(({ x, y }) => Math.hypot(x - 100, y - 100))
+  expect(radii[0]).toBeCloseTo(100)
+  expect(radii[1]).toBeLessThan(50)
+})
+
+it('refuses an impossible number of sides from a file', () => {
+  for (const sides of [2, 4.5, 1e9]) expect(parseElements([{ ...polygon, sides }])[0]!.sides).toBe(6)
+  expect(parseElements([polygon])[0]!.sides).toBe(13)
+})

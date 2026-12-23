@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEditor } from '../../editor/useEditor'
 import type { ElementPatch, ElementStyle } from '../../scene/model'
+import { maximumSides, maximumStarDepth, minimumSides } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
 import { ColourButton } from './ColourButton'
 import { LiveInput } from './LiveInput'
@@ -44,7 +45,7 @@ export function PropertyBar() {
 
   const numberField = (
     label: string,
-    key: 'strokeWidth' | 'cornerRadius' | 'fontSize',
+    key: 'strokeWidth' | 'cornerRadius' | 'fontSize' | 'sides',
     minimum: number,
     maximum: number
   ) => (
@@ -58,7 +59,7 @@ export function PropertyBar() {
         value={String(Math.round(shown[key] * 10) / 10)}
         onCommit={(text) => {
           const value = parseNumber(text, minimum, maximum)
-          if (value !== null) commit({ [key]: value })
+          if (value !== null) commit({ [key]: key === 'sides' ? Math.round(value) : value })
         }}
       />
     </label>
@@ -97,6 +98,23 @@ export function PropertyBar() {
         <option value="dotted">Dotted</option>
       </select>
       {elements.some((e) => e.kind === 'rectangle') && numberField('Corners', 'cornerRadius', 0, 1000)}
+      {elements.some((e) => e.kind === 'polygon') && (
+        <>
+          {numberField('Sides', 'sides', minimumSides, maximumSides)}
+          <label className="field" title="Star: pulls every second corner inwards">
+            <span className="caption">Star</span>
+            <LiveInput
+              type="range"
+              aria-label="Star"
+              min={0}
+              max={maximumStarDepth * 100}
+              value={String(Math.round(shown.starDepth * 100))}
+              onPreview={(value) => preview({ starDepth: Number(value) / 100 })}
+              onCommit={(value) => commit({ starDepth: Number(value) / 100 })}
+            />
+          </label>
+        </>
+      )}
       <label className="field" title="Opacity">
         <span className="caption">Opacity</span>
         <LiveInput

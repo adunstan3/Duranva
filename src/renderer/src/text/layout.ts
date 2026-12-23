@@ -87,6 +87,7 @@ function textRegion({ kind, x, y, width, height }: SceneElement): Bounds {
     case 'rectangle':
       return inset(0, 0, 1, 1)
     case 'ellipse':
+    case 'polygon':
       return inset(0.146, 0.146, 0.708, 0.708)
     case 'diamond':
       return inset(0.25, 0.25, 0.5, 0.5)

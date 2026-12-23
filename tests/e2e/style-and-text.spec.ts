@@ -108,3 +108,22 @@ test('an empty text box leaves nothing behind', async ({ page }) => {
   await expect(shapes(page)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
 })
+
+test('draws a 13-sided shape and turns it into a star', async ({ page }, testInfo) => {
+  await draw(page, 'Polygon', [100, 100], [300, 300])
+  const sides = page.getByRole('spinbutton', { name: 'Sides' })
+  const points = async () => (await shapes(page).last().locator('polygon').getAttribute('points'))!.split(' ').length
+  await sides.fill('13')
+  await sides.press('Enter')
+  await expect.poll(points).toBe(13)
+  await sides.fill('2')
+  await sides.press('Enter')
+  await expect.poll(points).toBe(3)
+  await page.keyboard.press('Control+z')
+  await expect.poll(points).toBe(13)
+
+  await draw(page, 'Polygon', [400, 100], [600, 300])
+  await page.getByLabel('Star').fill('45')
+  await expect.poll(points).toBe(12)
+  await page.screenshot({ path: testInfo.outputPath('polygons.png') })
+})

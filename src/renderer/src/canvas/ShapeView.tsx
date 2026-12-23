@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import type { SceneElement } from '../scene/model'
+import { cornersOf } from '../scene/outline'
 import { fontStack } from '../text/fonts'
 import { layoutText } from '../text/layout'
 
@@ -30,15 +31,11 @@ function Outline({ element }: { element: SceneElement }) {
     case 'ellipse':
       return <ellipse {...common} cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} />
     case 'triangle':
-      return <polygon {...common} strokeLinejoin="round" points={`${x + w / 2},${y} ${x + w},${y + h} ${x},${y + h}`} />
     case 'diamond':
-      return (
-        <polygon
-          {...common}
-          strokeLinejoin="round"
-          points={`${x + w / 2},${y} ${x + w},${y + h / 2} ${x + w / 2},${y + h} ${x},${y + h / 2}`}
-        />
-      )
+    case 'polygon': {
+      const points = cornersOf(element).map((point) => `${point.x},${point.y}`)
+      return <polygon {...common} strokeLinejoin="round" points={points.join(' ')} />
+    }
   }
 }
 
