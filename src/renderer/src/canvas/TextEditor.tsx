@@ -27,7 +27,7 @@ export function TextEditor({ element, camera }: { element: SceneElement; camera:
     field.current!.select()
     // The settings bar can have the focus instead. Then a click anywhere else ends the typing.
     const onPointerDown = (event: PointerEvent) => {
-      if (document.activeElement === field.current || (event.target as Element).closest('.text-editor, .properties')) return
+      if (document.activeElement === field.current || (event.target as Element).closest('.text-editor, .properties, .colour-picker')) return
       editor.finishEditing()
     }
     window.addEventListener('pointerdown', onPointerDown, true)

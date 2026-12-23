@@ -11,3 +11,4 @@
 - Radio, radar, wired and jammed links flow smoothly round corners.
 - The Link, Start, Route and End menus show a small picture of each choice.
 - Highlighter strokes no longer offer a fill.
+- A new colour picker behind the rainbow button. Its dropper stops when the mouse comes back to the picker.

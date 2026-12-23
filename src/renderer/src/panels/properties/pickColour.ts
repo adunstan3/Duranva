@@ -1,8 +1,11 @@
 const hexOf = (parts: Uint8ClampedArray) =>
   `#${[...parts.subarray(0, 3)].map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase()}`
 
-/** Lets the user click anywhere in the window to take the colour there. Null if they press Escape. */
-export async function pickColour(): Promise<string | null> {
+/**
+ * Lets the user click anywhere in the window to take the colour there. Null if they press Escape,
+ * or come back to the panel they started from.
+ */
+export async function pickColour(panel: Element): Promise<string | null> {
   const picture = await createImageBitmap(new Blob([await window.duranva.captureWindow()]))
   const canvas = document.createElement('canvas')
   canvas.width = picture.width
@@ -33,7 +36,18 @@ export async function pickColour(): Promise<string | null> {
       event.stopPropagation()
       if (event.key === 'Escape') cancel()
     }
+    let hasLeft = false
+    const isBack = ({ clientX: x, clientY: y }: MouseEvent) => {
+      const { left, right, top, bottom } = panel.getBoundingClientRect()
+      return x >= left && x <= right && y >= top && y <= bottom
+    }
     cover.addEventListener('pointermove', (event) => {
+      if (isBack(event)) {
+        if (hasLeft) cancel()
+        return
+      }
+      hasLeft = true
+      cover.classList.add('ready')
       const colour = colourAt(event)
       sample.hidden = false
       sample.textContent = colour
@@ -42,7 +56,7 @@ export async function pickColour(): Promise<string | null> {
     })
     // Nothing underneath may react, not even to the button being pressed.
     cover.addEventListener('pointerdown', (event) => event.preventDefault())
-    cover.addEventListener('click', (event) => finish(colourAt(event)))
+    cover.addEventListener('click', (event) => finish(isBack(event) ? null : colourAt(event)))
     cover.addEventListener('contextmenu', (event) => {
       event.preventDefault()
       cancel()

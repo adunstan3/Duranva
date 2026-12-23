@@ -1,7 +1,8 @@
-import type { CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { themePalette } from '../../theme'
 import { useSession } from '../../document/useSession'
 import { usePopover } from '../usePopover'
+import { ColourPicker } from './ColourPicker'
 import { LiveInput } from './LiveInput'
 import { pickColour } from './pickColour'
 import { forgetColour, isHex, saveColour, useSavedColours } from './savedColours'
@@ -37,6 +38,15 @@ export function ColourButton({ label, value, allowNone, onPreview, onCommit }: P
   const { session } = useSession()
   const saved = useSavedColours()
   const hex = isHex(value) ? value : '#FFFFFF'
+  const [showsPicker, setShowsPicker] = useState(false)
+  const [isPicking, setIsPicking] = useState(false)
+  const panel = useRef<HTMLDivElement>(null)
+  const dropper = () => {
+    setIsPicking(true)
+    pickColour(panel.current!)
+      .then((colour) => colour && onCommit(colour), session.report)
+      .finally(() => setIsPicking(false))
+  }
 
   const swatches = (colours: readonly { name: string; hex: string }[], onRemove?: (hex: string) => void) => (
     <div className="swatches">
@@ -62,7 +72,7 @@ export function ColourButton({ label, value, allowNone, onPreview, onCommit }: P
         <Swatch colour={value} />
       </button>
       {open && (
-        <div className="popover colour-popover" role="dialog" aria-label={`${label} colour`}>
+        <div ref={panel} className="popover colour-popover" role="dialog" aria-label={`${label} colour`}>
           <h3>Durandal</h3>
           {swatches(allowNone ? [...themePalette, { name: 'No colour', hex: 'transparent' }] : themePalette)}
           <h3>Standard</h3>
@@ -72,25 +82,19 @@ export function ColourButton({ label, value, allowNone, onPreview, onCommit }: P
           <button
             type="button"
             className="pick-colour"
-            onClick={() => {
-              setOpen(false)
-              // The picture of the window is taken once this panel is out of the way.
-              requestAnimationFrame(() =>
-                requestAnimationFrame(() => {
-                  pickColour().then((colour) => colour && onCommit(colour), session.report)
-                })
-              )
-            }}
+            onClick={dropper}
           >
             Pick from the drawing
           </button>
+          {showsPicker && <ColourPicker value={hex} isPicking={isPicking} onDropper={dropper} onPreview={onPreview} onCommit={onCommit} />}
           <div className="custom-colour">
-            <LiveInput
-              type="color"
+            <button
+              type="button"
+              className="rainbow"
               aria-label="Pick a colour"
-              value={hex.toLowerCase()}
-              onPreview={(colour) => onPreview(colour.toUpperCase())}
-              onCommit={(colour) => onCommit(colour.toUpperCase())}
+              aria-expanded={showsPicker}
+              title="Pick any colour"
+              onClick={() => setShowsPicker(!showsPicker)}
             />
             <LiveInput
               type="text"

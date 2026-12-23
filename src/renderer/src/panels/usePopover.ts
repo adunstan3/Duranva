@@ -7,10 +7,14 @@ export function usePopover() {
 
   useEffect(() => {
     if (!open) return
-    const onPointerDown = (event: PointerEvent) => !root.current?.contains(event.target as Node) && setOpen(false)
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Element
+      if (!root.current?.contains(target) && !target.closest('.colour-picker')) setOpen(false)
+    }
     // Caught early, so that Escape closes this menu instead of clearing the selection.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      // While a colour is being taken from the window, Escape only stops that.
+      if (event.key !== 'Escape' || document.querySelector('.colour-picker')) return
       event.stopPropagation()
       setOpen(false)
     }
