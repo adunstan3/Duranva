@@ -34,6 +34,8 @@ export const commandGroups = [
     { label: 'Copy', shortcut: 'Ctrl+C', isAvailable: hasSelection, run: () => document.execCommand('copy') },
     { label: 'Paste', shortcut: 'Ctrl+V', isAvailable: () => true, run: () => void window.duranva.paste() },
     { label: 'Duplicate', shortcut: 'Ctrl+D', isAvailable: hasSelection, run: (e) => e.duplicateSelection() },
+    { label: 'Copy style', shortcut: 'Ctrl+Shift+C', isAvailable: hasEditable, run: (e) => e.copyStyle() },
+    { label: 'Paste style', shortcut: 'Ctrl+Shift+V', isAvailable: (e) => e.hasCopiedStyle && hasEditable(e), run: (e) => e.pasteStyle() },
     { label: 'Delete', shortcut: 'Delete', isAvailable: hasEditable, run: (e) => e.deleteSelection() }
   ],
   [
