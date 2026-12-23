@@ -7,6 +7,7 @@ import { allowFile, registerFileHandlers } from './files'
 import { registerLibraryHandlers } from './library'
 import { describeSystem, log, logWindow, readLog, startLog } from './log'
 import { registerRecordingHandlers } from './recordings'
+import { registerSubjectHandlers } from './subject'
 import { cancelInstall, registerUpdateHandlers, runInstall } from './updates'
 
 // End-to-end tests set this so that no window ever appears on the developer's screen.
@@ -155,6 +156,7 @@ else {
     registerFileHandlers(() => window)
     registerExportHandlers(() => window)
     registerLibraryHandlers()
+    registerSubjectHandlers()
     registerRecordingHandlers(() => window)
     registerUpdateHandlers(() => window)
     createWindow()

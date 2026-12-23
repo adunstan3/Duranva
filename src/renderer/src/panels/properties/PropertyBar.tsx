@@ -15,6 +15,7 @@ import { Field } from './Field'
 import { LiveInput } from './LiveInput'
 import { PenProperties } from './PenProperties'
 import { endPreview, linkPreview, PreviewSelect, routePreview, startPreview } from './PreviewSelect'
+import { RemoveBackgroundButton } from './RemoveBackgroundButton'
 import { SidesField } from './SidesField'
 
 const icon = (path: string) => (
@@ -286,6 +287,7 @@ export function PropertyBar() {
             />
           </label>
           {hasShapes && elements.every((e) => e.kind !== 'section') && numberField(elements.every((e) => e.kind === 'coverage') ? 'Direction' : 'Rotation', 'rotation', 0, 359.9)}
+          {front.kind === 'image' && front.asset && !front.equation && elements.length === 1 && <RemoveBackgroundButton key={front.id} image={front} />}
           {front.kind === 'section' && elements.length === 1 && (
             <Field label="Section size">
               <select

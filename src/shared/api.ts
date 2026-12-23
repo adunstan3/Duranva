@@ -88,6 +88,9 @@ export interface DuranvaApi {
   /** Opens the Windows print dialog. */
   print(html: string, landscape: boolean): Promise<ExportResult>
 
+  /** Marks how much each pixel of a small picture belongs to its subject. */
+  findSubject(pixels: Uint8Array): Promise<Uint8Array>
+
   getDiagnostics(): Promise<Diagnostics>
   /** Loads the interface again, after it failed. */
   restartWindow(): Promise<void>
@@ -137,6 +140,7 @@ export const channels = {
   listFiles: 'files:list',
   openFile: 'files:open',
   saveFile: 'files:save',
+  findSubject: 'images:find-subject',
   renameFile: 'files:rename',
   forgetRecent: 'files:forget-recent',
   readDraft: 'drafts:read',

@@ -132,3 +132,46 @@ test('pastes text from another program as a text box', async ({ page }) => {
   })
   await expect(page.locator('.canvas tspan')).toHaveText('Copied from Word')
 })
+
+test('removes the background of an image', async ({ page }, testInfo) => {
+  test.slow()
+  // A parcel on grass under a blue sky.
+  await addFile(
+    page,
+    'Parcel.svg',
+    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="260" fill="#8EC5E8"/><rect y="260" width="600" height="140" fill="#6A9A4F"/><path d="M200 130h200v190H200z" fill="#B5651D"/><path d="M200 130l40-40h200l-40 40zM400 130l40-40v190l-40 40z" fill="#7A3F10"/><path d="M285 130h30v190h-30z" fill="#E8C48A"/></svg>`
+  )
+  const image = page.locator('.canvas image')
+  const before = (await image.getAttribute('href'))!
+  const box = (await selection(page).boundingBox())!
+  await page.getByRole('button', { name: 'BG remove' }).click()
+  await expect(page.getByRole('button', { name: 'Removing…' })).toBeDisabled()
+  await expect(image).not.toHaveAttribute('href', before, { timeout: 25_000 })
+  await expect(page.getByRole('button', { name: 'BG remove' })).toBeEnabled()
+  expect(await selection(page).boundingBox()).toEqual(box)
+  const opacityAt = (points: [number, number][]) =>
+    image.evaluate(async (element, points) => {
+      const picture = new Image()
+      picture.src = element.getAttribute('href')!
+      await picture.decode()
+      const context = new OffscreenCanvas(picture.width, picture.height).getContext('2d')!
+      context.drawImage(picture, 0, 0)
+      return points.map(([x, y]) => context.getImageData(Math.round(x * picture.width), Math.round(y * picture.height), 1, 1).data[3]! / 255)
+    }, points)
+  const [sky, grass, front, side] = await opacityAt([[0.05, 0.1], [0.95, 0.95], [0.5, 0.6], [0.7, 0.5]])
+  expect(sky).toBeLessThan(0.05)
+  expect(grass).toBeLessThan(0.05)
+  expect(front).toBeGreaterThan(0.9)
+  expect(side).toBeGreaterThan(0.9)
+  await page.screenshot({ path: testInfo.outputPath('removed.png') })
+
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(image).toHaveAttribute('href', before)
+
+  // An even colour has no subject, so it's left alone.
+  await showTools(page)
+  await addFile(page, 'Plain.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#8EC5E8"/></svg>')
+  await expect(image).toHaveCount(2)
+  await page.getByRole('button', { name: 'BG remove' }).click()
+  await expect(page.getByRole('alert')).toContainText('no clear subject', { timeout: 25_000 })
+})
