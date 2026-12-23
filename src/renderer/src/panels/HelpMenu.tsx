@@ -74,11 +74,11 @@ export function HelpMenu() {
             </button>
           ))}
           <button type="button" aria-expanded={showsVersion} onClick={() => setShowsVersion(!showsVersion)}>
-            <span>Version</span>
+            <span>Version and updates</span>
             <span aria-hidden="true">{showsVersion ? '▾' : '▸'}</span>
           </button>
           {showsVersion && (
-            <section className="version" aria-label="Version">
+            <section className="version" aria-label="Version and updates">
               <b>Duranva {version}</b>
               <p role="status">{describe(state)}</p>
               {/* These stay put, so that a click on one never lands on another that took its place. */}

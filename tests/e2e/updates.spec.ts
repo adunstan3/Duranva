@@ -95,7 +95,7 @@ base('installs from a file, and only from an installer', async ({ app, page, fol
   await catchInstaller(app, record)
   await page.getByRole('button', { name: 'Help' }).click()
   const updates = page.getByRole('dialog', { name: 'Help' })
-  await updates.getByRole('button', { name: 'Version' }).click()
+  await updates.getByRole('button', { name: 'Version and updates' }).click()
   await updates.getByRole('button', { name: 'Check for updates' }).click()
   await expect(updates.getByRole('status')).toHaveText("This copy of Duranva can't check for updates online.")
 
