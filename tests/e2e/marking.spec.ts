@@ -7,7 +7,7 @@ test('marks pages and exports with a classification', async ({ app, page, folder
   await page.getByRole('button', { name: 'Page', exact: true }).click()
   await page.getByRole('button', { name: 'Slide (16:9)' }).click()
   await draw(page, 'Rectangle', [350, 250], [500, 350])
-  await page.getByRole('button', { name: 'Tools' }).click()
+  await page.getByRole('button', { name: 'Tools', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Classification…' }).click()
   await page.getByRole('radio', { name: 'SECRET', exact: true }).check()
   await page.screenshot({ path: testInfo.outputPath('dialog.png') })

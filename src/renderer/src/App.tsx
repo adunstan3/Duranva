@@ -16,7 +16,6 @@ import { loadOwnItems } from './library/ownItems'
 import { MarkingDialog } from './panels/MarkingDialog'
 import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
-import { Toolbar } from './panels/Toolbar'
 import { ScaleDialog } from './panels/ScaleDialog'
 import { SaveItemDialog } from './panels/SaveItemDialog'
 import { Presenter } from './panels/Presenter'
@@ -88,7 +87,6 @@ function Workspace() {
           <SidePanel onMenu={setMenu} />
           <main className="workspace" aria-label="Canvas">
             <Canvas onMenu={setMenu} />
-            <Toolbar />
             {marking && (
               <span className="marking-tag" style={{ background: marking.colour, color: readableOn(marking.colour) }}>
                 {marking.text}

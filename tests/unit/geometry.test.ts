@@ -51,9 +51,9 @@ describe('camera', () => {
     expect(zoomAt(camera, anchor, 9999).zoom).toBe(20)
     expect(zoomAt(camera, anchor, 0.0001).zoom).toBe(0.05)
   })
-  it('centres the content in the part beside the toolbar when fitting', () => {
+  it('centres the content when fitting', () => {
     const view = { width: 1000, height: 600 }
-    const centre = toCanvas(fitBounds(box, view), { x: 544, y: 300 })
+    const centre = toCanvas(fitBounds(box, view), { x: 500, y: 300 })
     expect(centre.x).toBeCloseTo(200)
     expect(centre.y).toBeCloseTo(150)
   })

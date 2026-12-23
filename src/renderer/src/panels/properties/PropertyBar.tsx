@@ -7,6 +7,7 @@ import { resetCrop } from '../../images/crop'
 import { linkStyles } from '../../arrows/links'
 import { maximumRings, maximumSides, maximumStarDepth, minimumSides } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
+import { Toolbar } from '../Toolbar'
 import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
 import { LiveInput } from './LiveInput'
@@ -38,19 +39,21 @@ function parseNumber(text: string, minimum: number, maximum: number): number | n
   return text.trim() === '' || !Number.isFinite(value) ? null : Math.min(maximum, Math.max(minimum, value))
 }
 
-/** Shows the style of the selection. With several elements, it shows the front one and changes all. */
+/** The tools or, while something is selected, its style. With several elements, it shows the front one and changes all. */
 export function PropertyBar() {
   const { editor, state } = useEditor()
   const elements = editor.selectedElements()
   const front = elements.at(-1)
-  if (isPenTool(state.tool)) return <PenProperties tool={state.tool} />
-  // The bar always takes up its row, so the canvas never jumps when the selection changes.
   if (!front || state.editing || state.tool !== 'select') {
     return (
       <div className="properties">
-        <span className="hint">
-          {state.editing ? 'Press Escape or click away to finish typing.' : 'Select something to change how it looks.'}
-        </span>
+        <Toolbar />
+        {isPenTool(state.tool) && (
+          <>
+            <span className="divider" />
+            <PenProperties tool={state.tool} />
+          </>
+        )}
       </div>
     )
   }
@@ -103,6 +106,16 @@ export function PropertyBar() {
 
   return (
     <div className="properties" role="toolbar" aria-label="Properties">
+      <button
+        type="button"
+        aria-label="Back to the tools"
+        title="Back to the tools (Escape)"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => editor.select([])}
+      >
+        {icon('M15 5l-7 7 7 7')}
+      </button>
+      <span className="divider" />
       {hasColours && (
         <>
           {hasShapes && (

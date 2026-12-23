@@ -1,13 +1,14 @@
 import { copyFile, mkdir, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { at, draw } from './canvas'
+import { at, draw, showTools } from './canvas'
 import { chooseFile, expect, test } from './fixtures'
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Export or print' })
 
 async function addSlides(page: Page): Promise<void> {
   for (let i = 0; i < 2; i++) {
+    await showTools(page)
     await page.getByRole('button', { name: 'Page', exact: true }).click()
     await page.getByRole('button', { name: 'Slide (16:9)' }).click()
     await draw(page, 'Rectangle', [450, 250], [650, 350])

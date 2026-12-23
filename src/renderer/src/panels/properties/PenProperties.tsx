@@ -8,7 +8,7 @@ export function PenProperties({ tool }: { tool: PenTool }) {
   const pen = usePreferences()[tool]
   const change = (patch: Partial<Pen>) => changePreferences({ [tool]: { ...pen, ...patch } })
   return (
-    <div className="properties" role="toolbar" aria-label="Properties">
+    <div className="pen-properties" role="toolbar" aria-label="Properties">
       <ColourButton label="Colour" value={pen.stroke} onPreview={(stroke) => change({ stroke })} onCommit={(stroke) => change({ stroke })} />
       <label className="field" title="Width">
         <span className="caption">Width</span>
