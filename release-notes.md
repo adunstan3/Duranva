@@ -4,3 +4,4 @@
 - Arrows snap straight when a shape or an arrow end is nearly level.
 - New shapes are Durandal blue without a border. The border settings are still there when you want one.
 - The Durandal colours run from lightest to darkest, with a single black.
+- Right-click the classification banner to change the classification.

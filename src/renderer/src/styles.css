@@ -436,6 +436,16 @@ button:focus-visible {
   background: var(--workspace);
 }
 
+.context-menu .tick {
+  width: 20px;
+  text-align: left;
+}
+
+.context-menu .other-marking {
+  flex: 1;
+  text-align: left;
+}
+
 .context-menu kbd {
   font: inherit;
   font-size: 12px;

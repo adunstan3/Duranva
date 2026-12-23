@@ -55,3 +55,24 @@ test('puts the strips above and below a picture of the selection', async ({ app,
   const green = [0, 0x7a, 0x33]
   expect(colours).toEqual([green, [0xc1, 0xd2, 0xde], green])
 })
+
+test('right-clicking a strip changes the classification', async ({ page }, testInfo) => {
+  const strips = page.locator('.marking-strip')
+  await strips.first().click({ button: 'right' })
+  await expect(page.getByRole('menuitemradio', { name: 'UNCLASSIFIED' })).toBeChecked()
+  await page.screenshot({ path: testInfo.outputPath('menu.png') })
+  await page.getByRole('menuitemradio', { name: 'SECRET', exact: true }).click()
+  await expect(strips).toHaveText(['SECRET', 'SECRET'])
+  await expect(page.getByRole('menu')).toHaveCount(0)
+
+  // The one at the bottom works as well, and its menu stays inside the window.
+  await strips.last().click({ button: 'right' })
+  await expect(page.getByRole('menuitemradio', { name: 'SECRET', exact: true })).toBeChecked()
+  const menu = (await page.getByRole('menu').boundingBox())!
+  expect(menu.y + menu.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight))
+  await page.getByRole('menuitemradio', { name: 'Something else…' }).click()
+  await expect(page.getByRole('dialog', { name: 'Classification' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+z')
+  await expect(strips).toHaveText(['UNCLASSIFIED', 'UNCLASSIFIED'])
+})
