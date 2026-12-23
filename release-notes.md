@@ -4,3 +4,4 @@
 - A shape without a border shows "no color" for its border, and you can choose that to take a border away.
 - Object data is gone. Data that showed on a shape is now part of its text, and hidden data is deleted when you next save the drawing.
 - The SUV in the library is redrawn, without the loose line behind it.
+- You can export or print without the classification banners. They are on unless you turn them off, and never change the shape of a section.

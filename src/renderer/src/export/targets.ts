@@ -69,7 +69,9 @@ export function pictureTarget(scene: Scene, name: string, ids?: readonly Element
   const height = Math.max(1, Math.ceil(bounds.y + bounds.height) - y)
   const { marking, scale } = scene.settings
   const tight = { x, y, width, height }
-  if (!marking) return { name, bounds: tight, elements, marking, scale }
+  // A section that is the whole picture keeps its shape: its bands go inside, as they do on the canvas.
+  const isSection = elements.some((e) => e.kind === 'section' && e.x === x && e.y === y && e.width === width && e.height === height)
+  if (!marking || isSection) return { name, bounds: tight, elements, marking, scale }
   // Room for the bands, so they never cover the drawing.
   const band = Math.ceil(bandHeight({ width, height: height * 1.1 }))
   return { name, bounds: { ...tight, y: y - band, height: height + band * 2 }, elements, marking, scale }

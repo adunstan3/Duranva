@@ -34,6 +34,8 @@ export function ExportDialog() {
   const hasNotes = Object.values(scene.elements).some((e) => e.kind === 'note')
   // Someone who picked only notes surely wants to see them.
   const [notes, setNotes] = useState(() => selection.length > 0 && selection.every((id) => scene.elements[id]?.kind === 'note'))
+  // On every time the window opens, so that leaving them out is always a choice.
+  const [banners, setBanners] = useState(true)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -41,12 +43,13 @@ export function ExportDialog() {
   const close = () => editor.openDialog(null)
 
   const targets = useMemo((): ExportTarget[] => {
-    if (source === 'pages') return pageTargets(scene, undefined, notes)
+    const drawn = banners ? scene : { ...scene, settings: { ...scene.settings, marking: null } }
+    if (source === 'pages') return pageTargets(drawn, undefined, notes)
     const onlyPages = selection.every((id) => scene.elements[id]?.kind === 'section')
-    if (source === 'selection' && onlyPages) return pageTargets(scene, selection, notes)
-    const picture = pictureTarget(scene, documentName, source === 'selection' ? selection : undefined, notes)
+    if (source === 'selection' && onlyPages) return pageTargets(drawn, selection, notes)
+    const picture = pictureTarget(drawn, documentName, source === 'selection' ? selection : undefined, notes)
     return picture ? [picture] : []
-  }, [source, scene, selection, documentName, notes])
+  }, [source, scene, selection, documentName, notes, banners])
 
   const isClear = transparent && (format === 'png' || format === 'svg')
   const [first] = targets
@@ -168,6 +171,12 @@ export function ExportDialog() {
           <label>
             <input type="checkbox" checked={transparent} onChange={(event) => setTransparent(event.target.checked)} />
             Transparent background
+          </label>
+        )}
+        {scene.settings.marking && (
+          <label>
+            <input type="checkbox" checked={banners} onChange={(event) => setBanners(event.target.checked)} />
+            Classification banners
           </label>
         )}
         {hasNotes && (

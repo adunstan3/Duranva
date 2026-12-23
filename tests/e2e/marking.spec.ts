@@ -1,5 +1,6 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
+import { strFromU8, unzipSync } from 'fflate'
 import { draw } from './canvas'
 import { chooseFile, expect, test } from './fixtures'
 
@@ -81,6 +82,7 @@ test('right-clicking a strip changes the classification', async ({ page }, testI
   await page.getByRole('menuitemradio', { name: 'Something else', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Classification' })).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.keyboard.press('Control+z')
   await expect(strips).toHaveText(['UNCLASSIFIED', 'UNCLASSIFIED'])
 })
@@ -136,4 +138,69 @@ test('files of a classified drawing have the classification in their name', asyn
   await type('Plain.png')
   await exportPicture()
   await expect.poll(() => files('.png')).toContain('Plain.png')
+})
+
+test('exports can leave the banners out, but have them unless asked', async ({ app, page, folder }, testInfo) => {
+  await page.getByRole('button', { name: 'Section', exact: true }).click()
+  await page.getByRole('button', { name: 'Slide (16:9)' }).click()
+  await draw(page, 'Rectangle', [350, 250], [500, 350])
+  await page.locator('.marking-strip').first().click({ button: 'right' })
+  await page.getByRole('menuitemradio', { name: 'SECRET', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Export or print' })
+  const banners = dialog.getByRole('checkbox', { name: 'Classification banners' })
+  const exportAs = async (format: RegExp, file: string, source: RegExp, withBanners: boolean) => {
+    await chooseFile(app, join(folder, file))
+    await page.locator('.canvas').press('Control+e')
+    // On again every time.
+    await expect(banners).toBeChecked()
+    await dialog.getByRole('radio', { name: source }).check()
+    await dialog.getByRole('radio', { name: format }).check()
+    const preview = dialog.getByAltText('Preview')
+    await expect(preview).toBeVisible()
+    const before = await preview.getAttribute('src')
+    await banners.setChecked(withBanners)
+    if (!withBanners) await expect(preview).not.toHaveAttribute('src', before!)
+    if (file === 'plain.svg') await page.screenshot({ path: testInfo.outputPath('no-banners.png') })
+    await dialog.getByRole('button', { name: 'Export', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    // The name still says what it is.
+    return readFile(join(folder, file.replace('.', ' (SECRET).')))
+  }
+  const slide = async (file: string, withBanners: boolean) =>
+    strFromU8(unzipSync(await exportAs(/^PowerPoint/, file, /The section/, withBanners))['ppt/slides/slide1.xml']!)
+
+  expect((await exportAs(/^SVG/, 'plain.svg', /The section/, false)).toString()).not.toContain('SECRET')
+  expect((await exportAs(/^SVG/, 'marked.svg', /The section/, true)).toString().match(/>SECRET</g)).toHaveLength(2)
+  expect(await slide('plain.pptx', false)).not.toContain('SECRET')
+  expect(await slide('marked.pptx', true)).toContain('SECRET')
+
+  // A picture of a selection has no empty room where they would be.
+  const [plain, marked] = [await exportAs(/^PNG/, 'plain.png', /Selection/, false), await exportAs(/^PNG/, 'marked.png', /Selection/, true)]
+  const size = (png: Buffer) => [png.readUInt32BE(16), png.readUInt32BE(20)] as const
+  expect(size(plain)[0] / size(plain)[1]).toBeCloseTo(1.5, 1)
+  expect(size(marked)[0]).toBe(size(plain)[0])
+  expect(size(marked)[1]).toBeGreaterThanOrEqual(size(plain)[1] + 4 * 14)
+
+  // A section is the same size either way.
+  for (const source of [/The section/, /Whole canvas/]) {
+    for (const withBanners of [true, false]) {
+      const file = `${source.source} ${withBanners}.png`
+      expect(size(await exportAs(/^PNG/, file, source, withBanners))).toEqual([2560, 1440])
+    }
+  }
+  await expect(page.locator('.marking-strip')).toHaveText(['SECRET', 'SECRET'])
+})
+
+test('a section keeps the size it was dragged to, with its banners inside', async ({ page }, testInfo) => {
+  await draw(page, 'Section', [300, 200], [700, 425])
+  const bands = page.locator('.canvas .marking rect')
+  await expect(bands).toHaveCount(2)
+  const edge = (await page.locator('.canvas [data-element-id] rect').first().boundingBox())!
+  const [top, bottom] = [(await bands.first().boundingBox())!, (await bands.last().boundingBox())!]
+  expect(edge.width).toBeCloseTo(400, 0)
+  expect(edge.height).toBeCloseTo(225, 0)
+  expect(top.y).toBeCloseTo(edge.y, 0)
+  expect(bottom.y + bottom.height).toBeCloseTo(edge.y + edge.height, 0)
+  expect(top.width).toBeCloseTo(edge.width, 0)
+  await page.screenshot({ path: testInfo.outputPath('dragged.png') })
 })
