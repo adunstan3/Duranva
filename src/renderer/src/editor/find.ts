@@ -1,0 +1,34 @@
+import type { ElementPatch, SceneElement } from '../scene/model'
+
+export interface FindOptions {
+  readonly matchCase: boolean
+}
+
+const pattern = (query: string, { matchCase }: FindOptions) =>
+  new RegExp(query.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'), matchCase ? 'gu' : 'giu')
+
+/** The words that an element shows or keeps: its text, its details and, for sections, its title. */
+const textsOf = ({ kind, name, text, data }: SceneElement) => [
+  text,
+  ...data.map((field) => field.value),
+  ...(kind === 'section' ? [name] : [])
+]
+
+export function countMatches(element: SceneElement, query: string, options: FindOptions): number {
+  if (!query) return 0
+  const wanted = pattern(query, options)
+  return textsOf(element).reduce((total, text) => total + [...text.matchAll(wanted)].length, 0)
+}
+
+/** What changes when every match in an element is replaced. */
+export function replaceMatches(element: SceneElement, query: string, replacement: string, options: FindOptions): ElementPatch {
+  const wanted = pattern(query, options)
+  // A function, so that characters like $ in the replacement are taken as they are.
+  const swap = (text: string) => text.replace(wanted, () => replacement)
+  return {
+    ...(element.text && { text: swap(element.text) }),
+    ...(element.data.length > 0 && { data: element.data.map((field) => ({ ...field, value: swap(field.value) })) }),
+    // A title can't be empty.
+    ...(element.kind === 'section' && { name: swap(element.name).trim() || element.name })
+  }
+}

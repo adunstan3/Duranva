@@ -22,6 +22,7 @@ import { Presenter } from './panels/Presenter'
 import { RecordingNotice } from './panels/RecordButton'
 import { TopBar } from './panels/TopBar'
 import { SearchDialog } from './panels/SearchDialog'
+import { FindPanel } from './panels/FindPanel'
 import { VersionsDialog } from './panels/VersionsDialog'
 import { ZoomControls } from './panels/ZoomControls'
 import { Recorder } from './recording/recorder'
@@ -84,6 +85,7 @@ function Workspace() {
               </span>
             )}
             <ZoomControls />
+            {dialog === 'find' && <FindPanel />}
           </main>
         </>
       ) : (
