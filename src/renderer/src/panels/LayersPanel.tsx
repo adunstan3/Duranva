@@ -52,7 +52,7 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
   const row = (element: SceneElement, depth: number) => {
     const { id, kind, locked, hidden } = element
     const isOpen = !collapsed.has(id)
-    const label = ((kind === 'text' || kind === 'arrow') && element.text.trim().split('\n')[0]) || element.name
+    const label = ((kind === 'text' || kind === 'arrow' || kind === 'symbol') && element.text.trim().split('\n')[0]) || element.name
     const dropClass = drop?.id === id ? ` drop-${drop.position}` : ''
     return (
       <li key={id}>
@@ -156,7 +156,6 @@ export function LayersPanel({ onMenu }: { onMenu: (position: MenuPosition) => vo
 
   return (
     <aside className="layers" aria-label="Layers">
-      <h2>Layers</h2>
       {scene.order.length === 0 ? <p>Nothing on the canvas yet.</p> : rows(null, 0)}
     </aside>
   )

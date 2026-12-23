@@ -1,0 +1,141 @@
+import { useState } from 'react'
+import { useEditor } from '../editor/useEditor'
+import { categories } from '../library/drawing'
+import { searchLibrary, symbolArt, symbolName } from '../library/library'
+import {
+  affiliations,
+  echelons,
+  militaryGroups,
+  militaryId,
+  type Affiliation,
+  type Echelon
+} from '../library/military'
+import { SymbolArt } from '../library/SymbolArt'
+import { LayersPanel } from './LayersPanel'
+import type { MenuPosition } from './ContextMenu'
+
+/** Marks a library symbol being dragged to the canvas. */
+export const symbolType = 'application/x-duranva-symbol'
+
+function Tile({ id }: { id: string }) {
+  const { editor } = useEditor()
+  const name = symbolName(id)
+  const [x, y, width, height] = symbolArt(id)?.viewBox ?? [0, 0, 1, 1]
+  return (
+    <button
+      type="button"
+      className="tile"
+      aria-label={name}
+      title={`${name}. Click to add, or drag it to the canvas.`}
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = 'copy'
+        event.dataTransfer.setData(symbolType, id)
+      }}
+      onClick={() => editor.addSymbol(id)}
+    >
+      <svg viewBox={`${x} ${y} ${width} ${height}`} aria-hidden="true">
+        <SymbolArt
+          symbol={id}
+          {...{ x, y, width, height }}
+          stroke="#084A79"
+          strokeWidth={Math.max(width, height) / 40}
+          fill="#C1D2DE"
+        />
+      </svg>
+    </button>
+  )
+}
+
+const Group = ({ title, ids }: { title: string; ids: readonly string[] }) => (
+  <details open>
+    <summary>{title}</summary>
+    <div className="tiles">
+      {ids.map((id) => (
+        <Tile key={id} id={id} />
+      ))}
+    </div>
+  </details>
+)
+
+function LibraryPanel() {
+  const [query, setQuery] = useState('')
+  const [affiliation, setAffiliation] = useState<Affiliation>('F')
+  const [echelon, setEchelon] = useState<Echelon>('--')
+  const found = searchLibrary(query)
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const military = Object.entries(militaryGroups)
+    .map(([title, entries]) => {
+      const matches = entries.filter(([name]) =>
+        words.every((word) => `${name} ${title} military nato symbol`.toLowerCase().includes(word))
+      )
+      return { title, ids: matches.map((entry) => militaryId(entry, affiliation, echelon)) }
+    })
+    .filter(({ ids }) => ids.length > 0)
+
+  return (
+    <aside className="library" aria-label="Library">
+      <input
+        type="search"
+        aria-label="Search the library"
+        placeholder="Search symbols"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      {categories.map((category) => {
+        const ids = found.filter((item) => item.category === category).map((item) => item.id)
+        return ids.length > 0 && <Group key={category} title={category} ids={ids} />
+      })}
+      {military.length > 0 && (
+        <>
+          <h3>Military symbols</h3>
+          <div className="military-options">
+            <select aria-label="Side" value={affiliation} onChange={(e) => setAffiliation(e.target.value as Affiliation)}>
+              {Object.entries(affiliations).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <select aria-label="Unit size" value={echelon} onChange={(e) => setEchelon(e.target.value as Echelon)}>
+              {Object.entries(echelons).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {military.map(({ title, ids }) => (
+            <Group key={title} title={title} ids={ids} />
+          ))}
+        </>
+      )}
+      {found.length === 0 && military.length === 0 && <p>Nothing matches “{query}”.</p>}
+    </aside>
+  )
+}
+
+const tabs = { layers: 'Layers', library: 'Library' } as const
+
+/** The left side of the window. */
+export function SidePanel({ onMenu }: { onMenu: (position: MenuPosition) => void }) {
+  const [tab, setTab] = useState<keyof typeof tabs>('layers')
+  return (
+    <div className="side">
+      <div className="tabs" role="tablist">
+        {Object.entries(tabs).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={tab === value}
+            onClick={() => setTab(value as keyof typeof tabs)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'layers' ? <LayersPanel onMenu={onMenu} /> : <LibraryPanel />}
+    </div>
+  )
+}

@@ -1,6 +1,7 @@
 import { memo, type SVGProps } from 'react'
 import { drawArrow } from '../arrows/drawing'
 import { assetUrl } from '../document/assets'
+import { SymbolArt } from '../library/SymbolArt'
 import { fullImageBounds } from '../images/crop'
 import { centreOf } from '../scene/geometry'
 import type { SceneElement } from '../scene/model'
@@ -80,6 +81,13 @@ function Outline({ element }: { element: SceneElement }) {
       const radius = kind === 'text' ? 0 : Math.min(element.cornerRadius, w / 2, h / 2)
       return <rect {...common} x={x} y={y} width={w} height={h} rx={radius} />
     }
+    case 'symbol':
+      return (
+        <>
+          <SymbolArt {...element} />
+          <rect className="hit-area" data-export="skip" fill="transparent" x={x} y={y} width={w} height={h} />
+        </>
+      )
     case 'section':
       return (
         <>

@@ -6,6 +6,8 @@ import { fontStack } from './fonts'
 const lineSpacing = 1.2
 /** Labels on arrows wrap at this width. */
 const labelWidth = 200
+/** Captions under symbols can be wider than the symbol. */
+const captionWidth = 160
 
 export interface TextLayout {
   /** The text block, which can be taller than the shape it belongs to. */
@@ -100,6 +102,10 @@ function textRegion({ kind, x, y, width, height, path }: SceneElement): Bounds {
     case 'arrow': {
       const { x, y } = middleOf(path)
       return { x: x - labelWidth / 2, y, width: labelWidth, height: 0 }
+    }
+    case 'symbol': {
+      const room = Math.max(width, captionWidth)
+      return { x: x + (width - room) / 2, y: y + height + 4, width: room, height: 0 }
     }
     case 'section':
     case 'group':

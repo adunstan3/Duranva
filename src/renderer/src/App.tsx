@@ -8,7 +8,7 @@ import { EditorContext, useEditor } from './editor/useEditor'
 import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
 import { ExportDialog } from './panels/ExportDialog'
 import { HomeScreen } from './panels/HomeScreen'
-import { LayersPanel } from './panels/LayersPanel'
+import { SidePanel } from './panels/SidePanel'
 import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { Toolbar } from './panels/Toolbar'
@@ -55,7 +55,7 @@ function Workspace() {
       {state.location ? (
         <>
           <PropertyBar />
-          <LayersPanel onMenu={setMenu} />
+          <SidePanel onMenu={setMenu} />
           <main className="workspace" aria-label="Canvas">
             <Canvas onMenu={setMenu} />
             <Toolbar />

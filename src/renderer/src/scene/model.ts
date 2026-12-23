@@ -33,7 +33,7 @@ export type ArrowRoute = (typeof arrowRoutes)[number]
  * style of its own: those belong to the elements inside it. A `section` is a named area that carries
  * its contents. Sections are never inside anything else. Pages and slides are sections of a fixed size.
  */
-export const elementKinds = [...shapeKinds, 'text', 'image', 'arrow', 'group', 'section'] as const
+export const elementKinds = [...shapeKinds, 'text', 'image', 'symbol', 'arrow', 'group', 'section'] as const
 export type ElementKind = (typeof elementKinds)[number]
 
 export interface ElementStyle {
@@ -79,6 +79,8 @@ export interface SceneElement extends ElementStyle {
   /** Degrees clockwise around the centre, from 0 up to 360. Arrows turn by moving their points. */
   readonly rotation: number
   readonly text: string
+  /** Which library symbol to draw. Its text is a caption underneath. */
+  readonly symbol: string
   /** The picture an image shows, stored alongside the drawing. */
   readonly asset: string | null
   /** The part of the picture that's shown, as fractions of its full size. */
