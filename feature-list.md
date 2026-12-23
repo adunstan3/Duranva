@@ -25,9 +25,9 @@
 - **Updates:** on launch, checks the releases in the private Duranva repo using a bundled read-only token, with a manual update file as the offline fallback. The app is for internal company use and its source is delivered with it, so a separate releases-only repo isn't needed. The token must be limited to reading this one repo, and is added at build time rather than committed.
 - **Future:** collaborative editing server, with stable IDs designed in now.
 
-## Proposed features, awaiting approval
+## Second wave of features
 
-To approve an idea, put an `x` in its box, like this: `[x]`. Approved ideas come after everything above. The five marked ★ are recommended first.
+Every idea with an `x` in its box is finished, as of version 0.3.0. The others haven't been approved. To approve one, put an `x` in its box and say so, so that it isn't mistaken for a finished one.
 
 ### Radio and mission planning
 
