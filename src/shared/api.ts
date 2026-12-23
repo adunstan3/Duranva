@@ -80,6 +80,9 @@ export interface DuranvaApi {
   /** Opens the Windows print dialog. */
   print(html: string, landscape: boolean): Promise<ExportResult>
 
+  /** Fills the screen while presenting. */
+  setFullScreen(on: boolean): Promise<void>
+
   listLibrary(): Promise<LibraryFile[]>
   saveLibraryItem(item: LibraryFile): Promise<void>
   removeLibraryItem(id: string): Promise<void>
@@ -121,6 +124,7 @@ export const channels = {
   exportFiles: 'export:files',
   exportPdf: 'export:pdf',
   print: 'export:print',
+  setFullScreen: 'window:full-screen',
   listLibrary: 'library:list',
   saveLibraryItem: 'library:save',
   removeLibraryItem: 'library:remove',

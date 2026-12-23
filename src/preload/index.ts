@@ -14,6 +14,7 @@ const api: DuranvaApi = {
   exportFiles: (type, files) => ipcRenderer.invoke(channels.exportFiles, type, files),
   exportPdf: (name, html) => ipcRenderer.invoke(channels.exportPdf, name, html),
   print: (html, landscape) => ipcRenderer.invoke(channels.print, html, landscape),
+  setFullScreen: (on) => ipcRenderer.invoke(channels.setFullScreen, on),
   listLibrary: () => ipcRenderer.invoke(channels.listLibrary),
   saveLibraryItem: (item) => ipcRenderer.invoke(channels.saveLibraryItem, item),
   removeLibraryItem: (id) => ipcRenderer.invoke(channels.removeLibraryItem, id),

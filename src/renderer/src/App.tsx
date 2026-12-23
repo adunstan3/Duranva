@@ -16,6 +16,7 @@ import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { Toolbar } from './panels/Toolbar'
 import { SaveItemDialog } from './panels/SaveItemDialog'
+import { Presenter } from './panels/Presenter'
 import { RecordingNotice } from './panels/RecordButton'
 import { TopBar } from './panels/TopBar'
 import { ZoomControls } from './panels/ZoomControls'
@@ -88,6 +89,7 @@ function Workspace() {
       {state.location && dialog === 'export' && <ExportDialog />}
       {state.location && dialog === 'marking' && <MarkingDialog />}
       {state.location && dialog === 'save-item' && <SaveItemDialog />}
+      {state.location && dialog === 'present' && <Presenter />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>
   )

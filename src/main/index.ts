@@ -116,6 +116,10 @@ else {
       requestedFile = null
       return path
     })
+    ipcMain.handle(channels.setFullScreen, (_event, on: boolean) => {
+      // Going full screen would show the hidden window that tests use.
+      if (!headless) window.setFullScreen(on)
+    })
     registerFileHandlers(() => window)
     registerExportHandlers(() => window)
     registerLibraryHandlers()
