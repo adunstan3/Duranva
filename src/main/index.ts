@@ -141,11 +141,11 @@ else {
       requestedFile = null
       return path
     })
-    ipcMain.handle(channels.setFullScreen, (_event, on: boolean) => {
+    ipcMain.handle(channels.setFullScreen, (_event, on: boolean, edgeColour = '#EAEAEE') => {
       // Going full screen would show the hidden window that tests use.
       if (!headless) window.setFullScreen(on)
-      // Keeps the window buttons from standing out against a presentation.
-      window.setTitleBarOverlay(on ? { color: '#000000', symbolColor: '#000000' } : titleBar)
+      // Hides the window buttons in the strip along the top of a presentation.
+      window.setTitleBarOverlay(on ? { color: edgeColour, symbolColor: edgeColour, height: 20 } : titleBar)
     })
     ipcMain.handle(channels.setTitleBarColours, (_event, color: string, symbolColor: string) => {
       titleBar = { ...titleBar, color, symbolColor }

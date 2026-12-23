@@ -91,7 +91,7 @@ export interface DuranvaApi {
   restartWindow(): Promise<void>
 
   /** Fills the screen while presenting. */
-  setFullScreen(on: boolean): Promise<void>
+  setFullScreen(on: boolean, edgeColour?: string): Promise<void>
   /** Matches the minimise, maximise and close buttons, which Windows draws, to the top bar. */
   setTitleBarColours(background: string, symbols: string): Promise<void>
 
