@@ -4,6 +4,7 @@ import {
   applyOperations,
   elementsInOrder,
   emptyScene,
+  isShape,
   pageFormats,
   type PageFormat,
   type Attachment,
@@ -12,7 +13,8 @@ import {
   type ElementPatch,
   type Operation,
   type Scene,
-  type SceneElement
+  type SceneElement,
+  type ShapeKind
 } from '../scene/model'
 import {
   ancestorsOf,
@@ -418,6 +420,22 @@ export class Editor {
     if (this.state.editing) return this.changeEditing(patch)
     this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, patch])))
     if (!previewOnly) this.commitPreview()
+  }
+
+  /** Turns the selected shapes into another kind, keeping their place, look, words and arrows. */
+  changeShape(kind: ShapeKind): void {
+    const renamed: SceneElement[] = []
+    const patches = this.selectedElements()
+      .filter((e) => isShape(e) && e.kind !== kind)
+      .map((e): [ElementId, ElementPatch] => {
+        // A name that came with the old shape would be wrong. One the user chose stays.
+        const hasUsualName = new RegExp(`^${e.kind} \\d+$`, 'i').test(e.name)
+        const name = hasUsualName ? this.nextName(kind, renamed) : e.name
+        renamed.push({ ...e, name })
+        return [e.id, { kind, name }]
+      })
+    this.setPreview(Object.fromEntries(patches))
+    this.commitPreview()
   }
 
   /** Replaces words in the given elements as one step, and says how many were replaced or skipped. */

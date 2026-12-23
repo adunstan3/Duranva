@@ -160,7 +160,8 @@ export const pageFormats = {
 } as const
 export type PageFormat = keyof typeof pageFormats
 
-export type ElementPatch = Partial<Omit<SceneElement, 'id' | 'kind'>>
+/** The kind only ever changes from one shape to another. */
+export type ElementPatch = Partial<Omit<SceneElement, 'id'>>
 
 export interface Scene {
   readonly elements: Readonly<Record<ElementId, SceneElement>>
@@ -178,6 +179,9 @@ export type Operation =
   | { readonly type: 'replace'; readonly scene: Scene }
 
 export const emptyScene: Scene = { elements: {}, order: [], settings: defaultSettings }
+
+/** Whether this is an ordinary shape, which can become another one. */
+export const isShape = ({ kind, equation }: SceneElement): boolean => !equation && (shapeKinds as readonly ElementKind[]).includes(kind)
 
 export function elementsInOrder(scene: Scene): SceneElement[] {
   return scene.order.map((id) => getElement(scene, id))

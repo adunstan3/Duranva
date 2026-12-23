@@ -23,6 +23,28 @@ describe('a linked copy of one shape', () => {
   })
   const at = (id: string) => editor.getState().scene.elements[id]!
 
+  it('becomes another shape along with its original', () => {
+    editor.select([original])
+    editor.changeShape('ellipse')
+    expect([at(original).kind, at(copy).kind]).toEqual(['ellipse', 'ellipse'])
+    editor.undo()
+    expect([at(original).kind, at(copy).kind]).toEqual(['rectangle', 'rectangle'])
+  })
+
+  it('keeps arrows on the edge of a shape that becomes another one', () => {
+    const arrow = {
+      ...createElement('arrow', { x: 100, y: 30, width: 200, height: 0 }),
+      startAttachment: { id: original, x: 1, y: 0.5 }
+    }
+    editor.commit([{ type: 'add', element: arrow, index: 2 }])
+    editor.select([original])
+    editor.changeShape('triangle')
+    // Halfway down the right side of the triangle.
+    expect(at(arrow.id).points[0]).toEqual({ x: 75, y: 30 })
+    editor.undo()
+    expect(at(arrow.id).points[0]).toEqual({ x: 100, y: 30 })
+  })
+
   it('takes over changes in one undoable step', () => {
     editor.select([original])
     editor.styleSelection({ fill: '#FF0000', text: 'Radar' })

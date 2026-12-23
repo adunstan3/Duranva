@@ -12,7 +12,7 @@ import { isFitted } from '../text/layout'
 
 /** These belong to each copy, or are worked out separately. */
 const ownKeys = new Set<string>([
-  'id', 'kind', 'name', 'parent', 'linkedTo', 'locked', 'hidden', 'layerSet', 'format', 'isMaster', 'master',
+  'id', 'name', 'parent', 'linkedTo', 'locked', 'hidden', 'layerSet', 'format', 'isMaster', 'master',
   'x', 'y', 'width', 'height', 'points', 'path', 'startAttachment', 'endAttachment'
 ])
 

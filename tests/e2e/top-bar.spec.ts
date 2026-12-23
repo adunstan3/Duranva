@@ -148,7 +148,7 @@ test('the details line up, and text settings show once there is text', async ({ 
   const fill = details.getByRole('button', { name: 'Fill' })
   const size = details.getByLabel('Size', { exact: true })
   const lined = async (rows = 1) => {
-    const boxes = details.locator('select, input, .swatch, .field-row button')
+    const boxes = details.locator('select, input, .swatch, .field-row button:not(select *)')
     const edges = await boxes.evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map(({ top, bottom }) => `${Math.round(top)}-${Math.round(bottom)}`))
     expect(edges.length).toBeGreaterThan(4)
     expect(new Set(edges).size).toBeLessThanOrEqual(rows)

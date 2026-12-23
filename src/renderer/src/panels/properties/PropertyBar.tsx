@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { isPenTool } from '../../canvas/pen'
 import { changePreferences, usePreferences } from '../../editor/preferences'
 import { useEditor } from '../../editor/useEditor'
-import { pageFormats, type ArrowHead, type ArrowRoute, type LinkType, type ElementPatch, type ElementStyle, type SceneElement } from '../../scene/model'
+import { isShape, pageFormats, type ShapeKind, type ArrowHead, type ArrowRoute, type LinkType, type ElementPatch, type ElementStyle, type SceneElement } from '../../scene/model'
 import { canRecolour } from '../../library/library'
 import { linkStyles } from '../../arrows/links'
 import { maximumRings, maximumStarDepth } from '../../scene/outline'
@@ -13,7 +13,7 @@ import { Field } from './Field'
 import { LiveInput } from './LiveInput'
 import { LockButton } from './LockButton'
 import { PenProperties } from './PenProperties'
-import { endPreview, linkPreview, PreviewSelect, routePreview, startPreview } from './PreviewSelect'
+import { endPreview, linkPreview, PreviewSelect, routePreview, shapePreview, startPreview } from './PreviewSelect'
 import { RemoveBackgroundButton } from './RemoveBackgroundButton'
 import { SidesField } from './SidesField'
 
@@ -42,6 +42,13 @@ const headNames: Record<ArrowHead, string> = {
   bar: 'Bar'
 }
 const linkNames = Object.fromEntries(Object.entries(linkStyles).map(([link, { name }]) => [link, name])) as Record<LinkType, string>
+const shapeNames: Record<ShapeKind, string> = {
+  rectangle: 'Rectangle',
+  ellipse: 'Ellipse',
+  triangle: 'Triangle',
+  diamond: 'Diamond',
+  polygon: 'Polygon'
+}
 const routeNames: Record<ArrowRoute, string> = { straight: 'Straight', elbow: 'Square corners', curved: 'Curved' }
 
 function parseNumber(text: string, minimum: number, maximum: number): number | null {
@@ -135,6 +142,9 @@ export function PropertyBar() {
               </button>
               <span className="divider" />
             </>
+          )}
+          {isShape(front) && (
+            <PreviewSelect label="Shape" value={front.kind as ShapeKind} names={shapeNames} preview={shapePreview} onChange={(kind) => editor.changeShape(kind)} />
           )}
           {shown.kind === 'polygon' && (
             <>

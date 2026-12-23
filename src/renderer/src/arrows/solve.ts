@@ -1,7 +1,7 @@
 import { boundsOf, boundsOfPoints, type Point } from '../scene/geometry'
 import type { Attachment, ElementId, ElementPatch, Scene, SceneElement } from '../scene/model'
 import { completePatch } from '../text/layout'
-import { attachedPoint, canAttachTo, sideOf } from './attach'
+import { attachedPoint, attachmentOnNewShape, canAttachTo, sideOf } from './attach'
 import { curve, elbowLegs, simplify } from './routing'
 import { shapeAs, squarePath } from './square'
 
@@ -70,6 +70,11 @@ export function completePatches(scene: Scene, patches: Patches): Patches {
     if (!changed.has(id) && !targets.some((target) => target && changed.has(target))) continue
 
     let next = lookup(id)!
+    for (const key of ['startAttachment', 'endAttachment'] as const) {
+      const attachment = next[key]
+      const [before, after] = attachment ? [scene.elements[attachment.id], lookup(attachment.id)] : []
+      if (attachment && before && after && before.kind !== after.kind) next = { ...next, [key]: attachmentOnNewShape(attachment, before, after) }
+    }
     // Hold the bends where they are, so that moving a shape only changes the stretches next to it.
     if (!result[id] && arrow.route === 'elbow' && !arrow.squareFrom && arrow.points.length > 2) {
       next = { ...next, ...shapeAs(arrow.path) }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { drawArrow } from '../../arrows/drawing'
 import type { Point } from '../../scene/geometry'
-import type { ArrowHead, ArrowRoute, LinkType } from '../../scene/model'
+import type { ArrowHead, ArrowRoute, LinkType, ShapeKind } from '../../scene/model'
 import { Field } from './Field'
 
 const height = 16
@@ -22,6 +22,19 @@ function LinePreview({ width, link = 'plain', startHead = 'none', endHead = 'non
 
 const routes: Record<ArrowRoute, string> = { straight: 'M3 13L25 3', elbow: 'M3 13H14V3H25', curved: 'M3 13C16 13 12 3 25 3' }
 
+const shapes: Record<ShapeKind, string> = {
+  rectangle: 'M2 2.5H20V13.5H2Z',
+  ellipse: 'M2 8A9 6 0 0 1 20 8A9 6 0 0 1 2 8Z',
+  triangle: 'M11 2L20 14H2Z',
+  diamond: 'M11 1.5L20 8L11 14.5L2 8Z',
+  polygon: 'M6.5 2H15.5L20 8L15.5 14H6.5L2 8Z'
+}
+
+export const shapePreview = (shape: ShapeKind) => (
+  <svg viewBox={`0 0 22 ${height}`} width={22} height={height} aria-hidden="true">
+    <path d={shapes[shape]} />
+  </svg>
+)
 export const linkPreview = (link: LinkType) => <LinePreview width={56} link={link} />
 export const startPreview = (startHead: ArrowHead) => <LinePreview width={28} startHead={startHead} />
 export const endPreview = (endHead: ArrowHead) => <LinePreview width={28} endHead={endHead} />
