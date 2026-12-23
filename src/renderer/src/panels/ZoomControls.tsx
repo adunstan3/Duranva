@@ -1,0 +1,22 @@
+import { useEditor } from '../editor/useEditor'
+
+export function ZoomControls() {
+  const { editor, state } = useEditor()
+  const keepFocus = (event: React.MouseEvent) => event.preventDefault()
+  return (
+    <div className="zoom floating" role="group" aria-label="Zoom" onMouseDown={keepFocus}>
+      <button type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)" onClick={() => editor.zoomBy(0.8)}>
+        −
+      </button>
+      <button type="button" className="zoom-level" title="Reset to 100% (Ctrl+0)" onClick={() => editor.resetZoom()}>
+        {Math.round(state.camera.zoom * 100)}%
+      </button>
+      <button type="button" aria-label="Zoom in" title="Zoom in (Ctrl+=)" onClick={() => editor.zoomBy(1.25)}>
+        +
+      </button>
+      <button type="button" title="Fit everything (Shift+1)" onClick={() => editor.zoomToFit()}>
+        Fit
+      </button>
+    </div>
+  )
+}

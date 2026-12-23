@@ -1,0 +1,41 @@
+import type { ReactNode } from 'react'
+import type { Tool } from '../editor/editor'
+import { useEditor } from '../editor/useEditor'
+
+const tools: { tool: Tool; label: string; shortcut: string; icon: ReactNode }[] = [
+  { tool: 'select', label: 'Select', shortcut: 'V', icon: <path d="M5 3l14 8-6.5 1.8L9.5 19z" /> },
+  {
+    tool: 'hand',
+    label: 'Pan',
+    shortcut: 'H',
+    icon: <path d="M12 3v18M3 12h18M12 3l-3 3m3-3l3 3M12 21l-3-3m3 3l3-3M3 12l3-3m-3 3l3 3M21 12l-3-3m3 3l-3 3" />
+  },
+  { tool: 'rectangle', label: 'Rectangle', shortcut: 'R', icon: <rect x="3" y="5" width="18" height="14" rx="1" /> },
+  { tool: 'ellipse', label: 'Ellipse', shortcut: 'O', icon: <ellipse cx="12" cy="12" rx="9" ry="8" /> },
+  { tool: 'triangle', label: 'Triangle', shortcut: 'T', icon: <path d="M12 4l9 16H3z" /> },
+  { tool: 'diamond', label: 'Diamond', shortcut: 'D', icon: <path d="M12 3l9 9-9 9-9-9z" /> }
+]
+
+export function Toolbar() {
+  const { editor, state } = useEditor()
+  return (
+    <div className="toolbar floating" role="toolbar" aria-label="Tools">
+      {tools.map(({ tool, label, shortcut, icon }) => (
+        <button
+          key={tool}
+          type="button"
+          aria-label={label}
+          aria-pressed={state.tool === tool}
+          title={`${label} (${shortcut})`}
+          // Keep keyboard focus on the canvas when a tool is picked with the mouse.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => editor.setTool(tool)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {icon}
+          </svg>
+        </button>
+      ))}
+    </div>
+  )
+}

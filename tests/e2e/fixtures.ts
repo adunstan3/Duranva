@@ -21,7 +21,10 @@ export const test = base.extend<{ app: ElectronApplication; page: Page }>({
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   },
   page: async ({ app }, use) => {
-    await use(await app.firstWindow())
+    const page = await app.firstWindow()
+    // The version arrives only after the interface has loaded and is listening for input.
+    await page.getByText(/^v\d/).waitFor()
+    await use(page)
   }
 })
 

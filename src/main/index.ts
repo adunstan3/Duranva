@@ -21,7 +21,8 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      // A hidden window is otherwise throttled, which makes tests slow and flaky.
+      // Windows slows hidden windows to about one frame a second. Rendering off-screen avoids that.
+      offscreen: headless,
       backgroundThrottling: !headless
     }
   })

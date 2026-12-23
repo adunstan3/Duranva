@@ -47,8 +47,42 @@ h2 {
   opacity: 0.7;
 }
 
+.history {
+  display: flex;
+  gap: 4px;
+  margin-left: 24px;
+}
+
+button {
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: 1px;
+}
+
+.history button {
+  padding: 6px 10px;
+}
+
+.history button:hover:enabled {
+  background: rgb(255 255 255 / 12%);
+}
+
+.history button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .layers {
   padding: 16px;
+  overflow: auto;
   background: var(--panel);
   border-right: 1px solid #d5d5dc;
 }
@@ -57,6 +91,131 @@ h2 {
   font-size: 14px;
 }
 
+.layers ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layers li button {
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+}
+
+.layers li button:hover {
+  background: var(--workspace);
+}
+
+.layers li button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
 .workspace {
-  background: radial-gradient(circle, #c4c4cc 1px, transparent 1.5px) 0 0 / 24px 24px var(--workspace);
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  background-color: var(--workspace);
+  background-image: radial-gradient(circle, #c4c4cc 1px, transparent 1.5px);
+}
+
+.outline {
+  fill: none;
+  stroke: var(--selection);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.handle {
+  fill: #fff;
+  stroke: var(--selection);
+  stroke-width: 1.5;
+}
+
+.handle-nw,
+.handle-se {
+  cursor: nwse-resize;
+}
+
+.handle-ne,
+.handle-sw {
+  cursor: nesw-resize;
+}
+
+.handle-n,
+.handle-s {
+  cursor: ns-resize;
+}
+
+.handle-e,
+.handle-w {
+  cursor: ew-resize;
+}
+
+.marquee {
+  fill: var(--selection);
+  fill-opacity: 0.12;
+  stroke: var(--selection);
+  pointer-events: none;
+}
+
+.floating {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 2px 12px rgb(0 24 40 / 18%);
+}
+
+.floating button {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+}
+
+.floating button:hover {
+  background: var(--workspace);
+}
+
+.toolbar {
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.toolbar svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.toolbar button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
+.zoom {
+  right: 16px;
+  bottom: 16px;
+}
+
+.zoom .zoom-level {
+  min-width: 56px;
 }
