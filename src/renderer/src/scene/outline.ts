@@ -100,6 +100,12 @@ export function regularProportion(sides: number): number {
   return height / width
 }
 
+/** How tall a shape is, compared to its width, when its sides are all as long. */
+export function equalProportion({ kind, sides, standsFlat }: Pick<SceneElement, 'kind' | 'sides' | 'standsFlat'>): number {
+  if (kind === 'triangle') return regularProportion(3)
+  return kind === 'polygon' && standsFlat ? regularProportion(sides) : 1
+}
+
 /** Polygons with three or four sides are the same as simpler shapes. */
 export function simplestKind({ kind, sides, starDepth, standsFlat }: SceneElement): SceneElement['kind'] {
   if (kind !== 'polygon' || !standsFlat || starDepth > 0) return kind

@@ -1,3 +1,4 @@
+import { equalProportion } from '../../src/renderer/src/scene/outline'
 import { expect, it } from 'vitest'
 import { createElement } from '../../src/renderer/src/scene/defaults'
 import { cornersOf } from '../../src/renderer/src/scene/outline'
@@ -42,4 +43,22 @@ it('fills its box with a flat side down, but leaves polygons from older drawings
   delete old.standsFlat
   expect(cornersOf(parseElements([old])[0]!)[0]).toEqual({ x: 100, y: 0 })
   expect(parseElements([{ ...old, standsFlat: true }])[0]!.standsFlat).toBe(true)
+})
+
+it('knows the proportion at which all sides are as long', () => {
+  const difference = (kind: 'polygon' | 'triangle' | 'diamond', sides = 6, standsFlat = true) => {
+    const shape = { ...createElement(kind, { x: 0, y: 0, width: 200, height: 200 }), sides, standsFlat }
+    const corners = cornersOf({ ...shape, height: 200 * equalProportion(shape) })
+    const lengths = corners.map((a, i) => {
+      const b = corners[(i + 1) % corners.length]!
+      return Math.hypot(a.x - b.x, a.y - b.y)
+    })
+    return Math.max(...lengths) - Math.min(...lengths)
+  }
+  for (const sides of [3, 4, 5, 6, 7, 8, 13]) {
+    expect(difference('polygon', sides)).toBeCloseTo(0)
+    expect(difference('polygon', sides, false)).toBeCloseTo(0)
+  }
+  expect(difference('triangle')).toBeCloseTo(0)
+  expect(difference('diamond')).toBeCloseTo(0)
 })

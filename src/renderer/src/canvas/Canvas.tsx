@@ -23,7 +23,7 @@ import {
   type Point
 } from '../scene/geometry'
 import { createElement } from '../scene/defaults'
-import { regularProportion } from '../scene/outline'
+import { equalProportion, regularProportion } from '../scene/outline'
 import { elementsInOrder, type ElementId, type ElementKind, type ElementPatch, type SceneElement } from '../scene/model'
 import { masterContents } from '../scene/masters'
 import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
@@ -75,7 +75,8 @@ function drawnBounds(kind: string, from: Point, to: Point, isRegular: boolean, s
 }
 const textWidth = 240
 
-const isSquare = ({ width, height }: Bounds) => Math.abs(width - height) < 0.01 && width > minimumSize
+/** Whether a box is exactly square, or as tall as `proportion` says, compared to its width. */
+const isSquare = ({ width, height }: Bounds, proportion: number) => Math.abs(width * proportion - height) < 0.01 && width > minimumSize
 /** Text boxes and tables follow their words, so being square means nothing to them. */
 const squares = (kind: ElementKind) => kind !== 'text' && kind !== 'table'
 
@@ -132,8 +133,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const [snap, setSnap] = useState<Snap | null>(null)
   const [renaming, setRenaming] = useState<ElementId | null>(null)
   const [guides, setGuides] = useState<readonly Guide[]>([])
-  /** What's being drawn or resized, while it's exactly square. */
-  const [square, setSquare] = useState<{ box: Bounds; rotation: number } | null>(null)
+  /** What's being drawn or resized, while it's exactly square or its sides are all as long. */
+  const [square, setSquare] = useState<{ box: Bounds; rotation: number; proportion: number } | null>(null)
   const preferences = usePreferences()
   const { sides } = preferences
   const { showRulers } = preferences
@@ -240,12 +241,15 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     return isInside ? cellAt(editing.element, canvasPoint(event)) : null
   }
 
-  /** The box for a new shape, made exactly square if it nearly is. */
+  /** New polygons stand flat. */
+  const proportionOf = (kind: ElementKind) => equalProportion({ kind, sides, standsFlat: true })
+
+  /** The box for a new shape, made exactly square if it nearly is, or so that its sides are all as long. */
   function drawnBox(event: ReactPointerEvent, kind: ElementKind, from: Point, to: Point): Bounds {
     const box = drawnBounds(kind, from, to, event.shiftKey, sides)
     if (event.shiftKey || event.ctrlKey || !squares(kind)) return box
     const handle = `${to.y < from.y ? 'n' : 's'}${to.x < from.x ? 'w' : 'e'}` as Handle
-    const nudge = squareNudge(box, handle, snapReach / camera.zoom)
+    const nudge = squareNudge(box, handle, snapReach / camera.zoom, undefined, proportionOf(kind))
     return nudge ? resizeBounds(box, handle, nudge) : box
   }
 
@@ -387,7 +391,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       }
       case 'create': {
         const bounds = drawnBox(event, current.kind, from, to)
-        setSquare(isSquare(bounds) && squares(current.kind) ? { box: bounds, rotation: 0 } : null)
+        const proportion = proportionOf(current.kind)
+        setSquare(isSquare(bounds, proportion) && squares(current.kind) ? { box: bounds, rotation: 0, proportion } : null)
         setDragBox({ bounds, kind: current.kind })
         break
       }
@@ -429,7 +434,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
 
         const only = elements.length === 1 && !keepAspect && !event.ctrlKey && squares(elements[0]!.kind) ? elements[0]! : null
         const resized = only && { ...only, ...patches[only.id] }
-        const nudge = resized && squareNudge(resized, handle, snapReach / camera.zoom, x ? 'x' : y ? 'y' : undefined)
+        const proportion = only ? equalProportion(only) : 1
+        const nudge = resized && squareNudge(resized, handle, snapReach / camera.zoom, x ? 'x' : y ? 'y' : undefined, proportion)
         let squared = null
         if (only && nudge) {
           // The nudge is along the sides of the shape, which may be turned.
@@ -437,10 +443,10 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           const next = patchesFor({ x: drag.x + further.x, y: drag.y + further.y })
           const box = { ...only, ...next[only.id] }
           // Words or the edge of a picture can keep it from getting there.
-          if (isSquare(box)) {
+          if (isSquare(box, proportion)) {
             patches = next
             guides = guides.filter(({ axis }) => Math.abs(nudge[axis]) < 0.01)
-            squared = { box, rotation: only.rotation }
+            squared = { box, rotation: only.rotation, proportion }
           }
         }
         setSquare(squared)
