@@ -281,13 +281,27 @@ export class Editor {
     this.commit([{ type: 'update', id, patch: { isMaster, master: null } }])
   }
 
+  /** Moves a new page to the right until it's clear of everything on the canvas. */
+  private clearOfOthers(page: Bounds): Point {
+    const others = elementsInOrder(this.state.scene).filter((e) => e.kind !== 'group').map(boundsOf)
+    const margin = pageGap / 2
+    let { x } = page
+    for (;;) {
+      const around = { x: x - margin, y: page.y - margin, width: page.width + margin * 2, height: page.height + margin * 2 }
+      const covered = unionBounds(others.filter((other) => boundsIntersect(around, other)))
+      if (!covered) return { x, y: page.y }
+      x = Math.round(covered.x + covered.width + pageGap)
+    }
+  }
+
   addPage(format: PageFormat): void {
     const { scene } = this.state
     const { width, height } = pageFormats[format]
     const centre = toCanvas(this.state.camera, this.viewCentre())
-    const position = elementsInOrder(scene).some((e) => e.kind === 'section')
+    const usual = elementsInOrder(scene).some((e) => e.kind === 'section')
       ? this.nextPagePosition()
       : { x: Math.round(centre.x - width / 2), y: Math.round(centre.y - height / 2) }
+    const position = this.clearOfOthers({ ...usual, width, height })
     // New pages match the others.
     const master = pagesIn(scene).findLast((e) => e.width === width && e.height === height)?.master ?? null
     const page = { ...createElement('section', { ...position, width, height }, this.nextName('section')), format, master }
