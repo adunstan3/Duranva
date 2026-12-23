@@ -47,13 +47,13 @@ export function FileMenu() {
         <div className="popover tools-menu" role="dialog" aria-label="File">
           {item('Home', 'Go to your files')}
           {item('Save')}
-          {item('Save as…')}
+          {item('Save as')}
           <button type="button" aria-expanded={showsImport} onClick={() => setShowsImport(!showsImport)}>
             <span>Import</span>
             <span aria-hidden="true">{showsImport ? '▾' : '▸'}</span>
           </button>
           {showsImport && guide}
-          {item('Export or print…')}
+          {item('Export or print')}
         </div>
       )}
       {field}

@@ -8,7 +8,7 @@ export function Notices() {
       <div className="notice" role="alert">
         <span>Someone else changed this file after you opened it, so your changes aren&apos;t saved yet.</span>
         <button type="button" onClick={() => void session.saveAs()}>
-          Save mine as a copy…
+          Save mine as a copy
         </button>
         <button type="button" onClick={() => void session.flush(true)}>
           Replace their version
@@ -28,7 +28,7 @@ export function Notices() {
       <span>{state.error}</span>
       {state.status === 'failed' && (
         <button type="button" onClick={() => void session.saveAs()}>
-          Save somewhere else…
+          Save somewhere else
         </button>
       )}
       <button type="button" onClick={() => session.dismissError()}>

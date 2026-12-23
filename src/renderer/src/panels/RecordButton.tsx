@@ -46,7 +46,7 @@ export function RecordingNotice({ recorder }: { recorder: Recorder }) {
       {unsaved && (
         <>
           <button type="button" onClick={() => void recorder.save()}>
-            Save video…
+            Save video
           </button>
           <button type="button" onClick={() => void recorder.discard()}>
             Delete

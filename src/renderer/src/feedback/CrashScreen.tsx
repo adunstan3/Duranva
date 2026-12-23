@@ -35,7 +35,7 @@ export class CrashScreen extends Component<Props, { hasFailed: boolean }> {
             Start again
           </button>
           <button type="button" onClick={() => void openFeedback(editor)}>
-            Report a problem…
+            Report a problem
           </button>
         </div>
       </main>

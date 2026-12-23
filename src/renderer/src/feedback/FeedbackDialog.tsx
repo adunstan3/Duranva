@@ -54,7 +54,7 @@ export function FeedbackDialog() {
             Cancel
           </button>
           <button type="button" className="primary" disabled={isBusy} onClick={() => void save()}>
-            Save report…
+            Save report
           </button>
         </>
       }

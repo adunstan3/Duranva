@@ -1769,8 +1769,8 @@ input.document-name {
   margin-right: -14px;
 }
 
-.tools-menu .tick ~ kbd {
-  margin-left: auto;
+.tools-menu .tick + span {
+  margin-right: auto;
 }
 
 .tools-menu kbd {

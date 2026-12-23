@@ -23,12 +23,12 @@ test('exports a selection as a PNG of the right size', async ({ app, page, folde
   await draw(page, 'Ellipse', [400, 100], [500, 200])
   await page.mouse.click(...(await at(page, 200, 150)))
   await page.getByRole('button', { name: 'File', exact: true }).click()
-  await page.getByRole('button', { name: /^Export or print…/ }).click()
+  await page.getByRole('button', { name: /^Export or print/ }).click()
   await expect(dialog(page).getByAltText('Preview')).toBeVisible()
 
   const path = join(folder, 'shape.png')
   await chooseFile(app, path)
-  await page.getByRole('button', { name: 'Export…' }).click()
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('note')).toContainText('shape.png')
   const png = await readFile(path)
   expect(png.subarray(1, 4).toString()).toBe('PNG')
@@ -45,7 +45,7 @@ test('exports pages as one PDF, or as separate files that replace nothing', asyn
   await expect(dialog(page).getByAltText('Preview')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('dialog.png') })
   await chooseFile(app, join(folder, 'brief.pdf'))
-  await page.getByRole('button', { name: 'Export…' }).click()
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('note')).toContainText('brief.pdf')
   await mkdir(testInfo.outputPath(), { recursive: true })
   await copyFile(join(folder, 'brief.pdf'), testInfo.outputPath('brief.pdf'))
@@ -59,7 +59,7 @@ test('exports pages as one PDF, or as separate files that replace nothing', asyn
   for (let i = 0; i < 2; i++) {
     await page.keyboard.press('Control+e')
     await dialog(page).getByLabel('SVG').check()
-    await page.getByRole('button', { name: 'Export…' }).click()
+    await page.getByRole('button', { name: 'Export', exact: true }).click()
     await expect(dialog(page)).toHaveCount(0)
   }
   const names = (await readdir(folder)).filter((name) => name.endsWith('.svg')).sort()
@@ -87,7 +87,7 @@ test('sends pages to the printer', async ({ app, page }) => {
     }
   })
   await page.keyboard.press('Control+p')
-  await page.getByRole('button', { name: 'Print…' }).click()
+  await page.getByRole('button', { name: 'Print', exact: true }).click()
   await expect(page.getByRole('note')).toHaveText('Sent to the printer.')
   expect(await app.evaluate(() => (globalThis as unknown as { printed: unknown }).printed)).toEqual({
     landscape: true,

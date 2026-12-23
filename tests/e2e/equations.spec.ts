@@ -56,7 +56,7 @@ test('adds, edits, resizes and exports an equation', async ({ app, page, folder 
   await chooseFile(app, target)
   await page.keyboard.press('Control+e')
   await page.getByRole('radio', { name: /^PowerPoint/ }).check()
-  await page.getByRole('button', { name: 'Export…' }).click()
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const slide = strFromU8(unzipSync(await readFile(target))['ppt/slides/slide1.xml']!)
   // One part for each of E, =, m, c and 2. The equals sign has two bars.

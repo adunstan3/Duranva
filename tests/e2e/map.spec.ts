@@ -7,7 +7,7 @@ const rightClick = async (page: Page, x: number, y: number) => page.mouse.click(
 test('sets a map scale from a line and shows real distances', async ({ page }, testInfo) => {
   await draw(page, 'Line', [200, 300], [400, 300])
   await page.getByRole('button', { name: 'Tools', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Map scale…' }).click()
+  await page.getByRole('menuitem', { name: 'Map scale', exact: true }).click()
   await page.getByRole('spinbutton', { name: 'Distance' }).fill('10')
   await page.getByRole('button', { name: 'Set scale' }).click()
   await rightClick(page, 300, 300)
@@ -26,7 +26,7 @@ test('sets a map scale from a line and shows real distances', async ({ page }, t
 test('keeps data with an object and can show it', async ({ page }, testInfo) => {
   await draw(page, 'Rectangle', [250, 200], [500, 320])
   await rightClick(page, 375, 260)
-  await page.getByRole('menuitem', { name: 'Object data…' }).click()
+  await page.getByRole('menuitem', { name: 'Object data', exact: true }).click()
   await page.getByRole('button', { name: 'Add field' }).click()
   await page.getByLabel('Field 1 name').fill('Frequency')
   await page.getByLabel('Field 1 value').fill('225 MHz')

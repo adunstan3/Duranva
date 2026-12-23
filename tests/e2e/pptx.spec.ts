@@ -42,7 +42,7 @@ test('exports pages as slides whose shapes can be edited, and reads them back', 
     }
   }
   await page.getByRole('button', { name: 'Tools', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Classification…' }).click()
+  await page.getByRole('menuitem', { name: 'Classification', exact: true }).click()
   await page.getByRole('radio', { name: 'UNCLASSIFIED', exact: true }).check()
   await page.getByRole('button', { name: 'Apply' }).click()
   await page.keyboard.press('Escape')
@@ -52,7 +52,7 @@ test('exports pages as slides whose shapes can be edited, and reads them back', 
   await chooseFile(app, target)
   await page.keyboard.press('Control+e')
   await page.getByRole('radio', { name: /^PowerPoint/ }).check()
-  await page.getByRole('button', { name: 'Export…' }).click()
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const data = await readFile(target)
   await writeFile(testInfo.outputPath('brief.pptx'), data)

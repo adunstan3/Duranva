@@ -112,7 +112,7 @@ export function Toolbar() {
       {drawing.map(button)}
       <span className="divider" />
       {writing.map(button)}
-      <button type="button" aria-label="Equation" title={'Equation' + keysHint('Add equation…')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.startEquation()}>
+      <button type="button" aria-label="Equation" title={'Equation' + keysHint('Add equation')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.startEquation()}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M2 13l3-1 4 8L13 4h9M14 11l6 8M20 11l-6 8" />
         </svg>

@@ -23,7 +23,7 @@ test('records the window, and keeps the video until it is saved', async ({ app, 
   const [name] = await readdir(join(folder, 'profile', 'recordings'))
   const target = join(folder, `video.${name!.split('.').at(-1)}`)
   await chooseFile(app, target)
-  await notice.getByRole('button', { name: 'Save video…' }).click()
+  await notice.getByRole('button', { name: 'Save video', exact: true }).click()
   await expect(notice).toHaveCount(0)
   expect(await readdir(join(folder, 'profile', 'recordings'))).toEqual([])
   expect((await stat(target)).size).toBeGreaterThan(5_000)

@@ -7,7 +7,7 @@ import { rank } from './search'
 
 /** Commands that share a key, such as Lock and Unlock, are changed together. */
 const rows = allCommands.filter(canChangeShortcut).reduce<{ label: string; names: string[]; keys: string | undefined }[]>((all, { label, shortcut }) => {
-  const name = label.replace(/…$/, '')
+  const name = label
   const same = shortcut && all.find((row) => row.keys === shortcut)
   if (same) same.names.push(name)
   else all.push({ label, names: [name], keys: shortcut })

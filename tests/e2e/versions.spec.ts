@@ -5,7 +5,7 @@ test('saves a named version and goes back to it', async ({ page }, testInfo) => 
   await draw(page, 'Rectangle', [250, 200], [350, 260])
   const open = async () => {
     await page.getByRole('button', { name: 'Tools', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Version history…' }).click()
+    await page.getByRole('menuitem', { name: 'Version history', exact: true }).click()
   }
   await open()
   await page.getByLabel('Version name').fill('Sent for review')

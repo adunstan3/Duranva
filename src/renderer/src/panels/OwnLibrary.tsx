@@ -72,13 +72,13 @@ export function OwnLibrary({ matches }: { matches: (text: string) => boolean }) 
       </div>
       <div className="own-actions">
         <button type="button" disabled={state.selection.length === 0} onClick={() => editor.openDialog('save-item')}>
-          Save selection…
+          Save selection
         </button>
         <button type="button" title="Add items from a pack that someone sent you" onClick={() => picker.current!.click()}>
-          Add pack…
+          Add pack
         </button>
         <button type="button" disabled={items.length === 0} title="Save all your items to one file for others" onClick={() => share().catch(session.report)}>
-          Share…
+          Share
         </button>
       </div>
       <input

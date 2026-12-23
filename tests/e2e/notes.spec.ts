@@ -16,7 +16,7 @@ test('keeps sticky notes out of exports unless asked', async ({ app, page, folde
     await page.getByRole('radio', { name: 'Whole canvas' }).check()
     await page.getByRole('radio', { name: /^SVG/ }).check()
     await page.getByRole('checkbox', { name: 'Include sticky notes' }).setChecked(withNotes)
-    await page.getByRole('button', { name: 'Export…' }).click()
+    await page.getByRole('button', { name: 'Export', exact: true }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     return readFile(target, 'utf8')
   }

@@ -34,10 +34,10 @@ export function SearchDialog() {
 
   const everything = useMemo((): Result[] => {
     const commands = allCommands
-      .filter((command) => command.label !== 'Search for anything…' && command.isAvailable(editor))
+      .filter((command) => command.label !== 'Search for anything' && command.isAvailable(editor))
       .map((command) => ({
         key: `command ${command.label}`,
-        name: command.label.replace(/…$/, ''),
+        name: command.label,
         hint: shortcutOf(command) ?? 'Action',
         run: () => command.run(editor, session)
       }))

@@ -181,10 +181,10 @@ export function ExportDialog() {
           Cancel
         </button>
         <button type="button" disabled={busy || !first} onClick={() => void print()}>
-          Print…
+          Print
         </button>
         <button type="button" className="primary" disabled={busy || !first} onClick={() => void save()}>
-          {busy ? 'Working…' : 'Export…'}
+          {busy ? 'Working…' : 'Export'}
         </button>
       </footer>
     </dialog>

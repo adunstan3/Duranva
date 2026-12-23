@@ -7,7 +7,7 @@ test('starts new drawings from a saved template', async ({ page }, testInfo) => 
   await page.getByRole('button', { name: 'Tools', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Add master section' }).click()
   await page.getByRole('button', { name: 'Tools', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Save as template…' }).click()
+  await page.getByRole('menuitem', { name: 'Save as template', exact: true }).click()
   await page.getByLabel('Name', { exact: true }).fill('Briefing')
   await page.keyboard.press('Enter')
   await expect(page.getByText('with your templates')).toBeVisible()
