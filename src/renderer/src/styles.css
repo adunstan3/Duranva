@@ -268,10 +268,20 @@ button:focus-visible {
 }
 
 .layers {
-  padding: 6px 8px 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.layers > p {
+.layer-list {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 8px 16px;
+  overflow: auto;
+}
+
+.layer-list > p {
   padding: 0 8px;
 }
 
@@ -281,7 +291,7 @@ button:focus-visible {
   list-style: none;
 }
 
-.layers > ul {
+.layer-list > ul {
   margin-top: 10px;
 }
 
@@ -2000,9 +2010,49 @@ input.document-name {
 }
 
 .layer-sets {
-  margin-top: 16px;
-  padding: 0 8px;
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
   border-top: 1px solid var(--line);
+}
+
+.layer-sets-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 16px;
+  overflow: auto;
+}
+
+/* Easier to grab than the line it moves. */
+.layer-sets-edge {
+  position: absolute;
+  z-index: 1;
+  top: -6px;
+  right: 0;
+  left: 0;
+  height: 12px;
+  outline: none;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.layer-sets-edge::after {
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 18px);
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  content: '';
+}
+
+.layer-sets-edge:hover::after,
+.layer-sets-edge:active::after,
+.layer-sets-edge:focus-visible::after {
+  background: var(--selection);
 }
 
 .layer-sets h3 {

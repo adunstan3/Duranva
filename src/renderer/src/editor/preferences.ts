@@ -21,6 +21,8 @@ export interface Preferences {
   /** The minimap. */
   readonly map: boolean
   readonly dark: boolean
+  /** How tall the layer sets are, once the user has dragged their edge. */
+  readonly layerSetsHeight: number | null
   /** Whether the tutorial was finished or skipped, so that it doesn't open by itself. */
   readonly tutorialSeen: boolean
   /** Changed keyboard shortcuts, by the name of the command. Empty for none. */
@@ -42,6 +44,7 @@ const defaults: Preferences = {
   showRulers: false,
   map: false,
   dark: false,
+  layerSetsHeight: null,
   tutorialSeen: false,
   shortcuts: {},
   words: [],
@@ -64,6 +67,7 @@ function load(): Preferences {
       showRulers: saved.showRulers === true,
       map: saved.map === true,
       dark: saved.dark === true,
+      layerSetsHeight: typeof saved.layerSetsHeight === 'number' && saved.layerSetsHeight > 0 ? saved.layerSetsHeight : null,
       tutorialSeen: saved.tutorialSeen === true,
       shortcuts: Object.fromEntries(
         Object.entries(saved.shortcuts ?? {})
