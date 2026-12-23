@@ -92,7 +92,7 @@ const entries: Partial<Record<Category, readonly Entry[]>> = {
     ['camera', 'Camera', 'sensor photo'],
     ['alert-triangle', 'Warning', 'alert danger'],
     ['ban', 'No entry', 'forbidden denied'],
-    ['star', 'Star', 'favourite'],
+    ['star', 'Star', 'favorite'],
     ['clock', 'Clock', 'time'],
     ['anchor', 'Anchor', 'port navy']
   ]

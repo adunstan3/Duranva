@@ -19,7 +19,7 @@ export function OwnTile({ item }: { item: OwnItem }) {
         type="button"
         className="tile"
         aria-label={item.name}
-        title={`${item.name}. Click to add, or drag it to the canvas. Right-click for favourites.`}
+        title={`${item.name}. Click to add, or drag it to the canvas. Right-click for favorites.`}
         draggable
         onDragStart={(event) => {
           event.dataTransfer.effectAllowed = 'copy'

@@ -22,7 +22,7 @@ export function useFavouriteMenu(id: string) {
           changePreferences({ favourites: isFavourite ? favourites.filter((other) => other !== id) : [...favourites, id] })
         }}
       >
-        {isFavourite ? 'Remove from favourites' : 'Add to favourites'}
+        {isFavourite ? 'Remove from favorites' : 'Add to favorites'}
       </button>
     </MenuAt>
   )

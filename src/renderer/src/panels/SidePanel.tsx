@@ -30,7 +30,7 @@ function Tile({ id }: { id: string }) {
         type="button"
         className="tile"
         aria-label={name}
-        title={`${name}. Click to add, or drag it to the canvas. Right-click for favourites.`}
+        title={`${name}. Click to add, or drag it to the canvas. Right-click for favorites.`}
         draggable
         onDragStart={(event) => {
           event.dataTransfer.effectAllowed = 'copy'
@@ -58,12 +58,12 @@ function Tile({ id }: { id: string }) {
 function Favourites({ matches }: { matches: (text: string) => boolean }) {
   const { favourites } = usePreferences()
   const items = useOwnItems()
-  const own = items.filter((item) => favourites.includes(ownPrefix + item.id) && !item.isTemplate && matches(`${item.name} favourites`))
-  const symbols = favourites.filter((id) => !id.startsWith(ownPrefix) && symbolArt(id) && matches(`${symbolName(id)} favourites`))
+  const own = items.filter((item) => favourites.includes(ownPrefix + item.id) && !item.isTemplate && matches(`${item.name} favorites`))
+  const symbols = favourites.filter((id) => !id.startsWith(ownPrefix) && symbolArt(id) && matches(`${symbolName(id)} favorites`))
   if (own.length + symbols.length === 0 && !matches('')) return null
   return (
     <details open>
-      <summary>Favourites</summary>
+      <summary>Favorites</summary>
       {own.length + symbols.length === 0 && <p className="hint">Right-click anything in the library to keep it here.</p>}
       <div className="tiles">
         {symbols.map((id) => (
