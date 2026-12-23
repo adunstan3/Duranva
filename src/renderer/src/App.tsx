@@ -29,6 +29,7 @@ import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { CrashScreen } from './feedback/CrashScreen'
 import { FeedbackDialog } from './feedback/FeedbackDialog'
 import { SpellingPanel } from './panels/SpellingPanel'
+import { UpdateDialog } from './panels/UpdateDialog'
 import { VersionsDialog } from './panels/VersionsDialog'
 import { ZoomControls } from './panels/ZoomControls'
 import { Recorder } from './recording/recorder'
@@ -112,6 +113,7 @@ function Workspace() {
       {state.location && dialog === 'table' && table?.kind === 'table' && <TableDialog table={table} />}
       {dialog === 'shortcuts' && <ShortcutsDialog />}
       {state.location && dialog === 'present' && <Presenter />}
+      <UpdateDialog />
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>
   )

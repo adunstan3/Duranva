@@ -4,9 +4,9 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
-import type { ElectronApplication } from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
 import { drag, shapes } from './canvas'
-import { chooseFile, expect, firstPage, test as base } from './fixtures'
+import { chooseFile, expect, firstPage, kill, test as base } from './fixtures'
 
 const installer = Buffer.from('MZ a stand-in for an installer')
 const current = Buffer.from('MZ the installer of the running version')
@@ -16,7 +16,7 @@ const test = base.extend<{ server: Server; checksum: string }>({
   checksum: createHash('sha512').update(installer).digest('base64'),
   server: async ({ checksum }, use) => {
     const file = 'Duranva-Setup-9.0.0.exe'
-    const details = `version: 9.0.0\nfiles:\n  - url: ${file}\n    sha512: ${checksum}\n    size: ${installer.length}\npath: ${file}\nsha512: ${checksum}\nreleaseDate: '2026-12-22T00:00:00.000Z'\n`
+    const details = `version: 9.0.0\nreleaseNotes: |\n  # 9.0.0\n\n  - Rockets\n  - A faster start\nfiles:\n  - url: ${file}\n    sha512: ${checksum}\n    size: ${installer.length}\npath: ${file}\nsha512: ${checksum}\nreleaseDate: '2026-12-22T00:00:00.000Z'\n`
     const server = createServer((request, response) => {
       if (request.url?.startsWith('/latest.yml')) response.end(details)
       else if (request.url === `/${file}`) response.end(installer)
@@ -35,8 +35,12 @@ const test = base.extend<{ server: Server; checksum: string }>({
     await mkdir(join(cache, 'duranva-updater'), { recursive: true })
     await writeFile(join(cache, 'duranva-updater', 'installer.exe'), current)
     await use({ DURANVA_UPDATE_CONFIG: config, LOCALAPPDATA: cache })
-  }
+  },
+  // These start with the offer open. The message covers the rest of the app.
+  page: async ({ app }, use) => use(await firstPage(app))
 })
+
+const offerIn = (page: Page) => page.getByRole('dialog', { name: "There's an update available" })
 
 /** Writes down what the app would have started, instead of starting it. */
 const catchInstaller = (app: ElectronApplication, record: string) =>
@@ -53,6 +57,8 @@ const catchInstaller = (app: ElectronApplication, record: string) =>
 test('offers, downloads and installs an update, saving first', async ({ app, page, folder }) => {
   const record = join(folder, 'started.json')
   await catchInstaller(app, record)
+  await offerIn(page).getByRole('button', { name: 'Not now' }).click()
+  await page.getByRole('button', { name: 'New drawing' }).click()
   await page.keyboard.press('r')
   await drag(page, [300, 200], [400, 300])
   await expect(shapes(page)).toHaveCount(1)
@@ -78,14 +84,38 @@ test('offers, downloads and installs an update, saving first', async ({ app, pag
   expect(await readFile(join(previous, kept!))).toEqual(current)
 })
 
+test('says what is new at every start until it is installed', async ({ app, page, folder, launch }, testInfo) => {
+  const offer = offerIn(page)
+  await expect(offer).toContainText('Duranva 9.0.0 is ready')
+  await expect(offer.getByRole('list', { name: 'What’s new' }).getByRole('listitem')).toHaveText(['Rockets', 'A faster start'])
+  await expect(offer.getByRole('button', { name: 'Not now' })).toBeFocused()
+  await page.screenshot({ path: testInfo.outputPath('offer.png') })
+  await offer.getByRole('button', { name: 'Not now' }).click()
+  await expect(offer).toHaveCount(0)
+  // Looking again by hand shows the answer where it was asked, not in another window.
+  await page.getByTitle('Version and updates').click()
+  await page.getByRole('button', { name: 'Check for updates' }).click()
+  await expect(page.getByText('Version 9.0.0 is ready')).toBeVisible()
+  await expect(offer).toHaveCount(0)
+  await kill(app)
+
+  const again = await launch()
+  const next = await firstPage(again)
+  const record = join(folder, 'started.json')
+  await catchInstaller(again, record)
+  const closed = again.waitForEvent('close')
+  await offerIn(next).getByRole('button', { name: 'Update', exact: true }).click()
+  await closed
+  expect(existsSync(record)).toBe(true)
+})
+
 test.describe('with a damaged download', () => {
   test.use({ checksum: createHash('sha512').update('something else').digest('base64') })
   test('refuses to install it', async ({ app, page, folder }) => {
     const record = join(folder, 'started.json')
     await catchInstaller(app, record)
-    await page.getByRole('button', { name: 'Update to v9.0.0' }).click()
-    await page.getByRole('button', { name: 'Update and restart' }).click()
-    await expect(page.getByText("couldn't be downloaded")).toBeVisible()
+    await offerIn(page).getByRole('button', { name: 'Update', exact: true }).click()
+    await expect(offerIn(page).getByRole('status')).toContainText("couldn't be downloaded")
     expect(existsSync(record)).toBe(false)
   })
 })
@@ -120,6 +150,7 @@ base('starts normally without a connection', async ({ launch }) => {
   const page = await firstPage(await launch())
   await expect(page.getByRole('button', { name: 'Help' })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test('returns to the previous version, and keeps this one', async ({ folder, launch }, testInfo) => {
@@ -131,6 +162,7 @@ test('returns to the previous version, and keeps this one', async ({ folder, lau
   const page = await firstPage(app)
   const record = join(folder, 'started.json')
   await catchInstaller(app, record)
+  await offerIn(page).getByRole('button', { name: 'Not now' }).click()
   await page.getByTitle('Version and updates').click()
   const back = page.getByRole('button', { name: 'Return to version 0.0.1…' })
   await expect(back).toBeVisible()

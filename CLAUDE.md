@@ -37,7 +37,7 @@ Version numbers are `major.minor.patch`. Which one goes up depends on where the 
 
 The user says when a new stage starts.
 
-1. Raise the version in `package.json` in a `chore: release x.y.z` pull request and merge it.
+1. In [release-notes.md](release-notes.md), change the heading to the new version and list what's new, in a few short, plain sentences. People see this list when they're offered the update. Raise the version in `package.json` in the same `chore: release x.y.z` pull request and merge it.
 2. From an up-to-date `main`, run `npm run release -- --publish`. Installed copies offer the new version the next time they start.
 
 Each release also has the installer as `Duranva-Setup.exe`, so https://github.com/adunstan3/Duranva/releases/latest/download/Duranva-Setup.exe always leads to the newest one. Never rename it. The link needs a GitHub sign-in with access to the repository.

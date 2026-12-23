@@ -5,6 +5,7 @@ import { app, dialog, ipcMain, type BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { channels, type UpdateState } from '../shared/api'
 import { compareVersions, installerVersion } from '../shared/installer'
+import { readNotes } from '../shared/releaseNotes'
 import { explain } from './files'
 import { keepCurrentInstaller, previousInstaller, type Installer } from './previous'
 
@@ -108,8 +109,8 @@ export function registerUpdateHandlers(getWindow: () => BrowserWindow): void {
     set({ status: 'checking' })
     try {
       const result = await autoUpdater.checkForUpdates()
-      const version = result?.isUpdateAvailable ? result.updateInfo.version : null
-      set(version ? { status: 'available', version } : { status: 'current' })
+      const update = result?.isUpdateAvailable ? result.updateInfo : null
+      set(update ? { status: 'available', version: update.version, notes: readNotes(update.releaseNotes) } : { status: 'current' })
     } catch {
       // Being offline is normal, so it's only mentioned to someone who asked.
       set(
@@ -122,12 +123,12 @@ export function registerUpdateHandlers(getWindow: () => BrowserWindow): void {
 
   ipcMain.handle(channels.installUpdate, async () => {
     if (state.status !== 'available') return
-    const { version } = state
-    set({ status: 'downloading', version, percent: 0 })
+    const { version, notes } = state
+    set({ status: 'downloading', version, notes, percent: 0 })
     try {
       await autoUpdater.downloadUpdate()
       await keepCurrentInstaller()
-      set({ status: 'available', version })
+      set({ status: 'available', version, notes })
       closeAndInstall(() => autoUpdater.quitAndInstall(true, true))
     } catch {
       set({ status: 'failed', message: "The update couldn't be downloaded. Nothing has changed." })

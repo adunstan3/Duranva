@@ -39,7 +39,6 @@ export function HelpMenu() {
     void api.getVersion().then(setVersion)
     void api.getPreviousVersion().then(setPrevious)
     void api.getUpdateState().then(setState)
-    void api.checkForUpdates(true)
     return stop
   }, [api])
 

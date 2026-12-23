@@ -60,8 +60,8 @@ export type RecordingType = 'mp4' | 'webm'
 
 export type UpdateState =
   | { readonly status: 'idle' | 'checking' | 'current' }
-  | { readonly status: 'available'; readonly version: string }
-  | { readonly status: 'downloading'; readonly version: string; readonly percent: number }
+  | { readonly status: 'available'; readonly version: string; readonly notes: readonly string[] }
+  | { readonly status: 'downloading'; readonly version: string; readonly notes: readonly string[]; readonly percent: number }
   | { readonly status: 'failed'; readonly message: string }
 
 /** The only surface the renderer can use to reach the desktop side of the app. */
