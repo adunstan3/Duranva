@@ -32,7 +32,7 @@ import { FeedbackDialog } from './feedback/FeedbackDialog'
 import { SpellingPanel } from './panels/SpellingPanel'
 import { UpdateDialog } from './panels/UpdateDialog'
 import { VersionsDialog } from './panels/VersionsDialog'
-import { ZoomControls } from './panels/ZoomControls'
+import { ZoomIndicator } from './panels/ZoomIndicator'
 import { Recorder } from './recording/recorder'
 
 const editor = new Editor()
@@ -67,7 +67,7 @@ function onFileShortcut(event: KeyboardEvent): void {
 
 function Workspace() {
   const { state } = useSession()
-  const { dialog, scene, selection } = useEditor().state
+  const { camera, dialog, scene, selection } = useEditor().state
   const { map } = usePreferences()
   const table = scene.elements[selection[0] ?? '']
   const { marking } = scene.settings
@@ -97,7 +97,7 @@ function Workspace() {
             <div className="canvas-area">
               <Canvas onMenu={setMenu} />
               {map && <OverviewMap />}
-              <ZoomControls />
+              <ZoomIndicator zoom={camera.zoom} />
               {dialog === 'find' && <FindPanel />}
               {dialog === 'spelling' && <SpellingPanel />}
             </div>

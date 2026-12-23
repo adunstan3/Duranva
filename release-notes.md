@@ -8,3 +8,5 @@
 - Help is beside Tools, undo and redo are icons, and the drawing's name is in the middle of the window.
 - The Rotation box shows the whole number, including decimals.
 - Moving a box only changes the part of a bent arrow next to it. The other bends stay where they are.
+- A View menu has fit everything, rulers, the minimap (it was called Map) and presentation mode.
+- The zoom buttons are gone. Zoom with Ctrl and the wheel, or Ctrl with + and -, and the zoom shows for a moment.

@@ -4,7 +4,7 @@ import { expect, test } from './fixtures'
 test('every button in the top bar reacts to the mouse', async ({ page }, testInfo) => {
   const colour = (name: string) =>
     page.getByRole('button', { name, exact: true }).evaluate((button) => getComputedStyle(button).backgroundColor)
-  for (const name of ['Your files', 'File', 'Tools', 'Record']) {
+  for (const name of ['Your files', 'File', 'View', 'Tools', 'Record']) {
     const before = await colour(name)
     await page.getByRole('button', { name, exact: true }).hover()
     await expect.poll(() => colour(name)).not.toBe(before)
@@ -28,7 +28,7 @@ test('the name is in the middle, and the menus, undo and redo are together', asy
     })
   await expect.poll(middle).toBeLessThan(1)
   const buttons = page.locator('.actions button')
-  await expect(buttons).toHaveText(['File', 'Tools', 'Help', '', ''])
+  await expect(buttons).toHaveText(['File', 'View', 'Tools', 'Help', '', ''])
   await draw(page, 'Rectangle', [300, 200], [500, 300])
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.locator('.canvas [data-element-id]')).toHaveCount(0)

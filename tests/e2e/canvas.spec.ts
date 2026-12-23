@@ -130,7 +130,7 @@ test('pans and zooms without changing the drawing', async ({ page }) => {
   await page.keyboard.down('Control')
   await page.mouse.wheel(0, -400)
   await page.keyboard.up('Control')
-  await expect(page.locator('.zoom-level')).toHaveText('182%')
+  await expect(page.getByRole('status', { name: 'Zoom' })).toHaveText('182%')
   await expect.poll(async () => Math.round((await screen()).x - before.x)).toBe(0)
 
   // Drawing and moving still land in the right place when zoomed.
@@ -138,8 +138,27 @@ test('pans and zooms without changing the drawing', async ({ page }) => {
   await expectBox(shape, { x: 300, y: 200, width: 100, height: 100 })
 
   await page.keyboard.press('Shift+1')
-  await expect(page.locator('.zoom-level')).toHaveText('200%')
+  await expect(page.getByRole('status', { name: 'Zoom' })).toHaveText('200%')
   await page.keyboard.press('Control+0')
-  await expect(page.locator('.zoom-level')).toHaveText('100%')
+  await expect(page.getByRole('status', { name: 'Zoom' })).toHaveText('100%')
   await expectBox(shape, { x: 300, y: 200, width: 100, height: 100 })
+})
+
+test('shows the zoom for a moment when it changes', async ({ page }, testInfo) => {
+  const zoom = page.getByRole('status', { name: 'Zoom' })
+  await expect(zoom).toHaveCount(0)
+  await page.keyboard.press('Control+=')
+  await expect(zoom).toBeVisible()
+  await expect(zoom).toHaveText('125%')
+  await page.screenshot({ path: testInfo.outputPath('zoom.png') })
+  await expect(zoom).toBeHidden()
+  await page.keyboard.press('Control+-')
+  await expect(zoom).toBeVisible()
+  await expect(zoom).toHaveText('100%')
+  // Moving around isn't zooming.
+  await expect(zoom).toBeHidden()
+  await page.mouse.move(700, 500)
+  await page.mouse.wheel(0, 100)
+  await page.waitForTimeout(100)
+  await expect(zoom).toBeHidden()
 })

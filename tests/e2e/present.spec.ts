@@ -30,8 +30,8 @@ test('presents pages one at a time', async ({ page }, testInfo) => {
 
 test('presents the whole canvas when there are no pages', async ({ page }) => {
   await draw(page, 'Rectangle', [200, 200], [300, 260])
-  await page.getByRole('button', { name: 'Tools', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Present' }).click()
+  await page.getByRole('button', { name: 'View', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Presentation mode' }).click()
   const show = page.getByRole('dialog', { name: 'Presentation' })
   await expect(show.locator('[data-element-id]')).toHaveCount(1)
   await show.getByRole('button', { name: 'Stop' }).click()
