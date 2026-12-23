@@ -24,3 +24,14 @@ it('copes with dots and perfectly straight lines', () => {
   expect(flat).toMatchObject({ height: 1, opacity: 0.4 })
   expect(scaledOutline(flat)).toBe('M0 7L80 7')
 })
+
+it('remembers which lines are highlights, also in drawings from before that was saved', () => {
+  const line = [{ x: 0, y: 0 }, { x: 80, y: 40 }]
+  const highlight = strokeElement(line, 'highlighter', pen, 0.5)
+  expect(parseElements([highlight])[0]!.isHighlight).toBe(true)
+  expect(parseElements([strokeElement(line, 'pen', pen, 0.5)])[0]!.isHighlight).toBe(false)
+  const old: Record<string, unknown> = { ...highlight }
+  delete old.isHighlight
+  expect(parseElements([{ ...old, name: 'Highlight 3' }])[0]!.isHighlight).toBe(true)
+  expect(parseElements([{ ...old, name: 'Drawing 3' }])[0]!.isHighlight).toBe(false)
+})

@@ -45,7 +45,7 @@ export function strokeElement(raw: readonly Point[], tool: PenTool, pen: Pen, to
     return `Q${at(point)} ${at(i + 3 === points.length ? next : middle(point, next))}`
   })
   const outline = `M${at(points[0]!)}${curves.length > 0 ? curves.join('') : `L${at(points[1]!)}`}`
-  return { ...createElement('freeform', box), ...pen, fill: 'transparent', opacity: tool === 'highlighter' ? 0.4 : 1, outline }
+  return { ...createElement('freeform', box), ...pen, fill: 'transparent', isHighlight: tool === 'highlighter', opacity: tool === 'highlighter' ? 0.4 : 1, outline }
 }
 
 const round = (value: number) => Number(value.toFixed(5))

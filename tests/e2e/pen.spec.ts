@@ -28,8 +28,16 @@ test('draws freehand and highlights, stroke after stroke', async ({ page }, test
   await expect(shapes(page)).toHaveCount(4)
   await page.screenshot({ path: testInfo.outputPath('pen.png') })
 
-  // Something inside a loop can still be picked.
+  // A line can be filled in, but a highlight can't.
   await page.keyboard.press('Escape')
+  const fill = page.getByRole('button', { name: 'Fill', exact: true })
+  await page.mouse.click(...(await at(page, 450, 420)))
+  await expect(page.getByRole('button', { name: 'Line', exact: true })).toBeVisible()
+  await expect(fill).toHaveCount(0)
+  await page.mouse.click(...(await at(page, 250, 420)))
+  await expect(fill).toBeVisible()
+
+  // Something inside a loop can still be picked.
   await page.mouse.click(...(await at(page, 450, 250)))
   await expect(page.getByLabel('Layers').getByText('Rectangle 1').first()).toBeVisible()
   await expect(selection(page)).toHaveAttribute('width', '200')
