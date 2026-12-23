@@ -9,6 +9,7 @@ import {
   type Attachment,
   type ElementId,
   type ElementKind,
+  type ElementStyle,
   type ElementPatch,
   type Operation,
   type Scene,
@@ -222,8 +223,8 @@ export class Editor {
     return [...moved, ...scene.order.filter((id) => [null, ...resized].includes(scene.elements[id]!.parent))]
   }
 
-  addShape(kind: ElementKind, bounds: Bounds): void {
-    const blank = createElement(kind, bounds, this.nextName(kind))
+  addShape(kind: ElementKind, bounds: Bounds, style: Partial<ElementStyle> = {}): void {
+    const blank = { ...createElement(kind, bounds, this.nextName(kind)), ...style }
     const element = { ...blank, ...completePatch(blank, {}) }
     if (kind === 'section') this.insertSection(element)
     else this.insert(element)

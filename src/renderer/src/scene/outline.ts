@@ -1,4 +1,4 @@
-import { centreOf, rotatePoint, type Point } from './geometry'
+import { centreOf, rotatePoint, type Bounds, type Point } from './geometry'
 import type { SceneElement } from './model'
 
 /** Whether a freeform is a line rather than an area, such as a stroke of the pen. */
@@ -72,8 +72,43 @@ export const scaledOutline = ({ outline, x, y, width, height }: SceneElement): s
     return `${x + Number(u) * width} ${y + Number(v) * height}`
   })
 
+/** The corners of a polygon inside a circle with a radius of 1, clockwise from the top. */
+function unitCorners({ sides, starDepth, standsFlat }: Pick<SceneElement, 'sides' | 'starDepth' | 'standsFlat'>): Point[] {
+  const isStar = starDepth > 0
+  const count = isStar ? sides * 2 : sides
+  // Half a side further round, an even number of sides has a flat one at the bottom. Odd ones already do.
+  const turn = standsFlat && sides % 2 === 0 ? Math.PI / sides : 0
+  return Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * 2 * Math.PI + turn
+    // Measured from the middle of a side, so a shallow star starts out as the plain polygon.
+    const radius = isStar && i % 2 === 1 ? Math.cos(Math.PI / sides) * (1 - starDepth) : 1
+    return { x: Math.sin(angle) * radius, y: -Math.cos(angle) * radius }
+  })
+}
+
+/** The space that a polygon with equal sides takes up inside that circle. */
+function unitBox(sides: number): Bounds {
+  const corners = unitCorners({ sides, starDepth: 0, standsFlat: true })
+  const [xs, ys] = [corners.map((p) => p.x), corners.map((p) => p.y)]
+  const [x, y] = [Math.min(...xs), Math.min(...ys)]
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
+}
+
+/** How tall a polygon with equal sides is, compared to its width. */
+export function regularProportion(sides: number): number {
+  const { width, height } = unitBox(sides)
+  return height / width
+}
+
+/** Polygons with three or four sides are the same as simpler shapes. */
+export function simplestKind({ kind, sides, starDepth, standsFlat }: SceneElement): SceneElement['kind'] {
+  if (kind !== 'polygon' || !standsFlat || starDepth > 0) return kind
+  return sides === 3 ? 'triangle' : sides === 4 ? 'rectangle' : kind
+}
+
 /** The corners of a straight-sided shape before it's rotated, clockwise from the top. */
-export function cornersOf({ kind, x, y, width, height, sides, starDepth }: SceneElement): Point[] {
+export function cornersOf(element: SceneElement): Point[] {
+  const { kind, x, y, width, height, sides, standsFlat } = element
   const centre = { x: x + width / 2, y: y + height / 2 }
   switch (kind) {
     case 'triangle':
@@ -90,17 +125,11 @@ export function cornersOf({ kind, x, y, width, height, sides, starDepth }: Scene
         { x, y: centre.y }
       ]
     case 'polygon': {
-      const isStar = starDepth > 0
-      const count = isStar ? sides * 2 : sides
-      return Array.from({ length: count }, (_, i) => {
-        const angle = (i / count) * 2 * Math.PI
-        // Measured from the middle of a side, so a shallow star starts out as the plain polygon.
-        const radius = isStar && i % 2 === 1 ? Math.cos(Math.PI / sides) * (1 - starDepth) : 1
-        return {
-          x: centre.x + (Math.sin(angle) * radius * width) / 2,
-          y: centre.y - (Math.cos(angle) * radius * height) / 2
-        }
-      })
+      const box = standsFlat ? unitBox(sides) : { x: -1, y: -1, width: 2, height: 2 }
+      return unitCorners(element).map((p) => ({
+        x: x + ((p.x - box.x) / box.width) * width,
+        y: y + ((p.y - box.y) / box.height) * height
+      }))
     }
     default:
       return []

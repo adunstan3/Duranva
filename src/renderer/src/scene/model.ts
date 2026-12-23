@@ -51,6 +51,8 @@ export interface ElementStyle {
   readonly cornerRadius: number
   /** How many sides a polygon has. */
   readonly sides: number
+  /** Whether a polygon fills its box, with a flat side down. Older drawings have some that stand on a corner. */
+  readonly standsFlat: boolean
   /** From 0 for a plain polygon to 0.95 for a thin-armed star. */
   readonly starDepth: number
   /** The angle that coverage spans, in degrees. 360 is all the way round. */

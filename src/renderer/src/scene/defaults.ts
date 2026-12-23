@@ -9,6 +9,7 @@ const shapeStyle: ElementStyle = {
   strokeStyle: 'solid',
   cornerRadius: 0,
   sides: 6,
+  standsFlat: true,
   starDepth: 0,
   beamwidth: 360,
   rings: 1,

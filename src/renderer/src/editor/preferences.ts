@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { maximumSides, minimumSides } from '../scene/outline'
 
 export interface Pen {
   readonly stroke: string
@@ -15,6 +16,8 @@ interface Preferences {
   readonly shortcuts: Readonly<Record<string, string>>
   /** The user's own dictionary. */
   readonly words: readonly string[]
+  /** For the next polygon. */
+  readonly sides: number
   readonly pen: Pen
   readonly highlighter: Pen
 }
@@ -26,6 +29,7 @@ const defaults: Preferences = {
   dark: false,
   shortcuts: {},
   words: [],
+  sides: 6,
   pen: { stroke: '#D32F2F', strokeWidth: 4 },
   highlighter: { stroke: '#FBC02D', strokeWidth: 24 }
 }
@@ -44,6 +48,7 @@ function load(): Preferences {
       dark: saved.dark === true,
       shortcuts: Object.fromEntries(Object.entries(saved.shortcuts ?? {}).filter((entry) => typeof entry[1] === 'string')),
       words: Array.isArray(saved.words) ? saved.words.filter((word) => typeof word === 'string') : [],
+      sides: typeof saved.sides === 'number' && Number.isInteger(saved.sides) && saved.sides >= minimumSides && saved.sides <= maximumSides ? saved.sides : defaults.sides,
       pen: isPen(saved.pen) ? saved.pen : defaults.pen,
       highlighter: isPen(saved.highlighter) ? saved.highlighter : defaults.highlighter
     }

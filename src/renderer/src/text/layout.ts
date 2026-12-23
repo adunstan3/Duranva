@@ -1,6 +1,7 @@
 import { middleOf } from '../arrows/drawing'
 import { placeRotated, type Bounds } from '../scene/geometry'
 import type { ElementPatch, SceneElement } from '../scene/model'
+import { simplestKind } from '../scene/outline'
 import { lineSpacing, textBaseline, textWidth, wrapText } from './measure'
 import { tableHeight } from './table'
 
@@ -22,8 +23,7 @@ export interface TextLayout {
 
 /** The part of a shape that text is wrapped inside. */
 function textRegion(element: SceneElement): Bounds {
-  const { kind, x, y, width, height, path } = element
-  if (kind === 'text') return { x, y, width, height }
+  const { x, y, width, height, path } = element
   const inset = (left: number, top: number, w: number, h: number): Bounds => {
     const padding = Math.min(8, (width * w) / 4)
     return {
@@ -33,7 +33,7 @@ function textRegion(element: SceneElement): Bounds {
       height: height * h
     }
   }
-  switch (kind) {
+  switch (simplestKind(element)) {
     case 'rectangle':
     case 'freeform':
     case 'image':
@@ -62,6 +62,7 @@ function textRegion(element: SceneElement): Bounds {
       const room = Math.max(1, width * 0.45)
       return { x: x + (width - room) / 2, y: element.beamwidth === 360 ? y + height / 2 + 8 : y + height * 0.25, width: room, height: 0 }
     }
+    case 'text':
     case 'table':
     case 'section':
     case 'group':

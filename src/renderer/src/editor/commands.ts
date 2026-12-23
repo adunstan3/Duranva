@@ -178,8 +178,6 @@ export const generalCommands: readonly Command[] = [
   tool('hand', 'Pan', 'H'),
   tool('rectangle', 'Rectangle', 'R'),
   tool('ellipse', 'Ellipse', 'O'),
-  tool('triangle', 'Triangle', 'Y'),
-  tool('diamond', 'Diamond', 'D'),
   tool('polygon', 'Polygon', 'P'),
   tool('arrow', 'Arrow', 'A'),
   tool('line', 'Line', 'L'),

@@ -106,7 +106,8 @@ export function parseElements(input: unknown): SceneElement[] {
     const kind = elementKinds.find((k) => k === source.kind)
     if (!kind || typeof source.id !== 'string' || !source.id || seen.has(source.id)) return []
     seen.add(source.id)
-    const defaults = createElement(kind, { x: 0, y: 0, width: 100, height: 100 })
+    // Polygons from before this setting keep the way they stood.
+    const defaults = { ...createElement(kind, { x: 0, y: 0, width: 100, height: 100 }), standsFlat: false }
     const element = Object.fromEntries(
       Object.entries(defaults).map(([key, fallback]) => [key, isValid(key, source[key], fallback) ? source[key] : fallback])
     )

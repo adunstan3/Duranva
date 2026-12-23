@@ -7,7 +7,7 @@
   - Interface fonts: Space Grotesk for headings and Raleway for everything else. Calibri stays the default for text on the canvas.
   - App logo: a thicker version of the "D" from the wordmark, with a transparent background, in the app's upper-left corner (blue on light backgrounds, white on dark ones). The Windows taskbar icon is the blue D on a white rounded tile, [durandal-app-icon.ico](branding/durandal-app-icon.ico). Files are in [branding](branding/).
 - **Canvas:** infinite canvas with a light grey dot grid, fixed-size pages and slides, and named white sections that carry their contents when moved.
-- **Shapes:** rectangles, ellipses, triangles, diamonds, and polygons or stars with any number of sides from 3 to 100. Fill, background, opacity, borders, double-click to add text, and separate text boxes.
+- **Shapes:** rectangles, ellipses, and polygons or stars with any number of sides from 3 to 100. Fill, background, opacity, borders, double-click to add text, and separate text boxes.
 - **Arrows:** snap to shapes, stay attached, draggable bends, and tidy elbow routing.
 - **Organising:** layers and ordering, lock and unlock, named groups, and a layers tree on the left.
 - **Editing basics:** undo and redo, copy, paste and duplicate, multi-select, align and distribute, snapping guides, zoom and pan, and keyboard shortcuts.
