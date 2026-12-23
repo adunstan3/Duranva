@@ -51,18 +51,18 @@ export function UpdateButton() {
         <div className="popover" role="dialog" aria-label="Updates">
           <b>Duranva {version}</b>
           <p role="status">{describe(state)}</p>
-          {state.status === 'available' ? (
-            <button type="button" className="primary" onClick={() => void api.installUpdate()}>
-              Update and restart
-            </button>
-          ) : (
-            <button type="button" disabled={isBusy} onClick={() => void api.checkForUpdates(false)}>
-              Check for updates
-            </button>
-          )}
+          {/* These stay put, so that a click on one never lands on another that took its place. */}
+          <button type="button" disabled={isBusy} onClick={() => void api.checkForUpdates(false)}>
+            Check for updates
+          </button>
           <button type="button" disabled={isBusy} onClick={() => void api.installUpdateFile()}>
             Install from a file…
           </button>
+          {state.status === 'available' && (
+            <button type="button" className="primary" onClick={() => void api.installUpdate()}>
+              Update and restart
+            </button>
+          )}
         </div>
       )}
     </div>
