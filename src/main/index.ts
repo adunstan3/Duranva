@@ -31,6 +31,8 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Chromium's own checker downloads its dictionaries. Duranva brings one along instead.
+      spellcheck: false,
       // Windows slows hidden windows to about one frame a second. Rendering off-screen avoids that.
       offscreen: headless,
       backgroundThrottling: !headless

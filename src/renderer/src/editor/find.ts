@@ -2,13 +2,16 @@ import type { ElementPatch, SceneElement } from '../scene/model'
 
 export interface FindOptions {
   readonly matchCase: boolean
+  readonly wholeWords?: boolean
 }
 
-const pattern = (query: string, { matchCase }: FindOptions) =>
-  new RegExp(query.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'), matchCase ? 'gu' : 'giu')
+const pattern = (query: string, { matchCase, wholeWords }: FindOptions) => {
+  const escaped = query.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')
+  return new RegExp(wholeWords ? `(?<![\\p{L}\\p{M}\\p{N}])${escaped}(?![\\p{L}\\p{M}\\p{N}])` : escaped, matchCase ? 'gu' : 'giu')
+}
 
 /** The words that an element shows or keeps: its text, its cells, its details and, for sections, its title. */
-const textsOf = ({ kind, name, text, data, cells }: SceneElement) => [
+export const textsOf = ({ kind, name, text, data, cells }: SceneElement) => [
   text,
   ...cells.flat(),
   ...data.map((field) => field.value),
