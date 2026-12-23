@@ -137,3 +137,28 @@ test('snaps straight when a shape or an arrow end is nearly level', async ({ pag
   await page.keyboard.up('Control')
   await expect.poll(async () => (await ends(page))[1]).toEqual([420, 157])
 })
+
+test('the arrow menus show what each choice looks like', async ({ page }, testInfo) => {
+  await draw(page, 'Arrow', [220, 150], [500, 350])
+  for (const [name, count] of [['Link type', 5], ['Start', 5], ['Route', 3], ['End', 5]] as const) {
+    const menu = page.getByLabel(name, { exact: true })
+    await expect(menu.locator('option svg')).toHaveCount(count)
+    await menu.click()
+    await page.waitForTimeout(150)
+    await page.screenshot({ path: testInfo.outputPath(`${name}.png`), clip: { x: 0, y: 0, width: 1100, height: 320 } })
+    await page.keyboard.press('Escape')
+  }
+  // By mouse and by keyboard, and the menu shows what was chosen.
+  const link = page.getByLabel('Link type')
+  await link.click()
+  await link.getByRole('option', { name: 'Radar beam line' }).click()
+  await expect(link).toHaveValue('radar')
+  await expect(link.locator('button')).toHaveText('Radar beam line')
+  const start = page.getByLabel('Start', { exact: true })
+  await start.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(start).toHaveValue('triangle')
+  await expect(page.locator('.canvas [data-element-id]')).toHaveCount(1)
+})
