@@ -14,7 +14,9 @@ test('opens the branded workspace', async ({ page }, testInfo) => {
 })
 
 test('shows the version supplied by the desktop side', async ({ page }) => {
-  await expect(page.getByText(`v${version}`)).toBeVisible()
+  await page.getByRole('button', { name: 'Help' }).click()
+  await page.getByRole('button', { name: 'Version' }).click()
+  await expect(page.getByText(`Duranva ${version}`)).toBeVisible()
 })
 
 test('keeps Node out of the page', async ({ page }) => {

@@ -14,8 +14,8 @@ test('saves a report without the picture or drawing unless they are ticked', asy
     await expect(page.getByRole('dialog')).toHaveCount(0)
     return unzipSync(await readFile(join(folder, name)))
   }
-  await page.getByRole('button', { name: 'Tools', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Report a problem…' }).click()
+  await page.getByRole('button', { name: 'Help' }).click()
+  await page.getByRole('button', { name: 'Report a problem…' }).click()
   await page.getByLabel('What happened').fill('The line vanished')
   const plain = await save('plain.zip')
   expect(Object.keys(plain)).toEqual(['report.txt', 'log.txt'])
@@ -23,7 +23,7 @@ test('saves a report without the picture or drawing unless they are ticked', asy
   expect(strFromU8(plain['log.txt']!)).toContain('Test problem in ~\\plan.drva')
   expect(strFromU8(plain['log.txt']!)).not.toContain(homedir())
 
-  await page.getByTitle('Version and updates').click()
+  await page.getByRole('button', { name: 'Help' }).click()
   await page.getByRole('button', { name: 'Report a problem…' }).click()
   await page.getByLabel('Add this picture of the window').check()
   await page.getByLabel('Add this drawing').check()

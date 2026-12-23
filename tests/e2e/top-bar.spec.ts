@@ -39,6 +39,6 @@ test('the top bar is the title bar', async ({ app, page }, testInfo) => {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1000, 600))
   await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(1000)
   await page.screenshot({ path: testInfo.outputPath('small.png') })
-  const box = (await page.locator('.updates > button').boundingBox())!
+  const box = (await page.locator('.help > button').boundingBox())!
   expect(box.x + box.width).toBeLessThanOrEqual(1000 - 138)
 })

@@ -112,7 +112,7 @@ function Workspace() {
       {state.location && dialog === 'versions' && <VersionsDialog />}
       {state.location && dialog === 'search' && <SearchDialog />}
       {state.location && dialog === 'table' && table?.kind === 'table' && <TableDialog table={table} />}
-      {state.location && dialog === 'shortcuts' && <ShortcutsDialog />}
+      {dialog === 'shortcuts' && <ShortcutsDialog />}
       {state.location && dialog === 'present' && <Presenter />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>
