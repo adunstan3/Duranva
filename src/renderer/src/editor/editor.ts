@@ -49,7 +49,7 @@ import { movePatches, rotatePatches, type Patches } from './transform'
 
 export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image' | 'symbol'>
 
-export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale'
+export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template'
 
 export interface NewImage {
   readonly asset: string

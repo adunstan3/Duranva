@@ -176,8 +176,11 @@ export class DocumentSession {
     if (await this.leave()) this.show(null, emptyScene)
   }
 
-  async createNew(): Promise<void> {
-    if (await this.leave()) this.show({ draftId: crypto.randomUUID() }, emptyScene)
+  /** Starts a drawing, blank or from a template. */
+  async createNew(template?: Scene): Promise<void> {
+    if (!(await this.leave())) return
+    this.show({ draftId: crypto.randomUUID() }, emptyScene)
+    if (template) this.editor.load({ ...template, settings: { ...template.settings, template: null } })
   }
 
   /** Opens a known file, or asks for one. */

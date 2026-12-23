@@ -90,7 +90,7 @@ function Workspace() {
       {state.location && dialog === 'export' && <ExportDialog />}
       {state.location && dialog === 'marking' && <MarkingDialog />}
       {state.location && dialog === 'scale' && <ScaleDialog />}
-      {state.location && dialog === 'save-item' && <SaveItemDialog />}
+      {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}
       {state.location && dialog === 'present' && <Presenter />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>

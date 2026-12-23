@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { DraftInfo, FileInfo } from '../../../shared/api'
 import { useSession } from '../document/useSession'
+import { removeOwnItem, useOwnItems } from '../library/ownItems'
 import { ImportButton } from './ImportButton'
+import { Thumbnail } from './Thumbnail'
 
 const formatDate = (time: number) =>
   new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -11,6 +13,7 @@ export function HomeScreen() {
   const [files, setFiles] = useState<{ recent: FileInfo[]; drafts: DraftInfo[] } | null>(null)
   const refresh = () => void window.duranva.listFiles().then(setFiles)
   useEffect(refresh, [])
+  const templates = useOwnItems().filter((item) => item.isTemplate)
 
   return (
     <main className="home" aria-label="Home">
@@ -23,6 +26,25 @@ export function HomeScreen() {
         </button>
         <ImportButton />
       </div>
+
+      {templates.length > 0 && (
+        <section aria-label="Templates">
+          <h2>Start from a template</h2>
+          <div className="templates">
+            {templates.map(({ id, name, scene }) => (
+              <div key={id} className="own-tile">
+                <button type="button" className="tile" title={name} onClick={() => void session.createNew(scene)}>
+                  <Thumbnail scene={scene} />
+                  <span>{name}</span>
+                </button>
+                <button type="button" className="remove" aria-label={`Remove template ${name}`} title="Remove this template. Drawings made from it stay." onClick={() => removeOwnItem(id).catch(session.report)}>
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {files && files.drafts.length > 0 && (
         <section aria-label="Drafts">
