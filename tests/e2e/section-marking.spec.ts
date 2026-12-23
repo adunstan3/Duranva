@@ -21,8 +21,9 @@ test('a section has its own classification, and a higher one raises the drawing 
 
   // The same menu as that of the drawing.
   await openMenu(page, 2)
-  await expect(page.getByRole('menuitemradio')).toHaveText([/UNCLASSIFIED/, /CUI/, /SECRET$/, /SECRET\/\/REL TO USA, FVEY/, /TOP SECRET/, /Something else/])
-  await expect(page.getByRole('menuitemradio', { name: 'UNCLASSIFIED' })).toBeChecked()
+  await expect(page.getByRole('menuitemradio')).toHaveText([/Match overall document/, /UNCLASSIFIED/, /CUI/, /SECRET$/, /SECRET\/\/REL TO USA, FVEY/, /TOP SECRET/, /Something else/])
+  await expect(page.getByRole('menuitemradio', { name: 'Match overall document' })).toBeChecked()
+  await expect(page.getByRole('menuitemradio', { name: 'UNCLASSIFIED' })).not.toBeChecked()
   await expect(page.getByRole('menuitemradio', { name: 'TOP SECRET' })).toBeDisabled()
   await page.screenshot({ path: testInfo.outputPath('menu.png') })
   await choose(page, 'SECRET')
@@ -40,7 +41,7 @@ test('a section has its own classification, and a higher one raises the drawing 
   await choose(page, 'SECRET')
   await warning.getByRole('button', { name: 'Change both to SECRET' }).click()
   await expect(strips(page)).toHaveText(['SECRET', 'SECRET'])
-  await expect(bands(page)).toHaveText(['UNCLASSIFIED', 'UNCLASSIFIED', 'SECRET', 'SECRET'])
+  await expect(bands(page)).toHaveText(['SECRET', 'SECRET', 'SECRET', 'SECRET'])
   await page.screenshot({ path: testInfo.outputPath('raised.png') })
 
   // Something typed is higher than SECRET until it's moved.
@@ -54,7 +55,7 @@ test('a section has its own classification, and a higher one raises the drawing 
   await openMenu(page, 0)
   const own = page.getByRole('menuitemradio', { name: 'COMPANY PROPRIETARY' })
   await own.dragTo(page.getByRole('menuitemradio', { name: 'CUI' }), { targetPosition: { x: 60, y: 4 } })
-  await expect(page.getByRole('menuitemradio')).toHaveText([/UNCLASSIFIED/, /COMPANY PROPRIETARY/, /CUI/, /SECRET$/, /FVEY/, /TOP SECRET/, /Something else/])
+  await expect(page.getByRole('menuitemradio')).toHaveText([/Match overall document/, /UNCLASSIFIED/, /COMPANY PROPRIETARY/, /CUI/, /SECRET$/, /FVEY/, /TOP SECRET/, /Something else/])
   await own.click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(bands(page)).toHaveText(['COMPANY PROPRIETARY', 'COMPANY PROPRIETARY', 'SECRET', 'SECRET'])
@@ -88,4 +89,27 @@ test('right-clicking the rest of a section still gives the usual menu', async ({
   await page.mouse.click(box.x + box.width / 2, box.y + 100, { button: 'right' })
   await expect(page.getByRole('menuitem', { name: /^Export or print/ })).toBeVisible()
   await expect(page.getByRole('menuitemradio')).toHaveCount(0)
+})
+
+test('a section matches the overall document until it gets its own classification', async ({ page }) => {
+  await draw(page, 'Section', [50, 150], [400, 350])
+  const change = async (name: string) => {
+    await strips(page).first().click({ button: 'right' })
+    await expect(page.getByRole('menuitemradio', { name: 'Match overall document' })).toHaveCount(0)
+    await choose(page, name)
+  }
+  await change('SECRET')
+  await expect(bands(page)).toHaveText(['SECRET', 'SECRET'])
+  await openMenu(page, 0)
+  await choose(page, 'CUI')
+  await expect(bands(page)).toHaveText(['CUI', 'CUI'])
+  await change('SECRET//REL TO USA, FVEY')
+  await expect(bands(page)).toHaveText(['CUI', 'CUI'])
+
+  await openMenu(page, 0)
+  await expect(page.getByRole('menuitemradio', { name: 'CUI' })).toBeChecked()
+  await choose(page, 'Match overall document')
+  await expect(bands(page)).toHaveText(['SECRET//REL TO USA, FVEY', 'SECRET//REL TO USA, FVEY'])
+  await change('UNCLASSIFIED')
+  await expect(bands(page)).toHaveText(['UNCLASSIFIED', 'UNCLASSIFIED'])
 })

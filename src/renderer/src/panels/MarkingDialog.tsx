@@ -35,6 +35,7 @@ export function MarkingDialog() {
   const save = () => {
     const chosen = isCustom ? (providedMarking(text) ?? typed) : offered.find((m) => m.text === choice)
     close()
+    if (section && choice === 'match') editor.matchMarking(section.id)
     if (!chosen) return
     // Kept for other drawings too.
     if (isCustom) changePreferences({ classifications: withCustom(classifications, chosen) })
@@ -76,6 +77,7 @@ export function MarkingDialog() {
       </p>
       {!marking && <p>This drawing has no classification yet. Choose one.</p>}
       <div className="choices">
+        {section && option('match', 'Match overall document')}
         {offered.map((m) => option(m.text, m.text, m.colour, isUnavailable(m)))}
         {option('custom', 'Something else')}
       </div>

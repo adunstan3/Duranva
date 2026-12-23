@@ -41,7 +41,7 @@ import { createMaster, pagesIn } from '../scene/masters'
 import { sceneOf, type Version } from '../scene/versions'
 import type { TypesetEquation } from '../equations/typeset'
 import { getPreferences } from './preferences'
-import { isHigher, markableSections, sectionsAbove } from '../scene/marking'
+import { isHigher, sectionsAbove } from '../scene/marking'
 import type { LayerSet, Marking, Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
@@ -216,17 +216,6 @@ export class Editor {
     this.commit([{ type: 'settings', patch }])
   }
 
-  /** Raises the drawing. Sections that only followed it keep the classification they had. */
-  private raiseOperations(marking: Marking): Operation[] {
-    const { scene } = this.state
-    const before = scene.settings.marking
-    const followers = before ? markableSections(scene).filter((e) => !e.marking) : []
-    return [
-      ...followers.map((e): Operation => ({ type: 'update', id: e.id, patch: { marking: before } })),
-      { type: 'settings', patch: { marking } }
-    ]
-  }
-
   /** A pasted section can be higher than the drawing it lands in. */
   private raiseForAdded(operations: readonly Operation[]): Operation[] {
     const before = this.state.scene.settings.marking
@@ -234,12 +223,17 @@ export class Editor {
       const added = operation.type === 'add' && operation.element.kind === 'section' ? operation.element.marking : null
       return added && isHigher(added, top, getPreferences().classifications) ? added : top
     }, before)
-    return highest && highest !== before ? this.raiseOperations(highest) : []
+    return highest && highest !== before ? [{ type: 'settings', patch: { marking: highest } }] : []
   }
 
   /** Offers every classification, also ones that aren't in the menu, for a section or for the drawing. */
   openMarking(section: ElementId | null): void {
     this.set({ dialog: 'marking', markingRequest: { section, marking: null } })
+  }
+
+  /** Makes a section show the classification of the drawing, whatever that becomes. */
+  matchMarking(section: ElementId): void {
+    this.commit([{ type: 'update', id: section, patch: { marking: null } }])
   }
 
   /** Changes the classification of a section or, without one, of the drawing. Asks first if the two wouldn't agree. */
@@ -266,7 +260,7 @@ export class Editor {
   confirmMarking(): void {
     const { section, marking } = this.state.markingRequest ?? {}
     this.openDialog(null)
-    if (section && marking) this.commit([...this.raiseOperations(marking), { type: 'update', id: section, patch: { marking } }])
+    if (section && marking) this.commit([{ type: 'settings', patch: { marking } }, { type: 'update', id: section, patch: { marking } }])
   }
 
   undo(): void {

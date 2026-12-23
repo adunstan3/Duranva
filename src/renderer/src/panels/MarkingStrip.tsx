@@ -8,6 +8,9 @@ import { MenuAt, type MenuPosition } from './ContextMenu'
 
 const rowHeight = 32
 
+/** What a section does until it gets a classification of its own. */
+const matchLabel = 'Match overall document'
+
 /** Changes the classification of a section or, without one, of the drawing. The user's own can be dragged to order them. */
 export function MarkingMenu({ position, section = null, onClose }: { position: MenuPosition; section?: ElementId | null; onClose: () => void }) {
   const { editor, state } = useEditor()
@@ -17,6 +20,7 @@ export function MarkingMenu({ position, section = null, onClose }: { position: M
   const { elements, settings } = state.scene
   const marked = section ? elements[section] : undefined
   const marking = marked ? markingOf(marked, settings) : settings.marking
+  const isMatching = !!marked && !marked.marking
   // The current one can come from somebody else's drawing.
   const custom = marking ? withCustom(classifications, marking).map((m) => classifications.find((saved) => isSameText(saved, m)) ?? m) : classifications
   const offered = markingsInOrder(custom)
@@ -42,7 +46,7 @@ export function MarkingMenu({ position, section = null, onClose }: { position: M
   }
 
   const row = (m: Marking, at: number) => {
-    const isCurrent = isSameText(m, marking)
+    const isCurrent = !isMatching && isSameText(m, marking)
     const isOwn = !providedMarking(m.text)
     const isSaved = classifications.some((saved) => isSameText(saved, m))
     const button = (
@@ -104,7 +108,15 @@ export function MarkingMenu({ position, section = null, onClose }: { position: M
   }
 
   return (
-    <MenuAt position={position} width={300} height={(offered.length + 1) * rowHeight + 21} onClose={onClose}>
+    <MenuAt position={position} width={300} height={(offered.length + (marked ? 2 : 1)) * rowHeight + 30} onClose={onClose}>
+      {marked && (
+        <div role="group">
+          <button type="button" role="menuitemradio" aria-checked={isMatching} title="Changes along with the classification of the document." onClick={choose(() => editor.matchMarking(marked.id))}>
+            <span className="tick" aria-hidden="true">{isMatching ? '✓' : ''}</span>
+            <span className="other-marking">{matchLabel}</span>
+          </button>
+        </div>
+      )}
       <div role="group" aria-label={marked ? `Classification of ${marked.name}` : 'Classification'}>
         {offered.map(row)}
       </div>

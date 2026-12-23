@@ -29,7 +29,7 @@ it('knows which classification is higher', () => {
   expect(isHigher(other('FOR ALPHA'), other('FOR BRAVO'))).toBe(false)
 })
 
-it('raises the drawing with a section only after asking, and leaves other sections as they were', () => {
+it('raises the drawing with a section only after asking, and sections that match it follow', () => {
   const { editor, first, second } = withSections()
   editor.chooseMarking(secret, second)
   expect(editor.getState().dialog).toBe('marking-change')
@@ -41,7 +41,7 @@ it('raises the drawing with a section only after asking, and leaves other sectio
   editor.chooseMarking(secret, second)
   editor.confirmMarking()
   expect(editor.getState().dialog).toBeNull()
-  expect(shown(editor)).toEqual(['SECRET', 'UNCLASSIFIED', 'SECRET'])
+  expect(shown(editor)).toEqual(['SECRET', 'SECRET', 'SECRET'])
   editor.undo()
   expect(shown(editor)).toEqual(['UNCLASSIFIED', 'UNCLASSIFIED', 'UNCLASSIFIED'])
   editor.redo()
@@ -60,10 +60,15 @@ it('never lets the drawing be lower than a section', () => {
   editor.chooseMarking(cui, null)
   expect(editor.getState().dialog).toBe('marking-change')
   editor.confirmMarking()
-  expect(shown(editor)).toEqual(['SECRET', 'UNCLASSIFIED', 'SECRET'])
+  expect(shown(editor)).toEqual(['SECRET', 'SECRET', 'SECRET'])
   editor.chooseMarking(unclassified, second)
   editor.chooseMarking(cui, null)
-  expect(shown(editor)).toEqual(['CUI', 'UNCLASSIFIED', 'UNCLASSIFIED'])
+  expect(shown(editor)).toEqual(['CUI', 'CUI', 'UNCLASSIFIED'])
+  // Back to matching, it changes along again.
+  editor.matchMarking(second)
+  expect(shown(editor)).toEqual(['CUI', 'CUI', 'CUI'])
+  editor.chooseMarking(unclassified, null)
+  expect(shown(editor)).toEqual(['UNCLASSIFIED', 'UNCLASSIFIED', 'UNCLASSIFIED'])
 })
 
 it('sections without their own classification follow the drawing', () => {
@@ -78,13 +83,14 @@ it('raises a drawing that a higher section is pasted into', () => {
   editor.confirmMarking()
   const target = withSections().editor
   target.addCopies([editor.getState().scene.elements[second]!])
-  expect(shown(target)).toEqual(['SECRET', 'UNCLASSIFIED', 'UNCLASSIFIED', 'SECRET'])
+  expect(shown(target)).toEqual(['SECRET', 'SECRET', 'SECRET', 'SECRET'])
   target.undo()
   expect(shown(target)).toEqual(['UNCLASSIFIED', 'UNCLASSIFIED', 'UNCLASSIFIED'])
 })
 
 it('exports each section with its own classification', () => {
   const { editor, first, second } = withSections()
+  editor.chooseMarking(unclassified, first)
   editor.chooseMarking(secret, second)
   editor.confirmMarking()
   const { scene } = editor.getState()
