@@ -4,7 +4,7 @@ import { useEditor } from '../editor/useEditor'
 
 export function ZoomControls() {
   const { editor, state } = useEditor()
-  const { rulers, map } = usePreferences()
+  const { showRulers, map } = usePreferences()
   const keepFocus = (event: React.MouseEvent) => event.preventDefault()
   return (
     <div className="zoom floating" role="group" aria-label="Zoom" onMouseDown={keepFocus}>
@@ -23,8 +23,8 @@ export function ZoomControls() {
       <button
         type="button"
         title={'Show or hide the rulers' + keysHint('Show or hide the rulers')}
-        aria-pressed={rulers}
-        onClick={() => changePreferences({ rulers: !rulers })}
+        aria-pressed={showRulers}
+        onClick={() => changePreferences({ showRulers: !showRulers })}
       >
         Rulers
       </button>

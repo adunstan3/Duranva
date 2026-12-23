@@ -105,7 +105,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const [renaming, setRenaming] = useState<ElementId | null>(null)
   const [guides, setGuides] = useState<readonly Guide[]>([])
   const preferences = usePreferences()
-  const { rulers } = preferences
+  const { showRulers } = preferences
   const [stroke, setStroke] = useState<SceneElement | null>(null)
   const [drawnArrow, setDrawnArrow] = useState<SceneElement | null>(null)
   const [connection, setConnection] = useState<Connection | null>(null)
@@ -558,7 +558,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     {renaming && scene.elements[renaming] && (
       <SectionNameField section={scene.elements[renaming]} camera={camera} onDone={() => setRenaming(null)} />
     )}
-    {rulers && <Rulers camera={camera} view={state.view} selection={unionBounds(selected.map(shown).map(boundsOf))} />}
+    {showRulers && <Rulers camera={camera} view={state.view} selection={unionBounds(selected.map(shown).map(boundsOf))} />}
     {editing && <TextEditor key={editing.element.id} element={editing.element} camera={camera} />}
     </>
   )
