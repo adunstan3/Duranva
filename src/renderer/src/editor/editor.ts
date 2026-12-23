@@ -387,6 +387,7 @@ export class Editor {
 
   /** Makes a change that depends on each selected element, as one step. */
   changeSelection(change: (element: SceneElement) => ElementPatch): void {
+    if (this.state.editing) return this.changeEditing(change(this.state.editing.element))
     this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, change(e)])))
     this.commitPreview()
   }
@@ -407,6 +408,7 @@ export class Editor {
 
   /** Changes how the selection looks. A preview is shown but isn't recorded. */
   styleSelection(patch: ElementPatch, previewOnly = false): void {
+    if (this.state.editing) return this.changeEditing(patch)
     this.setPreview(Object.fromEntries(this.selectedElements().map((e) => [e.id, patch])))
     if (!previewOnly) this.commitPreview()
   }
@@ -469,10 +471,17 @@ export class Editor {
   }
 
   setEditingText(text: string): void {
-    const { editing } = this.state
+    this.changeEditing({ text })
+  }
+
+  /** Changes what's being typed in. It becomes one step with the typing, once that's finished. */
+  private changeEditing(patch: ElementPatch): void {
+    const { editing, scene } = this.state
     if (!editing) return
-    const { element } = editing
-    this.set({ editing: { ...editing, element: { ...element, ...completePatch(element, { text }) } } })
+    const { element, isNew } = editing
+    const current = { ...scene, elements: { ...scene.elements, [element.id]: element } }
+    const complete = isNew ? completePatch(element, patch) : completePatches(current, { [element.id]: patch })[element.id]
+    this.set({ editing: { ...editing, element: { ...element, ...complete } } })
   }
 
   finishEditing(): void {
@@ -485,8 +494,11 @@ export class Editor {
       if (!isEmptyBox) this.insert(element)
     } else if (isEmptyBox) {
       this.commit(removeOperations(scene, [element.id]), [])
-    } else if (element.text !== scene.elements[element.id]?.text) {
-      this.setPreview({ [element.id]: { text: element.text } })
+    } else if (scene.elements[element.id]) {
+      const before = scene.elements[element.id]!
+      const changes = Object.entries(element).filter(([key, value]) => before[key as keyof SceneElement] !== value)
+      if (changes.length === 0) return
+      this.setPreview({ [element.id]: Object.fromEntries(changes) })
       this.commitPreview()
     }
   }

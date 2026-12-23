@@ -17,7 +17,14 @@ export function TextEditor({ element, camera }: { element: SceneElement; camera:
   useEffect(() => {
     field.current!.focus()
     field.current!.select()
-  }, [])
+    // The settings bar can have the focus instead. Then a click anywhere else ends the typing.
+    const onPointerDown = (event: PointerEvent) => {
+      if (document.activeElement === field.current || (event.target as Element).closest('.text-editor, .properties')) return
+      editor.finishEditing()
+    }
+    window.addEventListener('pointerdown', onPointerDown, true)
+    return () => window.removeEventListener('pointerdown', onPointerDown, true)
+  }, [editor])
 
   return (
     <textarea
@@ -27,7 +34,7 @@ export function TextEditor({ element, camera }: { element: SceneElement; camera:
       spellCheck={false}
       value={element.text}
       onChange={(event) => editor.setEditingText(event.target.value)}
-      onBlur={() => editor.finishEditing()}
+      onBlur={(event) => !event.relatedTarget?.closest('.properties') && editor.finishEditing()}
       onKeyDown={(event) => {
         if (event.key === 'Escape' || (event.key === 'Enter' && event.ctrlKey)) {
           event.preventDefault()

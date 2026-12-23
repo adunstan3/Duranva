@@ -127,3 +127,48 @@ test('draws a 13-sided shape and turns it into a star', async ({ page }, testInf
   await expect.poll(points).toBe(12)
   await page.screenshot({ path: testInfo.outputPath('polygons.png') })
 })
+
+test('the text settings work while typing in a shape', async ({ page }, testInfo) => {
+  await draw(page, 'Rectangle', [100, 100], [340, 220])
+  await page.mouse.dblclick(...(await at(page, 220, 160)))
+  const field = page.getByLabel('Edit text')
+  await page.keyboard.type('Relay')
+  await expect(page.getByRole('toolbar', { name: 'Properties' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Bold' }).click()
+  await expect(field).toHaveCSS('font-weight', '700')
+  await expect(field).toBeFocused()
+  await page.keyboard.type(' site')
+
+  await page.getByLabel('Font', { exact: true }).selectOption('Arial')
+  await expect(field).toBeFocused()
+  await page.getByLabel('Size', { exact: true }).fill('30')
+  await page.keyboard.press('Enter')
+  await expect(field).toBeFocused()
+  await page.getByRole('button', { name: 'Fill' }).click()
+  await page.getByRole('button', { name: 'Yellow' }).click()
+  await expect(shapes(page).first().locator('rect')).toHaveAttribute('fill', '#FBC02D')
+  await page.screenshot({ path: testInfo.outputPath('typing.png') })
+
+  // A click elsewhere finishes, even while a setting has the focus.
+  await page.getByLabel('Size', { exact: true }).click()
+  await page.mouse.click(...(await at(page, 600, 500)))
+  await expect(field).toHaveCount(0)
+  const text = shapes(page).first().locator('text')
+  await expect(text).toHaveText('Relay site')
+  await expect(text).toHaveAttribute('font-size', '30')
+
+  // The typing and its settings are undone together.
+  await page.keyboard.press('Control+z')
+  await expect(shapes(page).first().locator('rect')).toHaveAttribute('fill', '#FFFFFF')
+  await expect(shapes(page).first().locator('text')).toHaveCount(0)
+})
+
+test('the text settings work while typing a new text box', async ({ page }) => {
+  await page.keyboard.press('t')
+  await page.mouse.click(...(await at(page, 100, 100)))
+  await page.getByRole('button', { name: 'Italic' }).click()
+  await page.keyboard.type('Uplink')
+  await page.keyboard.press('Escape')
+  await expect(shapes(page).first().locator('text')).toHaveAttribute('font-style', 'italic')
+})
