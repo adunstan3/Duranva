@@ -24,7 +24,7 @@ export function PenProperties({ tool }: { tool: PenTool }) {
           }}
         />
       </label>
-      <span className="hint">Hold Shift for a straight line. Press Escape when you&apos;re done.</span>
+      <span className="hint">Hold Shift for a straight line. Press Escape to close tool.</span>
     </div>
   )
 }

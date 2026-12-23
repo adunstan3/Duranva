@@ -50,7 +50,7 @@ export const steps: readonly Step[] = [
   },
   {
     title: 'Use ready-made symbols',
-    text: 'The Library has antennas, vehicles, terrain and military symbols. Click one to add it, or drag it to where you want it.',
+    text: 'The Library has antennas, vehicles, terrain, and military symbols. Click one to add it, or drag it to where you want it.',
     target: '.panel-button:nth-of-type(2)',
     isDone: ({ elements }) => elements.some((e) => e.kind === 'symbol' || e.kind === 'coverage')
   },
@@ -62,7 +62,7 @@ export const steps: readonly Step[] = [
   },
   {
     title: 'Set the classification',
-    text: 'Right-click this bar to change it. It’s also on every section, export and printout.',
+    text: 'Right-click this bar to change it. It’s also on every section, export, and printout.',
     target: '.workspace .marking-strip',
     isDone: (now, before) => now.marking?.text !== before.marking?.text
   },
