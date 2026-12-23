@@ -6,3 +6,4 @@
 - The SUV in the library is redrawn, without the loose line behind it.
 - You can export or print without the classification banners. They are on unless you turn them off, and never change the shape of a section.
 - In dark mode, the small labels above the settings of an object are brighter.
+- Right-click the bar of a section to give it its own classification. If that is higher than the drawing, you are asked first, and the drawing is raised with it.

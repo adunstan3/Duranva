@@ -4,7 +4,7 @@ import { isAssetId } from '../document/assets'
 import { applyOperations, arrowHeads, arrowRoutes, elementKinds, linkTypes, pageFormats, type Bounds, type ElementId, type Scene, type SceneElement } from './model'
 import { maximumColumns, maximumRows } from '../text/table'
 import { maximumRings, maximumSides, maximumStarDepth, minimumSides } from './outline'
-import { defaultSettings } from './settings'
+import { defaultSettings, parseMarking } from './settings'
 import { isContainer, restructure } from './tree'
 
 const choices: Record<string, readonly string[]> = {
@@ -63,6 +63,7 @@ function areCells(rows: readonly unknown[]): boolean {
 function isValid(key: string, value: unknown, fallback: unknown): boolean {
   if (key === 'parent' || key === 'layerSet' || key === 'master') return value === null || typeof value === 'string'
   if (key === 'squareFrom') return value === null || value === 'x' || value === 'y'
+  if (key === 'marking') return value === null || parseMarking(value)?.text === (value as { text?: unknown } | undefined)?.text
   if (key === 'asset') return value === null || isAssetId(value)
   if (key === 'crop') {
     if (!isPoint(value)) return false

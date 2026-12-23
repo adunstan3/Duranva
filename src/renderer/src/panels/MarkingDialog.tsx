@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { useEditor } from '../editor/useEditor'
+import { markingOf } from '../scene/marking'
 import { isUnavailable, markings, readableOn } from '../scene/settings'
 import { Dialog } from './Dialog'
 
 export function MarkingDialog() {
   const { editor, state } = useEditor()
-  const { marking } = state.scene.settings
+  const { elements, settings } = state.scene
+  const section = elements[state.markingRequest?.section ?? '']
+  const marking = section ? markingOf(section, settings) : settings.marking
   const isStandard = !marking || markings.some((m) => m.text === marking.text && m.colour === marking.colour)
   const [choice, setChoice] = useState(marking ? (isStandard ? marking.text : 'custom') : null)
   const [text, setText] = useState(marking?.text ?? '')
@@ -15,8 +18,8 @@ export function MarkingDialog() {
 
   const save = () => {
     const chosen = isCustom ? { text: text.trim(), colour } : markings.find((m) => m.text === choice)
-    if (chosen) editor.changeSettings({ marking: chosen })
     close()
+    if (chosen) editor.chooseMarking(chosen, section?.id ?? null)
   }
 
   const option = (value: string, label: string, background?: string, disabled = false) => (
@@ -34,7 +37,7 @@ export function MarkingDialog() {
 
   return (
     <Dialog
-      title="Classification"
+      title={section ? `Classification of ${section.name}` : 'Classification'}
       onClose={close}
       footer={
         <>
@@ -47,7 +50,11 @@ export function MarkingDialog() {
         </>
       }
     >
-      <p>Shown at the top and bottom of the canvas, and of every section, export and printout of this drawing.</p>
+      <p>
+        {section
+          ? 'Shown at the top and bottom of this section, also when it is exported or printed.'
+          : 'Shown at the top and bottom of the canvas, and of every export, printout and section that has no classification of its own.'}
+      </p>
       {!marking && <p>This drawing has no classification yet. Choose one.</p>}
       <div className="choices">
         {markings.map((m) => option(m.text, m.text, m.colour, isUnavailable(m)))}

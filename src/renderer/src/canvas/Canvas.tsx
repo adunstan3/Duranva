@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { toCanvas, toScreen } from '../editor/camera'
 import { connect, type Connection } from '../arrows/connect'
 import { findSnap, type Snap } from '../arrows/attach'
@@ -42,6 +42,9 @@ import { CropOverlay } from './CropOverlay'
 import { Rulers } from './Rulers'
 import { SectionLabels, SectionNameField } from './SectionLabels'
 import { SelectionOverlay } from './SelectionOverlay'
+import { markingBands } from '../text/marking'
+import { MarkingMenu } from '../panels/MarkingStrip'
+import { markingOf } from '../scene/marking'
 import { MarkingBands } from './MarkingBands'
 import { ShapeView } from './ShapeView'
 import { SquareMark } from './SquareMark'
@@ -132,6 +135,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const [panning, setPanning] = useState(false)
   const [snap, setSnap] = useState<Snap | null>(null)
   const [renaming, setRenaming] = useState<ElementId | null>(null)
+  const [markingMenu, setMarkingMenu] = useState<{ section: ElementId; position: MenuPosition } | null>(null)
+  const closeMarkingMenu = useCallback(() => setMarkingMenu(null), [])
   const [guides, setGuides] = useState<readonly Guide[]>([])
   /** What's being drawn or resized, while it's exactly square or its sides are all as long. */
   const [square, setSquare] = useState<{ box: Bounds; rotation: number; proportion: number } | null>(null)
@@ -564,9 +569,19 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     return top && isLocked(scene, top) ? clickTarget(scene, top, selection) : null
   }
 
+  /** The section whose classification is under the mouse. These are drawn above everything else. */
+  function markedSectionAt({ x, y }: Point): ElementId | undefined {
+    return visibleElements(scene).findLast((e) => {
+      const marking = e.kind === 'section' && !e.isMaster && markingOf(e, scene.settings)
+      return marking && markingBands(marking, e).bands.some((b) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height)
+    })?.id
+  }
+
   function onContextMenu(event: ReactMouseEvent): void {
     event.preventDefault()
     if (gesture.current) return
+    const marked = markedSectionAt(canvasPoint(event))
+    if (marked) return setMarkingMenu({ section: marked, position: { x: event.clientX, y: event.clientY } })
     const under = elementIdOf(event.target as Element)
     const id = under ? clickTarget(scene, under, state.selection) : lockedAt(event, state.selection)
     if (id && !state.selection.includes(id)) editor.select([id])
@@ -657,10 +672,12 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             )}
           </Fragment>
         ))}
-        {scene.settings.marking &&
-          visibleElements(scene)
-            .filter((e) => e.kind === 'section')
-            .map((page) => <MarkingBands key={page.id} marking={scene.settings.marking!} area={shown(page)} />)}
+        {visibleElements(scene)
+          .filter((e) => e.kind === 'section')
+          .map((page) => {
+            const marking = markingOf(page, scene.settings)
+            return marking && <MarkingBands key={page.id} marking={marking} area={shown(page)} />
+          })}
         {croppedNow && (
           <image
             className="cropped-away"
@@ -714,6 +731,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     {renaming && scene.elements[renaming] && (
       <SectionNameField section={scene.elements[renaming]} camera={camera} onDone={() => setRenaming(null)} />
     )}
+    {markingMenu && <MarkingMenu {...markingMenu} onClose={closeMarkingMenu} />}
     {showRulers && <Rulers camera={camera} view={state.view} selection={unionBounds(selected.map(shown).map(boundsOf))} />}
     {editing?.cell && <CellEditor key={editing.element.id} table={editing.element} place={editing.cell} camera={camera} onMenu={onMenu} />}
     {editing && !editing.cell && <TextEditor key={editing.element.id} element={editing.element} camera={camera} />}

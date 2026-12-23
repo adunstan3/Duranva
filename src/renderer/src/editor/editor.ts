@@ -40,7 +40,8 @@ import {
 import { createMaster, pagesIn } from '../scene/masters'
 import { sceneOf, type Version } from '../scene/versions'
 import type { TypesetEquation } from '../equations/typeset'
-import type { LayerSet, Settings } from '../scene/settings'
+import { isHigher, markableSections, sectionsAbove } from '../scene/marking'
+import type { LayerSet, Marking, Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
 import { symbolArt, symbolName } from '../library/library'
@@ -61,7 +62,7 @@ const equationSize = 32
 
 export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
-export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
+export type Dialog = 'export' | 'marking' | 'marking-change' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
 
 export interface NewImage {
   readonly asset: string
@@ -86,6 +87,8 @@ export interface EditorState {
   /** The image being cropped. */
   readonly cropping: ElementId | null
   readonly dialog: Dialog | null
+  /** The classification being chosen, and the section it's for. Without a section it's for the drawing. */
+  readonly markingRequest: { readonly section: ElementId | null; readonly marking: Marking | null } | null
   readonly canUndo: boolean
   readonly canRedo: boolean
 }
@@ -116,6 +119,7 @@ export class Editor {
     pointedCell: null,
     cropping: null,
     dialog: null,
+    markingRequest: null,
     canUndo: false,
     canRedo: false
   }
@@ -162,6 +166,7 @@ export class Editor {
    */
   commit(operations: readonly Operation[], selection = this.state.selection, placed: readonly ElementId[] = []): void {
     if (operations.length === 0) return this.set({ preview: {}, selection })
+    operations = [...operations, ...this.raiseForAdded(operations)]
     const changed = applyOperations(this.state.scene, operations)
     const rehomed = rehomeOperations(changed.scene, placed)
     const { scene, inverses } = applyOperations(changed.scene, rehomed)
@@ -172,6 +177,48 @@ export class Editor {
 
   changeSettings(patch: Partial<Settings>): void {
     this.commit([{ type: 'settings', patch }])
+  }
+
+  /** Raises the drawing. Sections that only followed it keep the classification they had. */
+  private raiseOperations(marking: Marking): Operation[] {
+    const { scene } = this.state
+    const before = scene.settings.marking
+    const followers = before ? markableSections(scene).filter((e) => !e.marking) : []
+    return [
+      ...followers.map((e): Operation => ({ type: 'update', id: e.id, patch: { marking: before } })),
+      { type: 'settings', patch: { marking } }
+    ]
+  }
+
+  /** A pasted section can be higher than the drawing it lands in. */
+  private raiseForAdded(operations: readonly Operation[]): Operation[] {
+    const before = this.state.scene.settings.marking
+    const highest = operations.reduce((top, operation) => {
+      const added = operation.type === 'add' && operation.element.kind === 'section' ? operation.element.marking : null
+      return added && isHigher(added, top) ? added : top
+    }, before)
+    return highest && highest !== before ? this.raiseOperations(highest) : []
+  }
+
+  /** Offers every classification, also ones that aren't in the menu, for a section or for the drawing. */
+  openMarking(section: ElementId | null): void {
+    this.set({ dialog: 'marking', markingRequest: { section, marking: null } })
+  }
+
+  /** Changes the classification of a section or, without one, of the drawing. Asks first if the two wouldn't agree. */
+  chooseMarking(marking: Marking, section: ElementId | null): void {
+    const { scene } = this.state
+    const disagrees = section ? isHigher(marking, scene.settings.marking) : sectionsAbove(scene, marking).length > 0
+    if (disagrees) this.set({ dialog: 'marking-change', markingRequest: { section, marking } })
+    else if (section) this.commit([{ type: 'update', id: section, patch: { marking } }])
+    else this.changeSettings({ marking })
+  }
+
+  /** Goes ahead with a section that raises the whole drawing. */
+  confirmMarking(): void {
+    const { section, marking } = this.state.markingRequest ?? {}
+    this.openDialog(null)
+    if (section && marking) this.commit([...this.raiseOperations(marking), { type: 'update', id: section, patch: { marking } }])
   }
 
   undo(): void {
@@ -893,7 +940,7 @@ export class Editor {
   }
 
   openDialog(dialog: Dialog | null): void {
-    this.set({ dialog })
+    this.set({ dialog, markingRequest: null })
   }
 
   setTool(tool: Tool): void {

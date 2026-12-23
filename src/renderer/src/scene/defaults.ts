@@ -92,6 +92,7 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     hasHeader: true,
     showDistance: false,
     format: 'free',
+    marking: null,
     isMaster: false,
     isHighlight: false,
     master: null,

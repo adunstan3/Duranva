@@ -1,0 +1,49 @@
+import { useEditor } from '../editor/useEditor'
+import { sectionsAbove } from '../scene/marking'
+import { Dialog } from './Dialog'
+
+/** Shown when a section and the drawing around it wouldn't agree. */
+export function MarkingChangeDialog() {
+  const { editor, state } = useEditor()
+  const { scene, markingRequest } = state
+  const wanted = markingRequest?.marking
+  if (!wanted) return null
+  const close = () => editor.openDialog(null)
+  const section = markingRequest.section ? scene.elements[markingRequest.section] : null
+
+  if (!section) {
+    const names = sectionsAbove(scene, wanted).map((e) => e.name)
+    return (
+      <Dialog title="Some sections are higher" onClose={close}>
+        <p>The drawing can&apos;t be {wanted.text}, because these sections have a higher classification. Change them first.</p>
+        <ul>
+          {names.map((name, i) => (
+            <li key={i}>{name}</li>
+          ))}
+        </ul>
+      </Dialog>
+    )
+  }
+  return (
+    <Dialog
+      title="Raise the whole drawing?"
+      onClose={close}
+      footer={
+        <>
+          <button type="button" onClick={close}>
+            Cancel
+          </button>
+          <button type="button" className="primary" onClick={() => editor.confirmMarking()}>
+            Change both to {wanted.text}
+          </button>
+        </>
+      }
+    >
+      <p>
+        {wanted.text} is higher than the classification of the drawing{scene.settings.marking && `, which is ${scene.settings.marking.text}`}. If {section.name} becomes{' '}
+        {wanted.text}, the whole drawing does too.
+      </p>
+      <p>Other sections keep the classification they have now.</p>
+    </Dialog>
+  )
+}

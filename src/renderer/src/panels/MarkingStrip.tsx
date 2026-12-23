@@ -1,13 +1,17 @@
 import { useCallback, useState } from 'react'
 import { useEditor } from '../editor/useEditor'
-import { isUnavailable, markings, readableOn } from '../scene/settings'
+import { isSameMarking, markingOf } from '../scene/marking'
+import type { ElementId } from '../scene/model'
+import { isUnavailable, markings, readableOn, type Marking } from '../scene/settings'
 import { MenuAt, type MenuPosition } from './ContextMenu'
 
-/** Changes the classification straight away. */
-function MarkingMenu({ position, onClose }: { position: MenuPosition; onClose: () => void }) {
+/** Changes the classification of a section or, without one, of the drawing. */
+export function MarkingMenu({ position, section = null, onClose }: { position: MenuPosition; section?: ElementId | null; onClose: () => void }) {
   const { editor, state } = useEditor()
-  const { marking } = state.scene.settings
-  const isCurrent = (m: (typeof markings)[number]) => m.text === marking?.text && m.colour === marking.colour
+  const { elements, settings } = state.scene
+  const marked = section ? elements[section] : undefined
+  const marking = marked ? markingOf(marked, settings) : settings.marking
+  const isCurrent = (m: Marking) => isSameMarking(m, marking)
   const isCustom = marking !== null && !markings.some(isCurrent)
   const choose = (action: () => void) => () => {
     onClose()
@@ -15,9 +19,9 @@ function MarkingMenu({ position, onClose }: { position: MenuPosition; onClose: (
   }
   return (
     <MenuAt position={position} height={(markings.length + 1) * 32 + 21} onClose={onClose}>
-      <div role="group" aria-label="Classification">
+      <div role="group" aria-label={marked ? `Classification of ${marked.name}` : 'Classification'}>
         {markings.map((m) => (
-          <button key={m.text} type="button" role="menuitemradio" aria-checked={isCurrent(m)} disabled={isUnavailable(m)} onClick={choose(() => editor.changeSettings({ marking: m }))}>
+          <button key={m.text} type="button" role="menuitemradio" aria-checked={isCurrent(m)} disabled={isUnavailable(m)} onClick={choose(() => editor.chooseMarking(m, section))}>
             <span className="tick" aria-hidden="true">{isCurrent(m) ? '✓' : ''}</span>
             <span className="marking-sample" style={{ background: m.colour, color: readableOn(m.colour) }}>
               {m.text}
@@ -26,7 +30,7 @@ function MarkingMenu({ position, onClose }: { position: MenuPosition; onClose: (
         ))}
       </div>
       <div role="group">
-        <button type="button" role="menuitemradio" aria-checked={isCustom} onClick={choose(() => editor.openDialog('marking'))}>
+        <button type="button" role="menuitemradio" aria-checked={isCustom} onClick={choose(() => editor.openMarking(section))}>
           <span className="tick" aria-hidden="true">{isCustom ? '✓' : ''}</span>
           <span className="other-marking">Something else</span>
         </button>

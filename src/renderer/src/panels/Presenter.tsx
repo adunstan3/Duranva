@@ -5,6 +5,7 @@ import { fitBounds, maximumZoom, toCanvas, toScreen, zoomAt, type Camera } from 
 import { findCommand } from '../editor/commands'
 import { useEditor } from '../editor/useEditor'
 import { pictureTarget } from '../export/targets'
+import { markingOf } from '../scene/marking'
 import type { Bounds, Point } from '../scene/geometry'
 import { pagesIn } from '../scene/masters'
 import type { ElementId } from '../scene/model'
@@ -241,7 +242,10 @@ export function Presenter() {
             {elements.map((element) => (
               <ShapeView key={element.id} element={element} scale={scene.settings.scale} />
             ))}
-            {marking && sections.map((page) => <MarkingBands key={page.id} marking={marking} area={page} />)}
+            {sections.map((page) => {
+              const own = markingOf(page, scene.settings)
+              return own && <MarkingBands key={page.id} marking={own} area={page} />
+            })}
           </g>
           {lit && (
             <path
