@@ -76,7 +76,7 @@ h2 {
 
 .updates > .has-update {
   background: #fff;
-  color: var(--primary);
+  color: #084a79;
   font-weight: 700;
   opacity: 1;
 }
@@ -98,7 +98,7 @@ h2 {
 
 .updates .popover button {
   min-height: 34px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
 }
 
 .actions {
@@ -139,7 +139,7 @@ button:focus-visible {
   flex-direction: column;
   min-height: 0;
   background: var(--panel);
-  border-right: 1px solid #d5d5dc;
+  border-right: 1px solid var(--line);
 }
 
 .tabs {
@@ -156,7 +156,7 @@ button:focus-visible {
 }
 
 .tabs button[aria-selected='true'] {
-  border-color: var(--primary);
+  border-color: var(--accent);
   font-weight: 700;
 }
 
@@ -287,7 +287,7 @@ button:focus-visible {
 .context-menu [role='group'] + [role='group'] {
   margin-top: 4px;
   padding-top: 4px;
-  border-top: 1px solid #e2e2e8;
+  border-top: 1px solid var(--line);
 }
 
 .context-menu button {
@@ -326,8 +326,8 @@ button:focus-visible {
   outline: none;
   touch-action: none;
   user-select: none;
-  background-color: var(--workspace);
-  background-image: radial-gradient(circle, #c4c4cc 1px, transparent 1.5px);
+  background-color: var(--canvas);
+  background-image: radial-gradient(circle, var(--canvasDot) 1px, transparent 1.5px);
 }
 
 .outline {
@@ -455,7 +455,7 @@ button:focus-visible {
   gap: 4px;
   min-width: 0;
   padding: 0 12px;
-  border-bottom: 1px solid #d5d5dc;
+  border-bottom: 1px solid var(--line);
   background: var(--panel);
   white-space: nowrap;
 }
@@ -505,9 +505,9 @@ button:focus-visible {
 .colour-popover input[type='text'] {
   min-height: 26px;
   padding: 0 6px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
   border-radius: 6px;
-  background: #fff;
+  background: var(--field);
   color: inherit;
   font: inherit;
 }
@@ -528,7 +528,7 @@ button:focus-visible {
   width: 1px;
   height: 24px;
   margin: 0 4px;
-  background: #d5d5dc;
+  background: var(--line);
 }
 
 .popover-root {
@@ -850,13 +850,13 @@ button:focus-visible {
 .ruler-x {
   width: 100%;
   height: 20px;
-  border-bottom: 1px solid #d5d5dc;
+  border-bottom: 1px solid var(--line);
 }
 
 .ruler-y {
   width: 20px;
   height: 100%;
-  border-right: 1px solid #d5d5dc;
+  border-right: 1px solid var(--line);
 }
 
 .ruler path {
@@ -891,7 +891,7 @@ button:focus-visible {
 }
 
 .section-label {
-  fill: var(--text);
+  fill: #001828;
   font: 600 13px var(--font-body);
   cursor: move;
   user-select: none;
@@ -924,6 +924,7 @@ button:focus-visible {
 
 .export-dialog {
   width: 760px;
+  background: var(--panel);
   padding: 24px;
   border: 0;
   border-radius: 14px;
@@ -949,7 +950,7 @@ button:focus-visible {
 
 .export-dialog > p {
   margin: 0;
-  color: #b3261e;
+  color: var(--danger);
 }
 
 .export-preview {
@@ -1014,7 +1015,7 @@ button:focus-visible {
 
 .export-dialog footer button {
   padding: 9px 16px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
 }
 
 .export-dialog footer .primary {
@@ -1035,7 +1036,7 @@ button:focus-visible {
   width: 100%;
   height: 34px;
   padding: 0 10px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
   border-radius: 8px;
   font: inherit;
 }
@@ -1152,14 +1153,14 @@ button:focus-visible {
   justify-content: flex-end;
   gap: 8px;
   padding: 14px 24px;
-  border-top: 1px solid #d5d5dc;
+  border-top: 1px solid var(--line);
 }
 
 .dialog footer button,
 .dialog-body button {
   min-height: 36px;
   padding: 0 16px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
 }
 
 .dialog .primary {
@@ -1179,9 +1180,9 @@ button:focus-visible {
 .dialog select {
   min-height: 34px;
   padding: 4px 10px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field);
   color: inherit;
   font: inherit;
 }
@@ -1311,7 +1312,7 @@ button:focus-visible {
 
 .own-actions button {
   min-height: 30px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
   font-size: 12px;
 }
 
@@ -1403,7 +1404,7 @@ button:focus-visible {
   min-width: 0;
   height: 30px;
   padding: 0 7px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
   border-radius: 6px;
   font: inherit;
   font-size: 13px;
@@ -1417,7 +1418,7 @@ button:focus-visible {
   width: 100%;
   min-height: 32px;
   margin: 6px 0;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
 }
 
 .check {
@@ -1441,7 +1442,7 @@ button:focus-visible {
 .layer-sets {
   margin-top: 16px;
   padding: 0 8px;
-  border-top: 1px solid #d5d5dc;
+  border-top: 1px solid var(--line);
 }
 
 .layer-sets h3 {
@@ -1478,7 +1479,7 @@ button:focus-visible {
 
 .layer-set input:hover,
 .layer-set input:focus {
-  border-color: #c9c9d2;
+  border-color: var(--fieldLine);
 }
 
 .layer-set button {
@@ -1502,9 +1503,9 @@ button:focus-visible {
 
 .details select {
   min-height: 32px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
   border-radius: 6px;
-  background: #fff;
+  background: var(--field);
   font: inherit;
 }
 
@@ -1523,7 +1524,7 @@ button:focus-visible {
 .templates .tile {
   display: block;
   padding: 8px;
-  border: 1px solid #d5d5dc;
+  border: 1px solid var(--line);
   background: #fff;
 }
 
@@ -1559,7 +1560,7 @@ button:focus-visible {
 .versions li > svg {
   width: 96px;
   height: 60px;
-  border: 1px solid #d5d5dc;
+  border: 1px solid var(--line);
   border-radius: 6px;
   background: #fff;
 }
@@ -1603,7 +1604,7 @@ button:focus-visible {
   width: 100%;
   min-height: 30px;
   margin-top: 10px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
   font-size: 13px;
 }
 
@@ -1650,7 +1651,7 @@ button:focus-visible {
   width: 100%;
   padding: 16px 20px;
   border: 0;
-  border-bottom: 1px solid #d5d5dc;
+  border-bottom: 1px solid var(--line);
   outline: none;
   background: none;
   color: inherit;
@@ -1710,7 +1711,7 @@ button:focus-visible {
   min-width: 0;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
   border-radius: 6px;
   background: none;
   color: inherit;
@@ -1759,7 +1760,7 @@ button:focus-visible {
 .table-grid td {
   min-width: 90px;
   padding: 0;
-  border: 1px solid #c9c9d2;
+  border: 1px solid var(--fieldLine);
 }
 
 .table-grid td:last-child {
@@ -1786,4 +1787,22 @@ button:focus-visible {
   min-height: 24px;
   padding: 0;
   border: 0;
+}
+
+/* Library pictures and page previews are drawn for a light background. */
+[data-theme='dark'] .tile,
+[data-theme='dark'] .tile:hover {
+  background: #d6dee5;
+  color: #001828;
+}
+
+[data-theme='dark'] .tile:hover {
+  background: #fff;
+}
+
+.library input[type='search'],
+.export-dialog select,
+.section-name {
+  background: var(--field);
+  color: var(--text);
 }
