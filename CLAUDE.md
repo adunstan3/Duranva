@@ -4,6 +4,17 @@ Code repository: https://github.com/adunstan3/Duranva
 
 The agreed features are in [feature-list.md](feature-list.md). Colours, fonts and logos are in [branding](branding/).
 
+## Commands
+
+- `npm install`: install dependencies
+- `npm run dev`: run the app with live reload
+- `npm run typecheck` and `npm run lint`: static checks
+- `npm run test:e2e`: build the app and run the Playwright tests
+
+End-to-end tests must run without showing app windows on the user's screen. The test fixture sets `DURANVA_HEADLESS=1`, which keeps the window hidden. Launch the app through that fixture in every test.
+
+When checking the app by hand, drive it through Playwright too. Never take over the user's mouse, keyboard or screen.
+
 ## Git workflow
 
 1. Start each feature or fix on its own branch from an up-to-date `main`. Never commit directly to `main`. The only exception is the first commit, if the repository is empty.
