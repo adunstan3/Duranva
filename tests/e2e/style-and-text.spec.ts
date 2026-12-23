@@ -266,3 +266,14 @@ test('text can be struck through, or a list', async ({ page, app, folder, launch
   await page.getByRole('button', { name: 'Numbered list' }).click()
   await expect(shapes(page).first().locator('text')).toHaveCount(1)
 })
+
+test('new shapes are blue without a border, and a border colour gives them one', async ({ page }, testInfo) => {
+  await draw(page, 'Rectangle', [250, 200], [450, 320])
+  const shape = page.locator('.canvas [data-element-id] :is(rect, path)').first()
+  await expect(shape).toHaveAttribute('fill', '#C1D2DE')
+  await expect(page.getByLabel('Width', { exact: true })).toHaveValue('0')
+  await page.screenshot({ path: testInfo.outputPath('blue.png') })
+  await page.getByRole('button', { name: 'Border', exact: true }).click()
+  await page.getByRole('button', { name: 'Red', exact: true }).click()
+  await expect(page.getByLabel('Width', { exact: true })).toHaveValue('2')
+})
