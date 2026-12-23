@@ -45,7 +45,6 @@ export interface Settings {
 export const markings: readonly Marking[] = [
   { text: 'UNCLASSIFIED', colour: '#007A33' },
   { text: 'CUI', colour: '#502B85' },
-  { text: 'CONFIDENTIAL', colour: '#0033A0' },
   { text: 'SECRET', colour: '#C8102E' },
   { text: 'TOP SECRET', colour: '#FF8C00' }
 ]
