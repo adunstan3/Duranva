@@ -36,7 +36,7 @@ export function ImportButton() {
             <li>Pick PPTX to keep text and shapes editable, or SVG for an exact picture.</li>
             <li>Choose the file here. Several at once, or a ZIP from Canva, also work.</li>
           </ol>
-          <p>PowerPoint files work the same way.</p>
+          <p>PowerPoint files work the same way. To edit an SVG picture, right-click it and choose Turn into shapes.</p>
           <button type="button" className="primary" onClick={() => picker.current!.click()}>
             Choose files…
           </button>

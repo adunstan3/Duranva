@@ -597,6 +597,26 @@ export class Editor {
     return true
   }
 
+  /** Puts other elements where one was, together in a group with its name. */
+  replaceWithGroup(id: ElementId, elements: readonly SceneElement[]): void {
+    const { scene } = this.state
+    const old = scene.elements[id]
+    if (!old || elements.length === 0) return
+    const { parent, name, layerSet } = old
+    const group = { ...createElement('group', { x: 0, y: 0, width: 0, height: 0 }, name), parent, layerSet }
+    const index = scene.order.indexOf(id)
+    const added = [group, ...elements.map((e) => ({ ...e, parent: group.id }))]
+    const turns = old.rotation ? rotatePatches(elements, centreOf(old), old.rotation) : {}
+    this.commit(
+      [
+        { type: 'remove', id },
+        ...added.map((element, i): Operation => ({ type: 'add', element, index: index + i })),
+        ...Object.entries(turns).map(([turned, patch]): Operation => ({ type: 'update', id: turned, patch }))
+      ],
+      [group.id]
+    )
+  }
+
   /** Puts a picture behind everything on its page and locks it, as a map to draw on. */
   useAsBackground(): void {
     const ids = this.editableSelection()

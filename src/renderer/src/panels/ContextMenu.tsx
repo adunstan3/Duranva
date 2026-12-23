@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { commandGroups, type Command } from '../editor/commands'
+import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 
 export interface MenuPosition {
@@ -12,6 +13,7 @@ const rowHeight = 32
 
 export function ContextMenu({ position, onClose }: { position: MenuPosition; onClose: () => void }) {
   const { editor } = useEditor()
+  const { session } = useSession()
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export function ContextMenu({ position, onClose }: { position: MenuPosition; onC
               role="menuitem"
               onClick={() => {
                 onClose()
-                command.run(editor)
+                command.run(editor, session)
               }}
             >
               {command.label}

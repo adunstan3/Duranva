@@ -136,7 +136,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     if (svg.current?.hasPointerCapture(current.pointerId)) svg.current.releasePointerCapture(current.pointerId)
   }
 
-  const spaceHeld = useShortcuts(editor, () => gesture.current !== null, cancelGesture)
+  const spaceHeld = useShortcuts(editor, session, () => gesture.current !== null, cancelGesture)
 
   useEffect(() => {
     const element = svg.current!

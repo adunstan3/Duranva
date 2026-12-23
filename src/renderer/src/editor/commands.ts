@@ -1,3 +1,5 @@
+import type { DocumentSession } from '../document/session'
+import { selectedDrawing, turnIntoShapes } from '../import/toShapes'
 import { isLocked } from '../scene/tree'
 import type { Editor } from './editor'
 
@@ -6,7 +8,7 @@ export interface Command {
   /** As shown to the user, such as `Ctrl+Shift+G`. */
   readonly shortcut?: string
   readonly isAvailable: (editor: Editor) => boolean
-  readonly run: (editor: Editor) => void
+  readonly run: (editor: Editor, session: DocumentSession) => void
 }
 
 const hasSelection = (editor: Editor) => editor.getState().selection.length > 0
@@ -62,6 +64,11 @@ export const commandGroups = [
       label: 'Use as background',
       isAvailable: (e) => hasEditable(e) && e.selectedElements().every(({ kind }) => kind === 'image'),
       run: (e) => e.useAsBackground()
+    },
+    {
+      label: 'Turn into shapes',
+      isAvailable: (e) => selectedDrawing(e) !== null,
+      run: (e, session) => void turnIntoShapes(e, session).catch(session.report)
     }
   ],
   [
