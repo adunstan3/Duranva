@@ -87,7 +87,7 @@ function Workspace() {
           <PropertyBar />
           <SidePanel onMenu={setMenu} />
           <main className="workspace" aria-label="Canvas">
-            <MarkingStrip />
+            <MarkingStrip canChange />
             <div className="canvas-area">
               <Canvas onMenu={setMenu} />
               {map && <OverviewMap />}
@@ -95,7 +95,7 @@ function Workspace() {
               {dialog === 'find' && <FindPanel />}
               {dialog === 'spelling' && <SpellingPanel />}
             </div>
-            <MarkingStrip />
+            <MarkingStrip canChange />
           </main>
         </>
       ) : (
