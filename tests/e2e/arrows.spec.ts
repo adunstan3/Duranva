@@ -88,3 +88,28 @@ test('flattens a U-turn by dragging any part of its edge', async ({ page }, test
   await drag(page, [250, 350], [250, 204])
   await expect.poll(() => path(page)).toBe('M100 200L700 200')
 })
+
+test('moving a box only changes the part of the arrow next to it', async ({ page }, testInfo) => {
+  await drawTwo(page)
+  await draw(page, 'Arrow', [220, 150], [500, 350])
+  // Two bends that make a U once the corners are square.
+  await drag(page, [360, 250], [340, 190])
+  await drag(page, [420, 270], [400, 120])
+  await page.getByLabel('Route').selectOption('elbow')
+  await expect.poll(() => path(page)).toContain('Q')
+  const corners = async () => (await path(page)).split('L').slice(3)
+  const before = await corners()
+  expect(before.length).toBeGreaterThan(2)
+  await page.screenshot({ path: testInfo.outputPath('before.png') })
+
+  await page.mouse.click(...(await at(page, 800, 550)))
+  // Up, which used to shorten the U, then down past its bottom, which used to add a kink.
+  let from = 150
+  for (const to of [130, 320]) {
+    await drag(page, [160, from], [160, to])
+    await expect.poll(async () => Math.abs((await ends(page))[0]![1]! - to)).toBeLessThan(8)
+    expect(await corners()).toEqual(before)
+    await page.screenshot({ path: testInfo.outputPath(`to-${to}.png`) })
+    from = to
+  }
+})

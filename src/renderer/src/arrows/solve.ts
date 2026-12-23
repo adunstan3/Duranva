@@ -3,7 +3,7 @@ import type { Attachment, ElementId, ElementPatch, Scene, SceneElement } from '.
 import { completePatch } from '../text/layout'
 import { attachedPoint, canAttachTo, sideOf } from './attach'
 import { curve, elbowLegs, simplify } from './routing'
-import { squarePath } from './square'
+import { shapeAs, squarePath } from './square'
 
 type Lookup = (id: ElementId) => SceneElement | undefined
 export type Patches = Readonly<Record<ElementId, ElementPatch>>
@@ -70,15 +70,19 @@ export function completePatches(scene: Scene, patches: Patches): Patches {
     if (!changed.has(id) && !targets.some((target) => target && changed.has(target))) continue
 
     let next = lookup(id)!
+    // Hold the bends where they are, so that moving a shape only changes the stretches next to it.
+    if (!result[id] && arrow.route === 'elbow' && !arrow.squareFrom && arrow.points.length > 2) {
+      next = { ...next, ...shapeAs(arrow.path) }
+    }
     // When both shapes move together, the bends between them come along.
     const [a, b] = targets.map((target) => target && { from: scene.elements[target], to: lookup(target) })
     if (!result[id] && a && b && a.from && a.to && b.from && b.to && isShift(a.from, a.to) && isShift(b.from, b.to)) {
       const [dx, dy] = [a.to.x - a.from.x, a.to.y - a.from.y]
       if (b.to.x - b.from.x === dx && b.to.y - b.from.y === dy) {
-        next = { ...next, points: arrow.points.map((p) => ({ x: p.x + dx, y: p.y + dy })) }
+        next = { ...next, points: next.points.map((p) => ({ x: p.x + dx, y: p.y + dy })) }
       }
     }
-    result[id] = { ...result[id], ...solveArrow(next, lookup) }
+    result[id] = { ...result[id], squareFrom: next.squareFrom, ...solveArrow(next, lookup) }
   }
   return result
 }
