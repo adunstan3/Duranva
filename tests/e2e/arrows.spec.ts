@@ -76,3 +76,15 @@ test('labels an arrow and draws a plain line at a straight angle', async ({ page
   expect(end![1]).toBe(start![1])
   await page.screenshot({ path: testInfo.outputPath('label.png') })
 })
+
+test('flattens a U-turn by dragging any part of its edge', async ({ page }, testInfo) => {
+  await draw(page, 'Arrow', [100, 200], [700, 200])
+  await page.getByLabel('Route').selectOption('elbow')
+  // Pulling the middle down makes a U.
+  await drag(page, [400, 200], [400, 350])
+  await expect.poll(() => path(page)).toContain('350')
+  await page.screenshot({ path: testInfo.outputPath('u-turn.png') })
+  // Grabbed well away from its handle, and let go a little short of straight.
+  await drag(page, [250, 350], [250, 204])
+  await expect.poll(() => path(page)).toBe('M100 200L700 200')
+})

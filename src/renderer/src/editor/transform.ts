@@ -35,7 +35,13 @@ const tidyAngle = (degrees: number) => (Math.round((((degrees % 360) + 360) % 36
 export function rotatePatches(elements: readonly SceneElement[], centre: Point, degrees: number): Patches {
   return Object.fromEntries(
     elements.map((e): [string, ElementPatch] => {
-      if (e.kind === 'arrow') return [e.id, { points: e.points.map((p) => rotatePoint(p, centre, degrees)) }]
+      if (e.kind === 'arrow') {
+        const points = e.points.map((p) => rotatePoint(p, centre, degrees))
+        const quarters = degrees / 90
+        const swapped = e.squareFrom && (e.squareFrom === 'x' ? 'y' : 'x')
+        const squareFrom = !Number.isInteger(quarters) ? null : quarters % 2 === 0 ? e.squareFrom : swapped
+        return [e.id, { points, squareFrom }]
+      }
       const { x, y } = rotatePoint(centreOf(e), centre, degrees)
       return [e.id, { x: x - e.width / 2, y: y - e.height / 2, rotation: tidyAngle(e.rotation + degrees) }]
     })

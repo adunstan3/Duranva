@@ -965,11 +965,16 @@ button:focus-visible {
   fill-opacity: 1;
 }
 
-.arrow-handle.slide-x {
+.arrow-stretch {
+  stroke: transparent;
+  stroke-width: 14;
+}
+
+.slide-x {
   cursor: ew-resize;
 }
 
-.arrow-handle.slide-y {
+.slide-y {
   cursor: ns-resize;
 }
 

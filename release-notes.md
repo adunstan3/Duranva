@@ -4,3 +4,4 @@
 - The Help menu's version section is now called "Version and updates".
 - New drawings start as Unclassified, and every drawing's classification is now a strip along the top and bottom of the canvas.
 - Equations: add one with the √x button or the E key, and double-click it to change it.
+- Square-cornered arrows: drag any stretch, and it joins up with the next one when they line up. Double-click a dot to remove its stretch.

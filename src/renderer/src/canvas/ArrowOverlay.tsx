@@ -3,7 +3,7 @@ import { drawArrow } from '../arrows/drawing'
 import { handlesOf } from '../arrows/handles'
 import { toScreen, type Camera } from '../editor/camera'
 import type { Point } from '../scene/geometry'
-import type { ElementId, SceneElement } from '../scene/model'
+import type { SceneElement } from '../scene/model'
 import { outlineOf } from '../scene/outline'
 
 const onScreen = (camera: Camera, point: Point) => {
@@ -29,13 +29,13 @@ export function SnapOverlay({ snap, camera }: { snap: Snap; camera: Camera }) {
 
 interface Props {
   arrow: SceneElement
-  lookup: (id: ElementId) => SceneElement | undefined
   camera: Camera
   locked: boolean
 }
 
-export function ArrowOverlay({ arrow, lookup, camera, locked }: Props) {
+export function ArrowOverlay({ arrow, camera, locked }: Props) {
   const attachments = [arrow.startAttachment, arrow.endAttachment]
+  const handles = locked ? [] : handlesOf(arrow, camera.zoom)
   return (
     <g className="selection">
       <path
@@ -43,8 +43,13 @@ export function ArrowOverlay({ arrow, lookup, camera, locked }: Props) {
         data-testid="selection-box"
         d={drawArrow({ ...arrow, path: arrow.path.map((point) => onScreen(camera, point)) }).hitArea}
       />
-      {!locked &&
-        handlesOf(arrow, lookup, camera.zoom).map((handle, i) => {
+      {/* A stretch between two corners can be grabbed anywhere, not just by its handle. */}
+      {handles.map((handle, i) => {
+        if (handle.type !== 'slide' || !handle.line) return null
+        const [a, b] = handle.line.map((point) => onScreen(camera, point)) as [Point, Point]
+        return <line key={i} className={`arrow-stretch slide-${handle.axis}`} data-arrow-handle={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+      })}
+      {handles.map((handle, i) => {
           const { x, y } = onScreen(camera, handle.at)
           const isAttached = handle.type === 'end' && attachments[handle.index === 0 ? 0 : 1]
           const kind = handle.type === 'slide' ? `slide slide-${handle.axis}` : handle.type
