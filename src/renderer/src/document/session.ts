@@ -13,15 +13,18 @@ export interface SessionState {
   readonly location: Location | null
   readonly status: SaveStatus
   readonly error: string | null
+  /** Good news, shown for a few seconds. */
+  readonly message: string | null
 }
 
 const autosaveDelay = 1500
+const messageTime = 6000
 
 const failed = (error: unknown) => ({ status: 'failed' as const, message: String(error) })
 
 /** Opens, saves and autosaves the drawing in the editor. */
 export class DocumentSession {
-  private state: SessionState = { location: null, status: 'saved', error: null }
+  private state: SessionState = { location: null, status: 'saved', error: null, message: null }
   private savedScene: Scene = emptyScene
   private lastSeen: Scene = emptyScene
   private timer: ReturnType<typeof setTimeout> | undefined
@@ -70,6 +73,11 @@ export class DocumentSession {
   /** Tells the user about a problem that doesn't affect saving. */
   readonly report = (error: unknown): void => {
     this.set({ error: error instanceof Error ? error.message : String(error) })
+  }
+
+  tell(message: string): void {
+    this.set({ message })
+    setTimeout(() => this.state.message === message && this.set({ message: null }), messageTime)
   }
 
   dismissError(): void {

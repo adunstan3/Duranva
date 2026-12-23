@@ -4,8 +4,9 @@ import { DocumentSession } from './document/session'
 import { SessionContext, useSession } from './document/useSession'
 import { connectClipboard } from './editor/clipboard'
 import { Editor } from './editor/editor'
-import { EditorContext } from './editor/useEditor'
+import { EditorContext, useEditor } from './editor/useEditor'
 import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
+import { ExportDialog } from './panels/ExportDialog'
 import { HomeScreen } from './panels/HomeScreen'
 import { LayersPanel } from './panels/LayersPanel'
 import { Notices } from './panels/Notices'
@@ -38,6 +39,7 @@ function onFileShortcut(event: KeyboardEvent): void {
 
 function Workspace() {
   const { state } = useSession()
+  const { dialog } = useEditor().state
   const [menu, setMenu] = useState<MenuPosition | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
 
@@ -64,6 +66,7 @@ function Workspace() {
         <HomeScreen />
       )}
       <Notices />
+      {state.location && dialog === 'export' && <ExportDialog />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>
   )

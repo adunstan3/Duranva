@@ -31,6 +31,19 @@ export interface SaveRequest {
   readonly overwriteChanges?: boolean
 }
 
+export type ExportType = 'png' | 'pdf' | 'svg'
+
+export interface ExportFile {
+  /** Without its extension. */
+  readonly name: string
+  readonly data: Uint8Array
+}
+
+export type ExportResult =
+  | { readonly status: 'done'; readonly path?: string }
+  | { readonly status: 'cancelled' }
+  | { readonly status: 'failed'; readonly message: string }
+
 /** The only surface the renderer can use to reach the desktop side of the app. */
 export interface DuranvaApi {
   getVersion(): Promise<string>
@@ -46,6 +59,12 @@ export interface DuranvaApi {
   writeDraft(id: string, data: Uint8Array): Promise<void>
   /** Moves a draft to the Recycle Bin, or deletes it once it has been saved as a file. */
   removeDraft(id: string, recycle: boolean): Promise<void>
+
+  /** Asks where to save one file, or for a folder to put several in. */
+  exportFiles(type: ExportType, files: readonly ExportFile[]): Promise<ExportResult>
+  exportPdf(name: string, html: string): Promise<ExportResult>
+  /** Opens the Windows print dialog. */
+  print(html: string, landscape: boolean): Promise<ExportResult>
 
   /** The file that Windows asked the app to open, if there is one waiting. */
   takeRequestedFile(): Promise<string | null>
@@ -64,6 +83,9 @@ export const channels = {
   readDraft: 'drafts:read',
   writeDraft: 'drafts:write',
   removeDraft: 'drafts:remove',
+  exportFiles: 'export:files',
+  exportPdf: 'export:pdf',
+  print: 'export:print',
   takeRequestedFile: 'files:take-requested',
   fileRequested: 'files:requested',
   closing: 'window:closing',

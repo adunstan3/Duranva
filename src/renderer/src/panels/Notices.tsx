@@ -16,7 +16,13 @@ export function Notices() {
       </div>
     )
   }
-  if (!state.error) return null
+  if (!state.error) {
+    return state.message ? (
+      <div className="notice good" role="note">
+        <span>{state.message}</span>
+      </div>
+    ) : null
+  }
   return (
     <div className="notice" role="alert">
       <span>{state.error}</span>

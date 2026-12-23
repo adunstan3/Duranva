@@ -42,6 +42,8 @@ import { movePatches, rotatePatches, type Patches } from './transform'
 
 export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image'>
 
+export type Dialog = 'export'
+
 export interface NewImage {
   readonly asset: string
   readonly name: string
@@ -62,6 +64,7 @@ export interface EditorState {
   readonly editing: { readonly element: SceneElement; readonly isNew: boolean } | null
   /** The image being cropped. */
   readonly cropping: ElementId | null
+  readonly dialog: Dialog | null
   readonly canUndo: boolean
   readonly canRedo: boolean
 }
@@ -87,6 +90,7 @@ export class Editor {
     preview: {},
     editing: null,
     cropping: null,
+    dialog: null,
     canUndo: false,
     canRedo: false
   }
@@ -122,7 +126,7 @@ export class Editor {
   load(scene: Scene): void {
     this.undoStack = []
     this.redoStack = []
-    this.set({ scene, selection: [], tool: 'select', preview: {}, editing: null })
+    this.set({ scene, selection: [], tool: 'select', preview: {}, editing: null, dialog: null })
     this.zoomToFit()
   }
 
@@ -487,6 +491,10 @@ export class Editor {
     const { scene } = this.state
     const available = scene.order.filter((id) => !isLocked(scene, id) && !isHidden(scene, id))
     this.set({ selection: outermost(scene, available), tool: 'select' })
+  }
+
+  openDialog(dialog: Dialog | null): void {
+    this.set({ dialog })
   }
 
   setTool(tool: Tool): void {
