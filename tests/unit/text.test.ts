@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { Editor } from '../../src/renderer/src/editor/editor'
+import { resizePatches } from '../../src/renderer/src/editor/transform'
 import { wrapText } from '../../src/renderer/src/text/layout'
 
 const wrap = (text: string, letters: number) => wrapText(text, letters, (t) => t.length)
@@ -30,4 +31,28 @@ it('changes a text box height with its font size', () => {
   editor.finishEditing()
   editor.styleSelection({ fontSize: 50 })
   expect(editor.selectedElements()[0]?.height).toBe(60)
+})
+
+it('keeps a text box taller than its words when it was made so', () => {
+  const editor = new Editor()
+  editor.startNewText({ x: 0, y: 0 }, 1000)
+  editor.setEditingText('hello')
+  editor.finishEditing()
+  const size = () => editor.selectedElements()[0]!
+  const resize = (handle: 's' | 'n', y: number) => {
+    editor.setPreview(resizePatches([size()], size(), handle, { x: 0, y }, false))
+    editor.commitPreview()
+  }
+  const bottom = () => size().y + size().height
+  resize('s', 100)
+  const tall = size().height
+  editor.styleSelection({ fontSize: 20 })
+  expect(size().height).toBe(tall)
+  // Dragging the top past the bottom stops at the words.
+  const before = bottom()
+  resize('n', 500)
+  expect(size().height).toBeCloseTo(24)
+  expect(bottom()).toBeCloseTo(before)
+  editor.styleSelection({ fontSize: 10 })
+  expect(size().height).toBeCloseTo(12)
 })

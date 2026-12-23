@@ -317,7 +317,7 @@ export function PropertyBar() {
           {icon}
         </button>
       ))}
-      {elements.some((e) => e.kind !== 'text' && e.kind !== 'arrow' && e.kind !== 'section' && e.kind !== 'symbol' && e.kind !== 'coverage') && (
+      {elements.some((e) => e.kind !== 'arrow' && e.kind !== 'section' && e.kind !== 'symbol' && e.kind !== 'coverage') && (
         <select
           aria-label="Vertical position"
           value={shown.verticalAlign}

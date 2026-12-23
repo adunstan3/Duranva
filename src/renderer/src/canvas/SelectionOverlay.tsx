@@ -25,19 +25,20 @@ const turned = (handle: Handle, rotation: number): Handle =>
 interface HandlesProps {
   box: Bounds
   rotation: number
-  /** Leaves out the top and bottom handles. */
-  sidesOnly?: boolean
   cornersOnly?: boolean
+  /** Leaves out the corners instead of the sides of a small box, such as a line of text. */
+  prefersSides?: boolean
 }
 
-export function ResizeHandles({ box, rotation, sidesOnly = false, cornersOnly = false }: HandlesProps) {
+export function ResizeHandles({ box, rotation, prefersSides = false, cornersOnly = false }: HandlesProps) {
   return handles.map((handle) => {
     const horizontal = handle === 'n' || handle === 's'
     const vertical = handle === 'e' || handle === 'w'
-    if (horizontal && sidesOnly) return null
     if ((horizontal || vertical) && cornersOnly) return null
     // Side handles would cover the corners of a very small box.
-    if ((horizontal && box.width < 40) || (vertical && box.height < 40)) return null
+    const isTight = (size: number) => size < (prefersSides ? handleSize * 2.5 : 40)
+    if (!prefersSides && ((horizontal && isTight(box.width)) || (vertical && isTight(box.height)))) return null
+    if (prefersSides && !horizontal && !vertical && (isTight(box.width) || isTight(box.height))) return null
     const { x, y } = handlePosition(box, handle)
     return (
       <rect
@@ -108,7 +109,7 @@ export function SelectionOverlay({ elements, camera, locked }: Props) {
         <ResizeHandles
           box={box}
           rotation={rotation}
-          sidesOnly={only?.kind === 'text'}
+          prefersSides={only?.kind === 'text'}
           cornersOnly={only?.kind === 'symbol' || only?.kind === 'coverage'}
         />
       )}
