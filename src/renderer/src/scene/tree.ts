@@ -30,11 +30,15 @@ export function ancestorsOf(scene: Scene, id: ElementId): ElementId[] {
   return ancestors
 }
 
-const hasOrInherits = (scene: Scene, id: ElementId, flag: 'locked' | 'hidden') =>
-  [id, ...ancestorsOf(scene, id)].some((each) => scene.elements[each]![flag])
-
-export const isLocked = (scene: Scene, id: ElementId) => hasOrInherits(scene, id, 'locked')
-export const isHidden = (scene: Scene, id: ElementId) => hasOrInherits(scene, id, 'hidden')
+export const isLocked = (scene: Scene, id: ElementId) =>
+  [id, ...ancestorsOf(scene, id)].some((each) => scene.elements[each]!.locked)
+export function isHidden(scene: Scene, id: ElementId): boolean {
+  const hiddenSets = scene.settings.layerSets.filter((set) => set.hidden)
+  return [id, ...ancestorsOf(scene, id)].some((each) => {
+    const { hidden, layerSet } = scene.elements[each]!
+    return hidden || (layerSet !== null && hiddenSets.some((set) => set.id === layerSet))
+  })
+}
 
 /** The given elements and everything inside them, back to front. */
 export function withDescendants(scene: Scene, ids: readonly ElementId[]): ElementId[] {

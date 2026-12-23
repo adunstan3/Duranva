@@ -89,6 +89,8 @@ export interface SceneElement extends ElementStyle {
   readonly name: string
   /** The container this element is in. */
   readonly parent: ElementId | null
+  /** The layer set this belongs to, which can hide it. */
+  readonly layerSet: string | null
   readonly locked: boolean
   readonly hidden: boolean
   readonly x: number
