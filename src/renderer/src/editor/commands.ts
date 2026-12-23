@@ -89,6 +89,7 @@ export const commandGroups = [
 /** Things that act on the whole drawing, listed in the Tools menu. */
 export const toolCommands: readonly Command[] = [
   { label: 'Present', shortcut: 'F5', isAvailable: () => true, run: (e) => e.openDialog('present') },
+  { label: 'Add master page', isAvailable: () => true, run: (e) => e.addMaster() },
   { label: 'Map scale…', isAvailable: () => true, run: (e) => e.openDialog('scale') },
   { label: 'Add or update legend', isAvailable: hasLegendItems, run: (e) => e.addLegend() },
   { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') }

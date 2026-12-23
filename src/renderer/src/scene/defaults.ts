@@ -76,6 +76,8 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     showData: false,
     showDistance: false,
     format: 'free',
+    isMaster: false,
+    master: null,
     symbol: '',
     outline: '',
     asset: null,

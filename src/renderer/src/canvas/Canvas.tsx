@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { toCanvas, toScreen } from '../editor/camera'
 import { findSnap, type Snap } from '../arrows/attach'
 import { constrainAngle, dragHandle, handlesOf, tidyBends, type ArrowHandle } from '../arrows/handles'
@@ -21,6 +21,7 @@ import {
 } from '../scene/geometry'
 import { createElement } from '../scene/defaults'
 import type { ElementId, ElementKind, SceneElement } from '../scene/model'
+import { masterContents } from '../scene/masters'
 import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
 import { ArrowOverlay, SnapOverlay } from './ArrowOverlay'
 import { findOwnItem } from '../library/ownItems'
@@ -455,7 +456,16 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     >
       <g transform={`scale(${camera.zoom}) translate(${-camera.x} ${-camera.y})`}>
         {visibleElements(scene).map((element) => (
-          <ShapeView key={element.id} element={shown(element)} scale={scene.settings.scale} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} />
+          <Fragment key={element.id}>
+            <ShapeView element={shown(element)} scale={scene.settings.scale} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} />
+            {element.kind === 'section' && element.master && (
+              <g className="from-master">
+                {masterContents(scene, shown(element)).map((part) => (
+                  <ShapeView key={part.id} element={part} scale={scene.settings.scale} />
+                ))}
+              </g>
+            )}
+          </Fragment>
         ))}
         {scene.settings.marking &&
           visibleElements(scene)
