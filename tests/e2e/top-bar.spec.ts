@@ -20,7 +20,7 @@ test('every button in the top bar reacts to the mouse', async ({ page }, testInf
   await expect.poll(background).not.toBe(before)
 })
 
-test('the name is in the middle, and undo and redo are beside Record', async ({ page }, testInfo) => {
+test('the name is in the middle, and undo and redo are with the tools', async ({ page }, testInfo) => {
   const middle = () =>
     page.locator('.document-name').evaluate((name) => {
       const { left, right } = name.getBoundingClientRect()
@@ -28,13 +28,18 @@ test('the name is in the middle, and undo and redo are beside Record', async ({ 
     })
   await expect.poll(middle).toBeLessThan(1)
   await expect(page.locator('.bar-start .actions button')).toHaveText(['File', 'View', 'Layers', 'Library', 'Tools', 'Help'])
-  const [undo, redo, record] = await Promise.all(
-    ['Undo', 'Redo', 'Record'].map(async (name) => (await page.getByRole('button', { name, exact: true }).boundingBox())!.x)
+  const names = () => page.locator('.properties button').evaluateAll((all) => all.slice(0, 5).map((button) => button.getAttribute('aria-label')))
+  expect(await names()).toEqual(['Select', 'Pan', 'Undo', 'Redo', 'Rectangle'])
+  await page.screenshot({ path: testInfo.outputPath('tools.png') })
+  // The logo stands beside both bars.
+  const [logo, menus, tools] = await Promise.all(
+    ['.top-bar h1', '.top-bar', '.properties'].map(async (part) => (await page.locator(part).boundingBox())!)
   )
-  expect(undo).toBeLessThan(redo!)
-  expect(redo).toBeLessThan(record!)
-  expect(record! - redo!).toBeLessThan(70)
+  expect(logo).toMatchObject({ x: 0, y: 0, height: menus!.height + tools!.height })
   await draw(page, 'Rectangle', [300, 200], [500, 300])
+  // They stay at the left while something is selected.
+  expect((await names()).slice(0, 3)).toEqual(['Undo', 'Redo', 'Back to the tools'])
+  await page.screenshot({ path: testInfo.outputPath('selected.png') })
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.locator('.canvas [data-element-id]')).toHaveCount(0)
   await page.getByRole('button', { name: 'Redo' }).click()
@@ -58,7 +63,7 @@ test('the top bar is the title bar', async ({ app, page }, testInfo) => {
   const colours = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getTitle())
   await page.getByRole('button', { name: 'Tools', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Dark mode' }).click()
-  await expect.poll(colours).toBe(JSON.stringify({ color: '#03141F', symbolColor: '#FFFFFF', height: 52 }))
+  await expect.poll(colours).toBe(JSON.stringify({ color: '#03141F', symbolColor: '#FFFFFF', height: 32 }))
 
   // Everything still fits at the smallest size, clear of the window buttons.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1000, 600))

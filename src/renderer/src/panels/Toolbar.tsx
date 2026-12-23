@@ -6,6 +6,7 @@ import { usePreferences } from '../editor/preferences'
 import { useEditor } from '../editor/useEditor'
 import { importImages } from '../images/importImages'
 import { pageFormats, type PageFormat } from '../scene/model'
+import { UndoButtons } from './UndoButtons'
 import { usePopover } from './usePopover'
 
 const tools: { tool: Tool; label: string; icon: ReactNode }[] = [
@@ -74,24 +75,27 @@ export function Toolbar() {
   // Shown in the tooltips.
   usePreferences()
   const picker = useRef<HTMLInputElement>(null)
+  const button = ({ tool, label, icon }: (typeof tools)[number]) => (
+    <button
+      key={tool}
+      type="button"
+      aria-label={label}
+      aria-pressed={state.tool === tool}
+      title={label + keysHint(`${label} tool`)}
+      // Keep keyboard focus on the canvas when a tool is picked with the mouse.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => editor.setTool(tool)}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {icon}
+      </svg>
+    </button>
+  )
   return (
     <div className="toolbar" role="toolbar" aria-label="Tools">
-      {tools.map(({ tool, label, icon }) => (
-        <button
-          key={tool}
-          type="button"
-          aria-label={label}
-          aria-pressed={state.tool === tool}
-          title={label + keysHint(`${label} tool`)}
-          // Keep keyboard focus on the canvas when a tool is picked with the mouse.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => editor.setTool(tool)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            {icon}
-          </svg>
-        </button>
-      ))}
+      {tools.slice(0, 2).map(button)}
+      <UndoButtons />
+      {tools.slice(2).map(button)}
       <button type="button" aria-label="Equation" title={'Equation' + keysHint('Add equation…')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.startEquation()}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M2 13l3-1 4 8L13 4h9M14 11l6 8M20 11l-6 8" />

@@ -7,7 +7,7 @@
 - Right-click the classification banner to change the classification.
 - Layers and Library open from the top row, so the drawing has more room.
 - The Details panel is gone. Object data, real distances and master sections are in the right-click menu.
-- Undo and redo are at the right of the top row, beside Record.
+- The bars at the top are slimmer, with the logo beside both. Undo and redo are with the tools.
 - Radio, radar, wired and jammed links flow smoothly round corners.
 - The Link, Start, Route and End menus show a small picture of each choice.
 - Highlighter strokes no longer offer a fill.
