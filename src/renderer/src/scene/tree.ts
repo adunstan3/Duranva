@@ -1,3 +1,4 @@
+import { boundsOf, centreOf, unionBounds } from './geometry'
 import {
   applyOperations,
   type ElementId,
@@ -11,7 +12,7 @@ import {
  * Elements form a tree through `parent`. The drawing order lists each container directly before
  * everything inside it, so the whole tree can be drawn from one flat list.
  */
-export const isContainer = (kind: ElementKind) => kind === 'group'
+export const isContainer = (kind: ElementKind) => kind === 'group' || kind === 'section'
 
 type Parent = ElementId | null
 
@@ -47,9 +48,18 @@ export function outermost(scene: Scene, ids: readonly ElementId[]): ElementId[] 
   return scene.order.filter((id) => wanted.has(id) && !ancestorsOf(scene, id).some((a) => wanted.has(a)))
 }
 
-/** Groups have no appearance of their own. */
-export function drawablesIn(scene: Scene, ids: readonly ElementId[]): SceneElement[] {
+/** Everything that moves along with the given elements. Groups have no position of their own. */
+export function movablesIn(scene: Scene, ids: readonly ElementId[]): SceneElement[] {
   return withDescendants(scene, ids)
+    .map((id) => scene.elements[id]!)
+    .filter((e) => e.kind !== 'group')
+}
+
+/** What a selection looks like: groups stand for their members, but a section is just itself. */
+export function drawablesIn(scene: Scene, ids: readonly ElementId[]): SceneElement[] {
+  const wanted = new Set(ids)
+  return scene.order
+    .filter((id) => groupPath(scene, id).some((step) => wanted.has(step)))
     .map((id) => scene.elements[id]!)
     .filter((e) => e.kind !== 'group')
 }
@@ -171,6 +181,33 @@ export function ungroupOperations(scene: Scene, groups: readonly ElementId[]): O
   return [...moved, ...groups.map((id) => ({ type: 'remove' as const, id }))]
 }
 
+/** Where a new section goes: in front of other sections, but behind everything loose on the canvas. */
+export function newSectionIndex(scene: Scene): number {
+  const last = scene.order.findLast((id) => scene.elements[id]!.kind === 'section')
+  return last ? scene.order.indexOf(withDescendants(scene, [last]).at(-1)!) + 1 : 0
+}
+
+/** Puts things into the section they now lie on, or takes them out of one they've left. */
+export function rehomeOperations(scene: Scene, ids: readonly ElementId[]): Operation[] {
+  const sections = scene.order
+    .map((id) => scene.elements[id]!)
+    .filter((e) => e.kind === 'section' && !e.locked && !e.hidden)
+  const homes = new Map<ElementId, Parent>()
+  for (const unit of new Set(ids.map((id) => groupPath(scene, id)[0]!))) {
+    if (scene.elements[unit]!.kind === 'section' || isLocked(scene, unit)) continue
+    const bounds = unionBounds(drawablesIn(scene, [unit]).map(boundsOf))
+    if (!bounds) continue
+    const { x, y } = centreOf(bounds)
+    const home = sections.findLast((s) => x >= s.x && x <= s.x + s.width && y >= s.y && y <= s.y + s.height)
+    if ((home?.id ?? null) !== scene.elements[unit]!.parent) homes.set(unit, home?.id ?? null)
+  }
+  if (homes.size === 0) return []
+  return restructure(scene, (children) => {
+    for (const [key, list] of children) children.set(key, list.filter((id) => !homes.has(id)))
+    for (const id of scene.order) if (homes.has(id)) children.get(homes.get(id)!)!.push(id)
+  })
+}
+
 export type Arrangement = 'front' | 'forward' | 'backward' | 'back'
 
 /** Changes depth among siblings, so grouped elements stay in their group. */
@@ -206,6 +243,8 @@ export function moveInTreeOperations(
 ): Operation[] {
   const moving = outermost(scene, ids)
   if (withDescendants(scene, moving).includes(target)) return []
+  const goesInside = position === 'inside' || scene.elements[target]!.parent !== null
+  if (goesInside && moving.some((id) => scene.elements[id]!.kind === 'section')) return []
   const moved = restructure(scene, (children) => {
     for (const [key, list] of children) children.set(key, list.filter((id) => !moving.includes(id)))
     if (position === 'inside') children.get(target)!.push(...moving)

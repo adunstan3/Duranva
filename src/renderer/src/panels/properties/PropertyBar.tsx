@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEditor } from '../../editor/useEditor'
-import type { ArrowHead, ArrowRoute, ElementPatch, ElementStyle } from '../../scene/model'
+import { pageFormats, type ArrowHead, type ArrowRoute, type ElementPatch, type ElementStyle, type SceneElement } from '../../scene/model'
 import { resetCrop } from '../../images/crop'
 import { maximumSides, maximumStarDepth, minimumSides } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
@@ -51,7 +51,7 @@ export function PropertyBar() {
   }
 
   const hasShapes = elements.some((e) => e.kind !== 'arrow')
-  const hasText = elements.some((e) => e.kind !== 'image')
+  const hasText = elements.some((e) => e.kind !== 'image' && e.kind !== 'section')
   const shown = { ...front, ...state.preview[front.id] }
   const preview = (patch: ElementPatch) => editor.styleSelection(patch, true)
   const commit = (patch: ElementPatch) => editor.styleSelection(patch)
@@ -159,7 +159,7 @@ export function PropertyBar() {
           onCommit={(value) => commit({ opacity: Number(value) / 100 })}
         />
       </label>
-      {hasShapes && numberField('Rotation', 'rotation', 0, 359.9)}
+      {hasShapes && elements.every((e) => e.kind !== 'section') && numberField('Rotation', 'rotation', 0, 359.9)}
       {front.kind === 'image' && elements.length === 1 && (
         <>
           <button type="button" aria-pressed={state.cropping === front.id} onClick={() => editor.toggleCropping(front.id)}>
@@ -173,6 +173,24 @@ export function PropertyBar() {
             Uncrop
           </button>
         </>
+      )}
+      {front.kind === 'section' && elements.length === 1 && (
+        <select
+          aria-label="Page size"
+          value={front.format}
+          onChange={(event) => {
+            const format = event.target.value as SceneElement['format']
+            const size = format === 'free' ? null : pageFormats[format]
+            commit({ format, ...(size && { width: size.width, height: size.height }) })
+          }}
+        >
+          <option value="free">Any size</option>
+          {Object.entries(pageFormats).map(([format, { label }]) => (
+            <option key={format} value={format}>
+              {label}
+            </option>
+          ))}
+        </select>
       )}
       <AlignButton />
       {hasText && (
@@ -205,7 +223,7 @@ export function PropertyBar() {
           {icon}
         </button>
       ))}
-      {elements.some((e) => e.kind !== 'text' && e.kind !== 'arrow') && (
+      {elements.some((e) => e.kind !== 'text' && e.kind !== 'arrow' && e.kind !== 'section') && (
         <select
           aria-label="Vertical position"
           value={shown.verticalAlign}

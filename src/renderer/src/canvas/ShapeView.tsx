@@ -80,6 +80,13 @@ function Outline({ element }: { element: SceneElement }) {
       const radius = kind === 'text' ? 0 : Math.min(element.cornerRadius, w / 2, h / 2)
       return <rect {...common} x={x} y={y} width={w} height={h} rx={radius} />
     }
+    case 'section':
+      return (
+        <>
+          <rect {...common} x={x} y={y} width={w} height={h} />
+          <rect className="section-edge" data-export="skip" x={x} y={y} width={w} height={h} vectorEffect="non-scaling-stroke" />
+        </>
+      )
     case 'ellipse':
       return <ellipse {...common} cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} />
     case 'triangle':

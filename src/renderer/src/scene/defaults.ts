@@ -34,6 +34,8 @@ const textStyle: ElementStyle = {
 
 const imageStyle: ElementStyle = { ...shapeStyle, fill: 'transparent', strokeWidth: 0 }
 
+const sectionStyle: ElementStyle = { ...shapeStyle, fill: '#FFFFFF', strokeWidth: 0 }
+
 const arrowStyle: ElementStyle = {
   ...shapeStyle,
   fill: 'transparent',
@@ -42,7 +44,7 @@ const arrowStyle: ElementStyle = {
   endHead: 'triangle'
 }
 
-const styles: Partial<Record<ElementKind, ElementStyle>> = { text: textStyle, arrow: arrowStyle, image: imageStyle }
+const styles: Partial<Record<ElementKind, ElementStyle>> = { text: textStyle, arrow: arrowStyle, image: imageStyle, section: sectionStyle }
 
 export function createElement(kind: ElementKind, bounds: Bounds, name = ''): SceneElement {
   const style = styles[kind] ?? shapeStyle
@@ -59,6 +61,7 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     ...style,
     rotation: 0,
     text: '',
+    format: 'free',
     asset: null,
     crop: { x: 0, y: 0, width: 1, height: 1 },
     points,

@@ -29,6 +29,7 @@ import { dragCrop, slideImage } from '../images/crop'
 import { importImages } from '../images/importImages'
 import { CropOverlay } from './CropOverlay'
 import { Rulers } from './Rulers'
+import { SectionLabels, SectionNameField } from './SectionLabels'
 import { SelectionOverlay } from './SelectionOverlay'
 import { ShapeView } from './ShapeView'
 import { TextEditor } from './TextEditor'
@@ -41,6 +42,12 @@ const snapReach = 6
 const clickSize = { width: 160, height: 120 }
 const textWidth = 240
 
+const contains = (outer: Bounds, inner: Bounds) =>
+  inner.x >= outer.x &&
+  inner.y >= outer.y &&
+  inner.x + inner.width <= outer.x + outer.width &&
+  inner.y + inner.height <= outer.y + outer.height
+
 /** Settles on nearby eighths of a turn, or on steps of 15 degrees while Shift is held. */
 function snapAngle(degrees: number, inSteps: boolean): number {
   if (inSteps) return Math.round(degrees / 15) * 15
@@ -48,7 +55,8 @@ function snapAngle(degrees: number, inSteps: boolean): number {
   return Math.abs(degrees - nearest) < 3 ? nearest : degrees
 }
 
-const elementIdOf = (target: Element) => target.closest<SVGElement>('[data-element-id]')?.dataset.elementId
+const elementIdOf = (target: Element) => target.closest<SVGElement>('[data-section-label]')?.dataset.sectionLabel ??
+  target.closest<SVGElement>('[data-element-id]')?.dataset.elementId
 
 type Gesture = { pointerId: number; start: Point; last: Point; dragging: boolean } & (
   | { type: 'pan' }
@@ -59,7 +67,8 @@ type Gesture = { pointerId: number; start: Point; last: Point; dragging: boolean
   | { type: 'resize'; elements: readonly SceneElement[]; targets: readonly Bounds[]; bounds: Bounds; handle: Handle }
   | { type: 'rotate'; elements: readonly SceneElement[]; centre: Point }
   | { type: 'crop'; element: SceneElement; handle: Handle | null }
-  | { type: 'marquee'; initial: readonly ElementId[] }
+  /** Starting on an empty part of a section selects things in it. A plain click picks the section. */
+  | { type: 'marquee'; initial: readonly ElementId[]; section: ElementId | null }
 )
 
 function gridStyle(camera: { x: number; y: number; zoom: number }) {
@@ -82,6 +91,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const [dragBox, setDragBox] = useState<{ bounds: Bounds; kind: ElementKind | 'marquee' } | null>(null)
   const [panning, setPanning] = useState(false)
   const [snap, setSnap] = useState<Snap | null>(null)
+  const [renaming, setRenaming] = useState<ElementId | null>(null)
   const [guides, setGuides] = useState<readonly Guide[]>([])
   const { rulers } = usePreferences()
   const [drawnArrow, setDrawnArrow] = useState<SceneElement | null>(null)
@@ -171,6 +181,9 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const handle = target.dataset.handle as Handle | undefined
     const under = elementIdOf(target)
     const id = under && clickTarget(editor.getState().scene, under, selection)
+    // Drag a section by its name, or anywhere once it's selected.
+    const isBackdrop =
+      !!id && scene.elements[id]?.kind === 'section' && !selection.includes(id) && !target.dataset.sectionLabel
     const cropped = cropping && scene.elements[cropping]
 
     if (event.button === 1 || tool === 'hand' || spaceHeld) {
@@ -205,19 +218,19 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     } else if (target.dataset.rotate !== undefined) {
       const elements = editor.selectedElements()
       gesture.current = { ...base, type: 'rotate', elements, centre: centreOf(unionBounds(elements.map(boundsOf))!) }
-    } else if (id) {
+    } else if (id && !isBackdrop) {
       editor.stopCropping()
       const wasSelected = selection.includes(id)
       if (event.shiftKey) editor.toggleSelected(id)
       else if (!wasSelected) editor.select([id])
       // Clicking one of several selected shapes picks just that one, unless it turns into a drag.
       const clicked = wasSelected && !event.shiftKey ? id : null
-      const elements = editor.selectedElements()
+      const elements = editor.movingElements()
       gesture.current = { ...base, type: 'move', elements, targets: snapTargets(elements), clicked }
     } else {
       const initial = selection
       if (!event.shiftKey) editor.select([])
-      gesture.current = { ...base, type: 'marquee', initial }
+      gesture.current = { ...base, type: 'marquee', initial, section: isBackdrop ? id : null }
     }
   }
 
@@ -302,6 +315,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         const bounds = boundsFromDrag(from, to)
         const inside = visibleElements(scene)
           .filter((e) => !isLocked(scene, e.id) && boundsIntersect(bounds, boundsOf(e)))
+          // A section only counts when it's completely inside.
+          .filter((e) => e.kind !== 'section' || contains(bounds, e))
           .map((e) => clickTarget(scene, e.id, []))
         editor.select([...new Set(event.shiftKey ? [...current.initial, ...inside] : inside)])
         setDragBox({ bounds, kind: 'marquee' })
@@ -345,6 +360,10 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             : { x: from.x - clickSize.width / 2, y: from.y - clickSize.height / 2, ...clickSize }
         )
         editor.setTool('select')
+      }
+    } else if (current.type === 'marquee') {
+      if (!current.dragging && current.section) {
+        editor.select([...(event.shiftKey ? current.initial : []), current.section])
       }
     } else if (current.type === 'move' || current.type === 'resize' || current.type === 'rotate' || current.type === 'crop') {
       if (current.dragging) editor.commitPreview()
@@ -397,6 +416,10 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     // Pointer capture hides which shape was clicked, so look it up by position.
     const id = document.elementsFromPoint(event.clientX, event.clientY).map(elementIdOf).find(Boolean)
     if (!id || tool !== 'select') return
+    if (scene.elements[id]?.kind === 'section') {
+      if (grabbed instanceof SVGElement && grabbed.dataset.sectionLabel) setRenaming(id)
+      return
+    }
     const deeper = nextLevelTarget(scene, id, state.selection)
     if (deeper) editor.select([deeper])
     else editor.startEditing(id)
@@ -434,6 +457,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           </g>
         )}
       </g>
+      <SectionLabels sections={visibleElements(scene).filter((e) => e.kind === 'section').map(shown)} camera={camera} hidden={renaming} />
       {guides.map(({ axis, at, from, to }) => {
         const box = axis === 'x' ? { x: at, y: from, width: 0, height: to - from } : { x: from, y: at, width: to - from, height: 0 }
         const { x, y, width, height } = toScreen(camera, box)
@@ -458,6 +482,9 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       )}
       {outline && <rect className="marquee" {...toScreen(camera, outline)} />}
     </svg>
+    {renaming && scene.elements[renaming] && (
+      <SectionNameField section={scene.elements[renaming]} camera={camera} onDone={() => setRenaming(null)} />
+    )}
     {rulers && <Rulers camera={camera} view={state.view} selection={unionBounds(selected.map(shown).map(boundsOf))} />}
     {editing && <TextEditor key={editing.element.id} element={editing.element} camera={camera} />}
     </>
