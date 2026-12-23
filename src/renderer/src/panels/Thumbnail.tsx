@@ -11,7 +11,7 @@ export function Thumbnail({ scene }: { scene: Scene }) {
   return (
     <svg viewBox={`${x} ${y} ${width} ${height}`} aria-hidden="true">
       {target.elements.map((element) => (
-        <ShapeView key={element.id} element={element} scale={target.scale} />
+        <ShapeView key={element.id} element={element} />
       ))}
     </svg>
   )

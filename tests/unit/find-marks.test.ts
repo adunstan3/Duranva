@@ -9,17 +9,17 @@ const any = { matchCase: false }
 const words = (text: string, width: number) => ({ ...createElement('text', { x: 100, y: 50, width, height: 24 }, 'Text 1'), text, fontSize: 20, align: 'left' as const, verticalAlign: 'top' as const })
 
 it('marks every match where its letters are', () => {
-  const marks = findMarks(words('relay to Relay', 400), 'relay', any, null)
+  const marks = findMarks(words('relay to Relay', 400), 'relay', any)
   expect(marks.map(({ index, boxes }) => [index, boxes])).toEqual([
     [0, [{ x: 100, y: 50, width: 50, height: 24 }]],
     [1, [{ x: 190, y: 50, width: 50, height: 24 }]]
   ])
-  const [right] = findMarks({ ...words('to relay', 400), align: 'right' }, 'relay', any, null)
+  const [right] = findMarks({ ...words('to relay', 400), align: 'right' }, 'relay', any)
   expect(right!.boxes[0]!.x).toBe(450)
 })
 
 it('marks both parts of a match that runs on to the next line', () => {
-  const [mark, ...others] = findMarks(words('main relay alpha', 100), 'relay alpha', any, null)
+  const [mark, ...others] = findMarks(words('main relay alpha', 100), 'relay alpha', any)
   expect(others).toEqual([])
   expect(mark!.boxes).toEqual([
     { x: 150, y: 50, width: 50, height: 24 },
@@ -29,12 +29,12 @@ it('marks both parts of a match that runs on to the next line', () => {
 
 it('finds its way in cells and titles', () => {
   const table = { ...createElement('table', { x: 0, y: 0, width: 400, height: 100 }, 'Table 1'), cells: [['Site', 'Relay'], ['Relay', '']] }
-  const marks = findMarks(table, 'relay', any, null)
+  const marks = findMarks(table, 'relay', any)
   expect(marks).toHaveLength(2)
   expect(marks[0]!.boxes[0]!.x).toBeGreaterThan(marks[1]!.boxes[0]!.x)
   expect(marks[0]!.boxes[0]!.y).toBeLessThan(marks[1]!.boxes[0]!.y)
   const page = createElement('section', { x: 0, y: 0, width: 400, height: 100 }, 'North relay')
-  expect(findMarks(page, 'relay', any, null)).toEqual([{ index: 0, boxes: [], inTitle: { start: 6, end: 11 } }])
+  expect(findMarks(page, 'relay', any)).toEqual([{ index: 0, boxes: [], inTitle: { start: 6, end: 11 } }])
 })
 
 it('replaces one match and leaves the others', () => {

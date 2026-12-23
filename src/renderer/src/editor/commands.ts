@@ -1,7 +1,6 @@
 import type { DocumentSession } from '../document/session'
 import { openFeedback } from '../feedback/report'
 import { selectedDrawing, turnIntoShapes } from '../import/toShapes'
-import { canMeasure } from '../scene/labels'
 import { mastersIn } from '../scene/masters'
 import { isLocked } from '../scene/tree'
 import { pageFormats, type PageFormat } from '../scene/model'
@@ -33,10 +32,6 @@ const onlySelected = (editor: Editor) => {
   const { scene, selection } = editor.getState()
   return selection.length === 1 && hasEditable(editor) ? scene.elements[selection[0]!] : undefined
 }
-const measured = (editor: Editor, shown: boolean) =>
-  editor.getState().scene.settings.scale !== null &&
-  hasEditable(editor) &&
-  editor.selectedElements().every((e) => canMeasure(e) && e.showDistance === shown)
 const selectedPage = (editor: Editor) => {
   const element = onlySelected(editor)
   return element?.kind === 'section' ? element : undefined
@@ -146,8 +141,6 @@ export const commandGroups = [
     }
   ],
   [
-    { label: 'Show real distance', isAvailable: (e) => measured(e, false), run: (e) => e.styleSelection({ showDistance: true }) },
-    { label: 'Hide real distance', isAvailable: (e) => measured(e, true), run: (e) => e.styleSelection({ showDistance: false }) },
     {
       label: 'Use the master section',
       isAvailable: (e) => !!masterFor(e) && !mastersIn(e.getState().scene).some(({ id }) => id === selectedPage(e)?.master),
@@ -197,7 +190,6 @@ export const toolCommands: readonly Command[] = [
     }
   },
   { label: 'Add master section', isAvailable: () => true, run: (e) => e.addMaster() },
-  { label: 'Map scale', isAvailable: () => true, run: (e) => e.openDialog('scale') },
   { label: 'Add or update legend', isAvailable: hasLegendItems, run: (e) => e.addLegend() },
   { label: 'Version history', isAvailable: () => true, run: (e) => e.openDialog('versions') },
   {

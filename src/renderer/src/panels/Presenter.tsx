@@ -240,7 +240,7 @@ export function Presenter() {
         >
           <g transform={`scale(${camera.zoom}) translate(${-camera.x} ${-camera.y})`}>
             {elements.map((element) => (
-              <ShapeView key={element.id} element={element} scale={scene.settings.scale} />
+              <ShapeView key={element.id} element={element} />
             ))}
             {sections.map((page) => {
               const own = markingOf(page, scene.settings)

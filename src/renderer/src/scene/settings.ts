@@ -7,21 +7,6 @@ export interface Marking {
   readonly colour: string
 }
 
-export const distanceUnits = {
-  m: 'metres',
-  km: 'kilometres',
-  ft: 'feet',
-  mi: 'miles',
-  nmi: 'nautical miles'
-} as const
-export type DistanceUnit = keyof typeof distanceUnits
-
-export interface MapScale {
-  /** The real distance that one pixel stands for. */
-  readonly perPixel: number
-  readonly unit: DistanceUnit
-}
-
 /** Objects that are shown or hidden together. */
 export interface LayerSet {
   readonly id: string
@@ -35,8 +20,6 @@ export interface Settings {
   /** The name of the template this is. Null for an ordinary drawing. */
   readonly template: string | null
   readonly layerSets: readonly LayerSet[]
-  /** Turns lengths on the canvas into real distances. */
-  readonly scale: MapScale | null
   /** The classification shown at the top and bottom of every page, export and printout. Only missing from drawings made before every one had to have it. */
   readonly marking: Marking | null
 }
@@ -52,7 +35,7 @@ export const markings: readonly Marking[] = [
 /** Shown among the others, but it can't be chosen. */
 export const isUnavailable = (marking: Marking) => marking.text === 'TOP SECRET'
 
-export const defaultSettings: Settings = { marking: markings[0]!, scale: null, layerSets: [], template: null, versions: [] }
+export const defaultSettings: Settings = { marking: markings[0]!, layerSets: [], template: null, versions: [] }
 
 export const isColour = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
 
@@ -80,15 +63,12 @@ export function parseMarking(input: unknown): Marking | null {
 
 /** Rebuilds settings from a file, dropping anything that makes no sense. */
 export function parseSettings(input: unknown): Settings {
-  const { marking, scale, layerSets, template } = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
-  const { perPixel, unit } = (scale ?? {}) as Record<string, unknown>
-  const isScaled = typeof perPixel === 'number' && Number.isFinite(perPixel) && perPixel > 0 && typeof unit === 'string' && Object.hasOwn(distanceUnits, unit)
+  const { marking, layerSets, template } = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
   return {
     // Read separately, because each one holds a drawing of its own.
     versions: [],
     // A drawing without one stays unmarked until someone chooses.
     marking: parseMarking(marking),
-    scale: isScaled ? { perPixel, unit: unit as DistanceUnit } : null,
     layerSets: parseLayerSets(layerSets),
     template: typeof template === 'string' && template.trim() ? template.slice(0, 100) : null
   }

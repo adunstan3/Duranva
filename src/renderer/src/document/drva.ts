@@ -54,5 +54,5 @@ export function decodeDrawing(data: Uint8Array): Scene {
     const id = imageName.exec(name)?.[1]
     if (id) registerAsset(id, bytes)
   }
-  return sceneFromElements(parseElements(elements), { ...parseSettings(settings), versions: parseVersions((settings as { versions?: unknown } | undefined)?.versions) })
+  return sceneFromElements(parseElements(elements, settings), { ...parseSettings(settings), versions: parseVersions((settings as { versions?: unknown } | undefined)?.versions) })
 }

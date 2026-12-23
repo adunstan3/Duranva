@@ -35,6 +35,6 @@ export function parseVersions(input: unknown): Version[] {
     const { id, name, time, elements, settings } = (raw ?? {}) as Record<string, unknown>
     if (typeof id !== 'string' || seen.has(id) || typeof name !== 'string' || !Number.isFinite(time)) return []
     seen.add(id)
-    return [{ id, name, time: time as number, elements: parseElements(elements), settings: parseSettings(settings) }]
+    return [{ id, name, time: time as number, elements: parseElements(elements, settings), settings: parseSettings(settings) }]
   })
 }

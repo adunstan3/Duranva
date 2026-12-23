@@ -1,7 +1,5 @@
 import type { Bounds } from '../scene/geometry'
-import { labelled } from '../scene/labels'
 import type { SceneElement } from '../scene/model'
-import type { MapScale } from '../scene/settings'
 import { layoutText } from '../text/layout'
 import { lineSpacing, textWidth } from '../text/measure'
 import { layoutTable } from '../text/table'
@@ -42,10 +40,10 @@ function boxesFor({ start, end }: TextRange, { text, lines, style, left, right, 
 }
 
 /** Every match in an element, and where it's drawn. */
-export function findMarks(element: SceneElement, query: string, options: FindOptions, scale: MapScale | null): FindMark[] {
+export function findMarks(element: SceneElement, query: string, options: FindOptions): FindMark[] {
   const blocks: Block[] = []
   if (element.text) {
-    const { box, lines, lineHeight, indent } = layoutText(labelled(element, { scale }))
+    const { box, lines, lineHeight, indent } = layoutText(element)
     blocks.push({ text: element.text, lines, style: element, left: box.x + indent, right: box.x + box.width, top: box.y, lineHeight })
   }
   if (element.kind === 'table') {

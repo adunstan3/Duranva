@@ -5,6 +5,7 @@ import { applyOperations, arrowHeads, arrowRoutes, elementKinds, linkTypes, page
 import { maximumColumns, maximumRows } from '../text/table'
 import { maximumRings, maximumSides, maximumStarDepth, minimumSides } from './outline'
 import { defaultSettings, parseMarking } from './settings'
+import { withOlderLabels } from './legacy'
 import { isContainer, restructure } from './tree'
 
 const choices: Record<string, readonly string[]> = {
@@ -36,17 +37,11 @@ const ranges: Record<string, readonly [minimum: number, maximum: number]> = {
 
 const wholeNumbers = ['sides', 'rings']
 const maximumPoints = 1000
-const maximumFields = 200
 const outlinePattern = /^(?:M[-\d. e]+(?:[MLCQ][-\d. e]+|Z)*)?$/
 
 function isPoint(value: unknown): boolean {
   const { x, y } = (value ?? {}) as Record<string, unknown>
   return Number.isFinite(x) && Number.isFinite(y)
-}
-
-function isField(value: unknown): value is { name: string; value: string } {
-  const { name, value: content } = (value ?? {}) as Record<string, unknown>
-  return typeof name === 'string' && typeof content === 'string'
 }
 
 function areCells(rows: readonly unknown[]): boolean {
@@ -96,21 +91,11 @@ function isValid(key: string, value: unknown, fallback: unknown): boolean {
 }
 
 /**
- * Objects used to have data, which could show below their text. What showed becomes ordinary text.
- * The rest is dropped, so that a drawing never holds facts that nobody can see.
- */
-function textWithData({ text }: SceneElement, { kind, data, showData }: Record<string, unknown>): string {
-  if (showData !== true || kind === 'text' || kind === 'table') return text
-  if (!Array.isArray(data) || data.length > maximumFields || !data.every(isField)) return text
-  const lines = data.map(({ name, value }) => (name && value ? `${name}: ${value}` : name || value))
-  return [text, ...lines].filter(Boolean).join('\n')
-}
-
-/**
  * Rebuilds elements from a file or the clipboard. Unknown fields are dropped, missing or damaged
- * ones get defaults, and elements that make no sense are left out.
+ * ones get defaults, and elements that make no sense are left out. Older drawings also need their
+ * settings, to read what their arrows show.
  */
-export function parseElements(input: unknown): SceneElement[] {
+export function parseElements(input: unknown, settings?: unknown): SceneElement[] {
   if (!Array.isArray(input)) return []
   const seen = new Set<ElementId>()
   return input.flatMap((raw: unknown): SceneElement[] => {
@@ -125,7 +110,7 @@ export function parseElements(input: unknown): SceneElement[] {
     const element = { ...Object.fromEntries(
       Object.entries(defaults).map(([key, fallback]) => [key, isValid(key, source[key], fallback) ? source[key] : fallback])
     ), id: source.id, kind } as SceneElement
-    return [{ ...element, text: textWithData(element, source) }]
+    return [{ ...element, text: withOlderLabels(element.text, source, settings) }]
   })
 }
 

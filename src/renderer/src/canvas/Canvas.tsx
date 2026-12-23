@@ -663,11 +663,11 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       <g transform={`scale(${camera.zoom}) translate(${-camera.x} ${-camera.y})`}>
         {visibleElements(scene).map((element) => (
           <Fragment key={element.id}>
-            <ShapeView element={shown(element)} scale={scene.settings.scale} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} hiddenCell={editing?.cell && editing.element.id === element.id ? `${editing.cell.row} ${editing.cell.column}` : undefined} />
+            <ShapeView element={shown(element)} locked={isLocked(scene, element.id)} hideText={editing?.element.id === element.id} hiddenCell={editing?.cell && editing.element.id === element.id ? `${editing.cell.row} ${editing.cell.column}` : undefined} />
             {element.kind === 'section' && element.master && (
               <g className="from-master">
                 {masterContents(scene, shown(element)).map((part) => (
-                  <ShapeView key={part.id} element={part} scale={scene.settings.scale} />
+                  <ShapeView key={part.id} element={part} />
                 ))}
               </g>
             )}
@@ -679,7 +679,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             const marking = markingOf(page, scene.settings)
             return marking && <MarkingBands key={page.id} marking={marking} area={shown(page)} />
           })}
-        {state.find?.query && <FindHighlights elements={visibleElements(scene).map(shown)} find={state.find} scale={scene.settings.scale} />}
+        {state.find?.query && <FindHighlights elements={visibleElements(scene).map(shown)} find={state.find} />}
         {croppedNow && (
           <image
             className="cropped-away"
@@ -691,7 +691,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
           />
         )}
         {editing?.isNew && <ShapeView element={editing.element} hideText />}
-        {drawnArrow && <ShapeView element={drawnArrow} scale={scene.settings.scale} />}
+        {drawnArrow && <ShapeView element={drawnArrow} />}
         {stroke && <ShapeView element={stroke} />}
         {connection && (
           <g opacity={0.6}>

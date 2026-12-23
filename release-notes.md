@@ -8,3 +8,4 @@
 - In dark mode, the small labels above the settings of an object are brighter.
 - Right-click the bar of a section to give it its own classification. If that is higher than the drawing, you are asked first, and the drawing is raised with it.
 - Find and replace highlights the words it finds and goes to each one, also in the titles of sections. Replace changes only the highlighted one.
+- The map scale is gone. Distances that showed on arrows are now part of their text.

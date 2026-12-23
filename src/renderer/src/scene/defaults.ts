@@ -90,7 +90,6 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     text: '',
     cells: kind === 'table' ? blankCells(3, 3) : [],
     hasHeader: true,
-    showDistance: false,
     format: 'free',
     marking: null,
     isMaster: false,

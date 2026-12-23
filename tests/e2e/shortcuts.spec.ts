@@ -53,7 +53,7 @@ test('changes, moves and resets keyboard shortcuts', async ({ page }, testInfo) 
 test('shortcuts set under the older names of commands still work', async ({ page }) => {
   await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('duranva.preferences') ?? '{}')
-    localStorage.setItem('duranva.preferences', JSON.stringify({ ...saved, shortcuts: { 'Map scale…': 'F9', 'Dark mode': 'F8' } }))
+    localStorage.setItem('duranva.preferences', JSON.stringify({ ...saved, shortcuts: { 'Version history…': 'F9', 'Map scale…': 'F10', 'Dark mode': 'F8' } }))
   })
   await page.reload()
   await page.getByRole('button', { name: 'New drawing' }).click()
@@ -61,5 +61,5 @@ test('shortcuts set under the older names of commands still work', async ({ page
   await page.locator('.canvas').press('F8')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.locator('.canvas').press('F9')
-  await expect(page.getByRole('dialog', { name: 'Map scale' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Version history' })).toBeVisible()
 })
