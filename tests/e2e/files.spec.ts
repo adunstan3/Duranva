@@ -1,0 +1,133 @@
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { ElectronApplication, Page } from '@playwright/test'
+import { at, draw, expectBox, shapes } from './canvas'
+import { expect, firstPage, kill, test } from './fixtures'
+
+/** Answers the next Save or Open window, so that no real one appears. */
+const chooseFile = (app: ElectronApplication, path: string | null) =>
+  app.evaluate(({ dialog }, path) => {
+    dialog.showSaveDialog = async () => ({ canceled: !path, filePath: path ?? '' })
+    dialog.showOpenDialog = async () => ({ canceled: !path, filePaths: path ? [path] : [] })
+  }, path)
+
+const status = (page: Page) => page.getByRole('status')
+
+test('saves to one file, autosaves, and opens it again from the recent list', async ({ app, page, folder }) => {
+  const path = join(folder, 'Radar plan.drva')
+  await draw(page, 'Rectangle', [100, 100], [300, 200])
+  await page.mouse.dblclick(...(await at(page, 200, 150)))
+  await page.keyboard.type('Site A')
+  await page.keyboard.press('Escape')
+
+  await chooseFile(app, path.replace('.drva', ''))
+  await page.keyboard.press('Control+s')
+  await expect(page.getByText('Radar plan')).toBeVisible()
+  expect((await readFile(path)).subarray(0, 2).toString()).toBe('PK')
+
+  // From now on it saves by itself, with nothing left lying around.
+  await draw(page, 'Ellipse', [400, 100], [500, 200])
+  await expect(status(page)).toHaveText('Saved')
+  expect((await readdir(folder)).filter((name) => name !== 'profile')).toEqual(['Radar plan.drva'])
+  expect(await readdir(join(folder, 'profile', 'drafts')).catch(() => [])).toEqual([])
+
+  await page.getByRole('button', { name: 'Files' }).click()
+  await page.getByRole('button', { name: /Radar plan/ }).click()
+  await expect(shapes(page)).toHaveCount(2)
+  await expect(page.locator('tspan')).toHaveText('Site A')
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+})
+
+test('cancelling a save keeps the draft', async ({ app, page }) => {
+  await draw(page, 'Rectangle', [100, 100], [300, 200])
+  await chooseFile(app, null)
+  await page.keyboard.press('Control+s')
+  await expect(page.getByText('Untitled draft')).toBeVisible()
+  await expect(status(page)).toHaveText('Saved')
+  await expect(shapes(page)).toHaveCount(1)
+})
+
+test('recovers an unsaved drawing after a crash', async ({ app, page, launch }) => {
+  await draw(page, 'Diamond', [100, 100], [300, 200])
+  await expect(status(page)).toHaveText('Saved')
+  await kill(app)
+
+  const next = await firstPage(await launch())
+  await next.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /Untitled/ }).click()
+  await expectBox(shapes(next).first(), { x: 100, y: 100, width: 200, height: 100 })
+})
+
+test('saves the last change when the window is closed straight away', async ({ app, page, launch }) => {
+  await draw(page, 'Triangle', [100, 100], [300, 200])
+  const closed = app.waitForEvent('close')
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
+  await closed
+  const next = await firstPage(await launch())
+  await next.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /Untitled/ }).click()
+  await expect(shapes(next)).toHaveCount(1)
+})
+
+test('never overwrites a file that someone else has changed', async ({ app, page, folder }) => {
+  const path = join(folder, 'Shared.drva')
+  await draw(page, 'Rectangle', [100, 100], [300, 200])
+  await chooseFile(app, path)
+  await page.keyboard.press('Control+s')
+  await expect(status(page)).toHaveText('Saved')
+
+  await writeFile(path, 'their version')
+  await draw(page, 'Ellipse', [400, 100], [500, 200])
+  await expect(page.getByRole('alert')).toContainText('Someone else changed this file')
+  expect(await readFile(path, 'utf8')).toBe('their version')
+
+  await chooseFile(app, join(folder, 'Mine.drva'))
+  await page.getByRole('button', { name: /as a copy/ }).click()
+  await expect(page.getByText('Mine', { exact: true })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect(await readFile(path, 'utf8')).toBe('their version')
+})
+
+test('explains a damaged file and keeps the open drawing', async ({ app, page, folder }) => {
+  const path = join(folder, 'Broken.drva')
+  await writeFile(path, 'not a drawing')
+  await draw(page, 'Rectangle', [100, 100], [300, 200])
+  await chooseFile(app, path)
+  await page.keyboard.press('Control+o')
+  await expect(page.getByRole('alert')).toContainText('the file is damaged')
+  await expect(shapes(page)).toHaveCount(1)
+})
+
+test('opens a file passed by Windows, and one passed while running', async ({ app, page, folder, launch }) => {
+  const path = join(folder, 'Launch me.drva')
+  await draw(page, 'Rectangle', [100, 100], [300, 200])
+  await chooseFile(app, path)
+  await page.keyboard.press('Control+s')
+  await expect(status(page)).toHaveText('Saved')
+  await page.getByRole('button', { name: 'Files' }).click()
+
+  await app.evaluate(({ app }, path) => void app.emit('second-instance', {}, ['duranva.exe', path]), path)
+  await expect(shapes(page)).toHaveCount(1)
+  await kill(app)
+
+  const next = await firstPage(await launch(path))
+  await expect(next.getByText('Launch me')).toBeVisible()
+  await expect(shapes(next)).toHaveCount(1)
+})
+
+test('the page cannot reach files the user has not chosen', async ({ page, folder }) => {
+  const secret = join(folder, 'secret.drva')
+  await writeFile(secret, 'private')
+  const results = await page.evaluate(
+    async (path) => [
+      await window.duranva.openFile(path),
+      await window.duranva.saveFile({ path, suggestedName: 'x', data: new Uint8Array([1]) }),
+      await window.duranva.readDraft('../../secret').catch(() => 'refused')
+    ],
+    secret
+  )
+  expect(results).toEqual([
+    expect.objectContaining({ status: 'failed' }),
+    expect.objectContaining({ status: 'failed' }),
+    'refused'
+  ])
+  expect(await readFile(secret, 'utf8')).toBe('private')
+})

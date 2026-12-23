@@ -1,61 +1,80 @@
 import { useCallback, useEffect, useState } from 'react'
-import logo from '@branding/durandal-d-white.svg'
 import { Canvas } from './canvas/Canvas'
-import { Editor } from './editor/editor'
-import { EditorContext, useEditor } from './editor/useEditor'
+import { DocumentSession } from './document/session'
+import { SessionContext, useSession } from './document/useSession'
 import { connectClipboard } from './editor/clipboard'
+import { Editor } from './editor/editor'
+import { EditorContext } from './editor/useEditor'
 import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
+import { HomeScreen } from './panels/HomeScreen'
 import { LayersPanel } from './panels/LayersPanel'
+import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { Toolbar } from './panels/Toolbar'
+import { TopBar } from './panels/TopBar'
 import { ZoomControls } from './panels/ZoomControls'
 
 const editor = new Editor()
+const session = new DocumentSession(editor, window.duranva)
 
-function TopBar() {
-  const { editor, state } = useEditor()
-  const [version, setVersion] = useState('')
+window.duranva.onClosing(() => session.close())
 
-  useEffect(() => {
-    void window.duranva.getVersion().then(setVersion)
-  }, [])
+async function openRequestedFile(): Promise<void> {
+  const path = await window.duranva.takeRequestedFile()
+  if (path) await session.open(path)
+}
+window.duranva.onFileRequested(() => void openRequestedFile())
+void openRequestedFile()
 
-  return (
-    <header className="top-bar">
-      <img className="logo" src={logo} alt="Durandal" />
-      <h1>Duranva</h1>
-      <div className="history" onMouseDown={(event) => event.preventDefault()}>
-        <button type="button" title="Undo (Ctrl+Z)" disabled={!state.canUndo} onClick={() => editor.undo()}>
-          Undo
-        </button>
-        <button type="button" title="Redo (Ctrl+Y)" disabled={!state.canRedo} onClick={() => editor.redo()}>
-          Redo
-        </button>
-      </div>
-      {version && <span className="version">v{version}</span>}
-    </header>
-  )
+function onFileShortcut(event: KeyboardEvent): void {
+  if (!event.ctrlKey || event.altKey) return
+  const key = event.key.toLowerCase()
+  if (key === 's') void (event.shiftKey ? session.saveAs() : session.save())
+  else if (key === 'o' && !event.shiftKey) void session.open()
+  else if (key === 'n' && !event.shiftKey) void session.createNew()
+  else return
+  event.preventDefault()
 }
 
-export function App() {
+function Workspace() {
+  const { state } = useSession()
   const [menu, setMenu] = useState<MenuPosition | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
 
   useEffect(() => connectClipboard(editor), [])
+  useEffect(() => {
+    window.addEventListener('keydown', onFileShortcut, true)
+    return () => window.removeEventListener('keydown', onFileShortcut, true)
+  }, [])
 
   return (
-    <EditorContext value={editor}>
-      <div className="app">
-        <TopBar />
-        <PropertyBar />
-        <LayersPanel onMenu={setMenu} />
-        <main className="workspace" aria-label="Canvas">
-          <Canvas onMenu={setMenu} />
-          <Toolbar />
-          <ZoomControls />
-        </main>
-        {menu && <ContextMenu position={menu} onClose={closeMenu} />}
-      </div>
-    </EditorContext>
+    <div className={state.location ? 'app' : 'app at-home'}>
+      <TopBar />
+      {state.location ? (
+        <>
+          <PropertyBar />
+          <LayersPanel onMenu={setMenu} />
+          <main className="workspace" aria-label="Canvas">
+            <Canvas onMenu={setMenu} />
+            <Toolbar />
+            <ZoomControls />
+          </main>
+        </>
+      ) : (
+        <HomeScreen />
+      )}
+      <Notices />
+      {menu && <ContextMenu position={menu} onClose={closeMenu} />}
+    </div>
+  )
+}
+
+export function App() {
+  return (
+    <SessionContext value={session}>
+      <EditorContext value={editor}>
+        <Workspace />
+      </EditorContext>
+    </SessionContext>
   )
 }

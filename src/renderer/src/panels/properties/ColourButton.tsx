@@ -100,7 +100,7 @@ export function ColourButton({ label, value, allowNone, onPreview, onCommit }: P
                 if (isHex(typed)) onCommit(typed.toUpperCase())
               }}
             />
-            <button type="button" title="Save to My colours" onClick={() => saveColour(hex)}>
+            <button type="button" aria-label="Save to My colours" title="Save to My colours" onClick={() => saveColour(hex)}>
               Save
             </button>
           </div>

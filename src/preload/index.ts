@@ -3,7 +3,23 @@ import { channels, type DuranvaApi } from '../shared/api'
 
 const api: DuranvaApi = {
   getVersion: () => ipcRenderer.invoke(channels.getVersion),
-  paste: () => ipcRenderer.invoke(channels.paste)
+  paste: () => ipcRenderer.invoke(channels.paste),
+  listFiles: () => ipcRenderer.invoke(channels.listFiles),
+  openFile: (path) => ipcRenderer.invoke(channels.openFile, path),
+  saveFile: (request) => ipcRenderer.invoke(channels.saveFile, request),
+  forgetRecent: (path) => ipcRenderer.invoke(channels.forgetRecent, path),
+  readDraft: (id) => ipcRenderer.invoke(channels.readDraft, id),
+  writeDraft: (id, data) => ipcRenderer.invoke(channels.writeDraft, id, data),
+  removeDraft: (id, recycle) => ipcRenderer.invoke(channels.removeDraft, id, recycle),
+  takeRequestedFile: () => ipcRenderer.invoke(channels.takeRequestedFile),
+  onFileRequested: (listener) => void ipcRenderer.on(channels.fileRequested, () => listener()),
+  onClosing: (save) =>
+    void ipcRenderer.on(channels.closing, () => {
+      void save().then(
+        () => ipcRenderer.send(channels.readyToClose, null),
+        (error: unknown) => ipcRenderer.send(channels.readyToClose, String(error))
+      )
+    })
 }
 
 contextBridge.exposeInMainWorld('duranva', api)

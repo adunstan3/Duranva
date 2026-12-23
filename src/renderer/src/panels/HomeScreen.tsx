@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react'
+import type { DraftInfo, FileInfo } from '../../../shared/api'
+import { useSession } from '../document/useSession'
+
+const formatDate = (time: number) =>
+  new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
+export function HomeScreen() {
+  const { session } = useSession()
+  const [files, setFiles] = useState<{ recent: FileInfo[]; drafts: DraftInfo[] } | null>(null)
+  const refresh = () => void window.duranva.listFiles().then(setFiles)
+  useEffect(refresh, [])
+
+  return (
+    <main className="home" aria-label="Home">
+      <div className="home-actions">
+        <button type="button" className="primary" onClick={() => void session.createNew()}>
+          New drawing
+        </button>
+        <button type="button" onClick={() => void session.open()}>
+          Open a file…
+        </button>
+      </div>
+
+      {files && files.drafts.length > 0 && (
+        <section aria-label="Drafts">
+          <h2>Drafts</h2>
+          <p>Kept safe on this computer, but not saved to a file yet.</p>
+          <ul>
+            {files.drafts.map(({ id, modified }) => (
+              <li key={id}>
+                <button type="button" className="file" onClick={() => void session.openDraft(id)}>
+                  <b>Untitled</b>
+                  <span>{formatDate(modified)}</span>
+                </button>
+                <button
+                  type="button"
+                  title="Move this draft to the Recycle Bin"
+                  onClick={() => void window.duranva.removeDraft(id, true).then(refresh)}
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-label="Recent files">
+        <h2>Recent files</h2>
+        {files?.recent.length === 0 && <p>Drawings you save or open will appear here.</p>}
+        <ul>
+          {files?.recent.map(({ path, name, modified }) => (
+            <li key={path}>
+              <button type="button" className="file" title={path} onClick={() => void session.open(path)}>
+                <b>{name}</b>
+                <span>{formatDate(modified)}</span>
+                <span className="path">{path}</span>
+              </button>
+              <button
+                type="button"
+                title="Take this off the list. The file stays where it is."
+                onClick={() => void window.duranva.forgetRecent(path).then(refresh)}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  )
+}

@@ -89,6 +89,14 @@ export class Editor {
 
   // Document
 
+  /** Replaces the drawing and forgets the history of the previous one. */
+  load(scene: Scene): void {
+    this.undoStack = []
+    this.redoStack = []
+    this.set({ scene, selection: [], tool: 'select', preview: {}, editing: null })
+    this.zoomToFit()
+  }
+
   /** Makes one undoable change, however many operations it contains. */
   commit(operations: readonly Operation[], selection = this.state.selection): void {
     if (operations.length === 0) return this.set({ preview: {}, selection })
@@ -344,7 +352,7 @@ export class Editor {
 
   zoomToFit(): void {
     const bounds = unionBounds(visibleElements(this.state.scene))
-    this.set({ camera: bounds ? fitBounds(bounds, this.view) : defaultCamera })
+    this.set({ camera: bounds && this.view.width > 0 ? fitBounds(bounds, this.view) : defaultCamera })
   }
 
   private viewCentre(): Point {
