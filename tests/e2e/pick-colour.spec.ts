@@ -7,8 +7,10 @@ test('takes a colour from the drawing', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Orange', exact: true }).click()
   await draw(page, 'Ellipse', [450, 200], [550, 260])
   await page.getByRole('button', { name: 'Fill', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Pick from the drawing' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Pick a colour' }).click()
   const pick = async () => {
-    await page.getByRole('button', { name: 'Pick from the drawing' }).click()
+    await page.getByRole('button', { name: 'Dropper' }).click()
     await page.locator('.colour-picker').waitFor()
   }
   const fill = shapes(page).nth(1).locator('ellipse')
@@ -22,6 +24,18 @@ test('takes a colour from the drawing', async ({ page }, testInfo) => {
   await page.mouse.move(...(await at(page, 300, 230)))
   await expect(page.locator('.colour-picker span')).toHaveText('#F57C00')
   await page.screenshot({ path: testInfo.outputPath('pick.png') })
+  // On the edge of the shape, the enlarged pixels show both sides, and the one in the middle is the one taken.
+  const lens = () =>
+    page.locator('.colour-picker canvas').evaluate((canvas: HTMLCanvasElement) => {
+      const context = canvas.getContext('2d')!
+      const pixel = canvas.width / 11
+      return [0, 5, 10].map((column) => [...context.getImageData((column + 0.5) * pixel, canvas.height / 2, 1, 1).data.slice(0, 3)].join())
+    })
+  await page.mouse.move(...(await at(page, 252, 230)))
+  await page.screenshot({ path: testInfo.outputPath('edge.png') })
+  await expect.poll(async () => (await lens()).slice(1)).toEqual(['245,124,0', '245,124,0'])
+  expect((await lens())[0]).not.toBe('245,124,0')
+  await page.mouse.move(...(await at(page, 300, 230)))
   await page.mouse.down()
   await page.mouse.up()
   await expect(fill).toHaveAttribute('fill', '#F57C00')

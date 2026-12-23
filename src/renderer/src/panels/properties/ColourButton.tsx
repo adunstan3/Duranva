@@ -79,13 +79,6 @@ export function ColourButton({ label, value, allowNone, onPreview, onCommit }: P
           {swatches(standard)}
           {saved.length > 0 && <h3>My colours</h3>}
           {saved.length > 0 && swatches(saved.map((colour) => ({ name: colour, hex: colour })), forgetColour)}
-          <button
-            type="button"
-            className="pick-colour"
-            onClick={dropper}
-          >
-            Pick from the drawing
-          </button>
           {showsPicker && <ColourPicker value={hex} isPicking={isPicking} onDropper={dropper} onPreview={onPreview} onCommit={onCommit} />}
           <div className="custom-colour">
             <button

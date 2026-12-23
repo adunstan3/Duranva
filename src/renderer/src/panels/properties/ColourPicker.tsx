@@ -56,7 +56,8 @@ export function ColourPicker({ value, isPicking, onDropper, onPreview, onCommit 
       <div className="hues">
         <button type="button" aria-label="Dropper" aria-pressed={isPicking} title="Take a colour from the window" onClick={onDropper}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 20l1-4 9-9 3 3-9 9zM12 5l7 7M15 8l3-3a2 2 0 0 1 3 3l-3 3" />
+            {/* Drawn upright, so that the bulb, the collar and the tube are exactly in line. */}
+            <path d="M9.5 6.5V3a2.5 2.5 0 0 1 5 0v3.5M7 6.5h10M9.5 6.5v12l2.5 4.5 2.5-4.5v-12" transform="rotate(45 12 12)" />
           </svg>
         </button>
         <LiveInput
