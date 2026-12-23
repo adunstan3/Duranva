@@ -56,11 +56,13 @@ test('locks and hides', async ({ page }) => {
   await expect(shapes(page)).toHaveCount(3)
 })
 
-test('locks in place with the button beside the handles', async ({ page }, testInfo) => {
+test('locks in place with the button in the details', async ({ page }, testInfo) => {
   await draw(page, 'Rectangle', [200, 150], [400, 300])
   const lock = page.getByRole('button', { name: 'Lock', exact: true })
   const unlock = page.getByRole('button', { name: 'Unlock', exact: true })
   await page.screenshot({ path: testInfo.outputPath('unlocked.png') })
+  await expect(page.getByRole('toolbar', { name: 'Properties' }).getByRole('button', { name: 'Lock', exact: true })).toBeVisible()
+  await expect(page.locator('.canvas').getByRole('button', { name: 'Lock', exact: true })).toHaveCount(0)
   await lock.click()
   await expect(unlock).toBeVisible()
   await expect(page.locator('.handle')).toHaveCount(0)

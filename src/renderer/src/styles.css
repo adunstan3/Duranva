@@ -785,6 +785,12 @@ button:focus-visible {
   background: var(--workspace);
 }
 
+.field-row .is-locked,
+.field-row .is-locked:hover:enabled {
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
 .field-row button:disabled {
   opacity: 0.4;
   cursor: default;
@@ -2071,35 +2077,6 @@ input.document-name {
 .versions span {
   opacity: 0.7;
   font-size: 13px;
-}
-
-.lock-button {
-  cursor: pointer;
-}
-
-.lock-button circle {
-  fill: #fff;
-  stroke: var(--primary);
-  stroke-width: 1.5;
-}
-
-.lock-button path {
-  fill: none;
-  stroke: var(--primary);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-
-.lock-button.locked circle,
-.lock-button:hover circle {
-  fill: var(--primary);
-}
-
-.lock-button.locked path,
-.lock-button:hover path {
-  stroke: #fff;
 }
 
 .connect-handle circle {
