@@ -1,31 +1,36 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 import { elementsInOrder } from '../scene/model'
 import { steps } from './steps'
 import { endTutorial, goToStep, useTutorialStep } from './progress'
 
-/** Follows something in the window, which can move, appear or go away at any time. */
+const gap = 4
+
+/** Stays around something in the window, which can move, appear or go away at any time. */
 function Ring({ target }: { target: string }) {
-  const [box, setBox] = useState<DOMRect | null>(null)
-  useEffect(() => {
-    const measure = () => {
-      const next = document.querySelector(target)?.getBoundingClientRect() ?? null
-      setBox((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next))
-    }
-    measure()
-    const timer = setInterval(measure, 100)
-    return () => clearInterval(timer)
+  const ring = useRef<HTMLDivElement>(null)
+  const follow = useCallback(() => {
+    const box = document.querySelector(target)?.getBoundingClientRect()
+    const { style } = ring.current!
+    style.display = box ? '' : 'none'
+    if (!box) return
+    style.left = `${box.x - gap}px`
+    style.top = `${box.y - gap}px`
+    style.width = `${box.width + gap * 2}px`
+    style.height = `${box.height + gap * 2}px`
   }, [target])
-  const gap = 4
-  return (
-    box && (
-      <div
-        className="tutorial-ring"
-        style={{ left: box.x - gap, top: box.y - gap, width: box.width + gap * 2, height: box.height + gap * 2 }}
-      />
-    )
-  )
+  // With every change to the drawing, so that it moves in the same frame as whatever it's around.
+  useLayoutEffect(follow)
+  // For everything else that moves, such as when a panel opens or the window changes size.
+  useEffect(() => {
+    let frame = requestAnimationFrame(function next() {
+      follow()
+      frame = requestAnimationFrame(next)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [follow])
+  return <div ref={ring} className="tutorial-ring" />
 }
 
 /** Walks through the basics. Nothing is blocked, so each thing can be tried straight away. */

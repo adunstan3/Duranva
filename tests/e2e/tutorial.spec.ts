@@ -47,10 +47,55 @@ test('walks through the basics the first time, and is in the Help menu after tha
   await press(page, 'Next')
 
   await expect(title).toHaveText('Connect it')
-  await expect(page.locator('.tutorial-ring')).toHaveCount(0)
+  await expect(page.locator('.tutorial-ring')).toBeHidden()
   await page.mouse.click(...(await at(page, 520, 270)))
   await isRinged('.connect-handle')
   await page.screenshot({ path: testInfo.outputPath('connect.png') })
+  // It stays on the button while the shape is dragged, in every frame that's drawn.
+  await page.evaluate(() => {
+    const middle = (selector: string) => {
+      const { x, y, width, height } = document.querySelector(selector)!.getBoundingClientRect()
+      return { x: x + width / 2, y: y + height / 2 }
+    }
+    const seen = { frames: 0, moved: 0, furthest: 0 }
+    Object.assign(window, { seen })
+    const start = middle('.connect-handle')
+    const look = () => {
+      const [ring, button] = [middle('.tutorial-ring'), middle('.connect-handle')]
+      seen.frames++
+      seen.moved = Math.max(seen.moved, Math.hypot(button.x - start.x, button.y - start.y))
+      seen.furthest = Math.max(seen.furthest, Math.hypot(ring.x - button.x, ring.y - button.y))
+    }
+    // After everything else in the frame, just before it's drawn.
+    const watcher = new ResizeObserver(() => {
+      look()
+      probe.style.width = `${(seen.frames % 2) + 1}px`
+    })
+    const probe = document.createElement('i')
+    probe.style.cssText = 'position:fixed;width:1px;height:1px'
+    document.body.append(probe)
+    const next = () => {
+      if (!probe.isConnected) return
+      watcher.unobserve(probe)
+      watcher.observe(probe)
+      requestAnimationFrame(next)
+    }
+    next()
+    Object.assign(window, { stopLooking: () => probe.remove() })
+  })
+  await page.mouse.move(...(await at(page, 520, 270)))
+  await page.mouse.down()
+  await page.mouse.move(...(await at(page, 620, 330)), { steps: 25 })
+  await page.mouse.move(...(await at(page, 520, 270)), { steps: 25 })
+  await page.mouse.up()
+  const seen = await page.evaluate(() => {
+    const { seen, stopLooking } = window as unknown as { seen: { frames: number; moved: number; furthest: number }; stopLooking: () => void }
+    stopLooking()
+    return seen
+  })
+  expect(seen.frames).toBeGreaterThan(5)
+  expect(seen.moved).toBeGreaterThan(80)
+  expect(seen.furthest).toBeLessThan(1)
   await page.mouse.click(...(await at(page, 722, 310)))
   await expect(done).toHaveText('✓ Done')
   await press(page, 'Next')
