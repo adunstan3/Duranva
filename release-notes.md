@@ -9,3 +9,4 @@
 - The Details panel is gone. Object data, real distances and master sections are in the right-click menu.
 - Undo and redo are at the right of the top row, beside Record.
 - Radio, radar, wired and jammed links flow smoothly round corners.
+- The Link, Start, Route and End menus show a small picture of each choice.

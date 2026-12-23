@@ -85,8 +85,10 @@ export interface ArrowDrawing {
   readonly heads: readonly HeadDrawing[]
 }
 
+type DrawnArrow = Pick<SceneElement, 'path' | 'route' | 'link' | 'startHead' | 'endHead' | 'strokeWidth'>
+
 /** Heads are drawn as ordinary shapes rather than SVG markers, which other programs often ignore. */
-export function drawArrow({ path, route, link, startHead, endHead, strokeWidth }: SceneElement): ArrowDrawing {
+export function drawArrow({ path, route, link, startHead, endHead, strokeWidth }: DrawnArrow): ArrowDrawing {
   const total = lengthOf(path)
   const size = Math.min(6 + strokeWidth * 3.5, Math.max(strokeWidth, total * 0.45))
   // The line stops inside a solid head, so its square end never pokes out past the tip.

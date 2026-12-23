@@ -14,6 +14,7 @@ import { ColourButton } from './ColourButton'
 import { Field } from './Field'
 import { LiveInput } from './LiveInput'
 import { PenProperties } from './PenProperties'
+import { endPreview, linkPreview, PreviewSelect, routePreview, startPreview } from './PreviewSelect'
 import { SidesField } from './SidesField'
 
 const icon = (path: string) => (
@@ -40,6 +41,7 @@ const headNames: Record<ArrowHead, string> = {
   circle: 'Dot',
   bar: 'Bar'
 }
+const linkNames = Object.fromEntries(Object.entries(linkStyles).map(([link, { name }]) => [link, name])) as Record<LinkType, string>
 const routeNames: Record<ArrowRoute, string> = { straight: 'Straight', elbow: 'Square corners', curved: 'Curved' }
 
 function parseNumber(text: string, minimum: number, maximum: number): number | null {
@@ -113,18 +115,6 @@ export function PropertyBar() {
         }}
       />
     </label>
-  )
-
-  const choice = (label: string, key: 'startHead' | 'endHead' | 'route', names: Record<string, string>) => (
-    <Field label={label}>
-      <select aria-label={label} title={label} value={shown[key]} onChange={(event) => commit({ [key]: event.target.value })}>
-        {Object.entries(names).map(([value, name]) => (
-          <option key={value} value={value}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </Field>
   )
 
   const toggle = (label: string, key: 'bold' | 'italic' | 'underline' | 'strikethrough', content: ReactNode) => (
@@ -209,26 +199,17 @@ export function PropertyBar() {
           )}
           {elements.some((e) => e.kind === 'arrow') && (
             <>
-              <Field label="Link">
-                <select
-                  aria-label="Link type"
-                  title="What kind of link this is"
-                  value={shown.link}
-                  onChange={(event) => {
-                    const link = event.target.value as LinkType
-                    commit({ link, ...linkStyles[link].style })
-                  }}
-                >
-                  {Object.entries(linkStyles).map(([value, { name }]) => (
-                    <option key={value} value={value}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              {choice('Start', 'startHead', headNames)}
-              {choice('Route', 'route', routeNames)}
-              {choice('End', 'endHead', headNames)}
+              <PreviewSelect
+                label="Link"
+                name="Link type"
+                value={shown.link}
+                names={linkNames}
+                preview={linkPreview}
+                onChange={(link) => commit({ link, ...linkStyles[link].style })}
+              />
+              <PreviewSelect label="Start" value={shown.startHead} names={headNames} preview={startPreview} onChange={(startHead) => commit({ startHead })} />
+              <PreviewSelect label="Route" value={shown.route} names={routeNames} preview={routePreview} onChange={(route) => commit({ route })} />
+              <PreviewSelect label="End" value={shown.endHead} names={headNames} preview={endPreview} onChange={(endHead) => commit({ endHead })} />
             </>
           )}
           {elements.some((e) => e.kind === 'rectangle' || e.kind === 'image') && numberField('Corners', 'cornerRadius', 0, 1000)}
