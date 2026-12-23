@@ -105,13 +105,12 @@ export interface SceneElement extends ElementStyle {
   /** Degrees clockwise around the centre, from 0 up to 360. Arrows turn by moving their points. */
   readonly rotation: number
   readonly text: string
+  /** Facts from when objects could have them. Nothing shows these any more, but they stay in the file. */
   readonly data: readonly DataField[]
   /** The words in a table, row by row. Every row is equally long. Empty for everything else. */
   readonly cells: readonly (readonly string[])[]
   /** Whether a table's first row is a heading. */
   readonly hasHeader: boolean
-  /** Whether the data is drawn after the text. */
-  readonly showData: boolean
   /** Whether an arrow's length or the ranges of coverage are drawn, once the map has a scale. */
   readonly showDistance: boolean
   /** Which library symbol to draw. Its text is a caption underneath. */

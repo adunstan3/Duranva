@@ -10,11 +10,10 @@ const pattern = (query: string, { matchCase, wholeWords }: FindOptions) => {
   return new RegExp(wholeWords ? `(?<![\\p{L}\\p{M}\\p{N}])${escaped}(?![\\p{L}\\p{M}\\p{N}])` : escaped, matchCase ? 'gu' : 'giu')
 }
 
-/** The words that an element shows or keeps: its text, its cells, its details and, for sections, its title. */
-export const textsOf = ({ kind, name, text, data, cells }: SceneElement) => [
+/** The words that an element shows or keeps: its text, its cells and, for sections, its title. */
+export const textsOf = ({ kind, name, text, cells }: SceneElement) => [
   text,
   ...cells.flat(),
-  ...data.map((field) => field.value),
   ...(kind === 'section' ? [name] : [])
 ]
 
@@ -31,7 +30,6 @@ export function replaceMatches(element: SceneElement, query: string, replacement
   const swap = (text: string) => text.replace(wanted, () => replacement)
   return {
     ...(element.text && { text: swap(element.text) }),
-    ...(element.data.length > 0 && { data: element.data.map((field) => ({ ...field, value: swap(field.value) })) }),
     ...(element.cells.length > 0 && { cells: element.cells.map((row) => row.map(swap)) }),
     // A title can't be empty.
     ...(element.kind === 'section' && { name: swap(element.name).trim() || element.name })

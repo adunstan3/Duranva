@@ -146,7 +146,6 @@ export const commandGroups = [
     }
   ],
   [
-    { label: 'Object data', isAvailable: (e) => (onlySelected(e)?.kind ?? 'group') !== 'group', run: (e) => e.openDialog('data') },
     { label: 'Show real distance', isAvailable: (e) => measured(e, false), run: (e) => e.styleSelection({ showDistance: true }) },
     { label: 'Hide real distance', isAvailable: (e) => measured(e, true), run: (e) => e.styleSelection({ showDistance: false }) },
     {

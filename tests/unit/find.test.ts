@@ -8,12 +8,11 @@ const any = { matchCase: false }
 const bounds = { x: 0, y: 0, width: 100, height: 60 }
 const box = {
   ...createElement('rectangle', bounds, 'Rectangle 1'),
-  text: 'Alpha to alpha (1.5)',
-  data: [{ name: 'Alpha', value: 'ALPHA' }]
+  text: 'Alpha to alpha (1.5)'
 }
 
-it('counts text and values, but not field names or the names of shapes', () => {
-  expect(countMatches(box, 'alpha', any)).toBe(3)
+it('counts text, but not the names of shapes', () => {
+  expect(countMatches(box, 'alpha', any)).toBe(2)
   expect(countMatches(box, 'alpha', { matchCase: true })).toBe(1)
   expect(countMatches(box, 'rectangle', any)).toBe(0)
   expect(countMatches(box, '', any)).toBe(0)

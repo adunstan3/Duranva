@@ -11,7 +11,6 @@ import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
 import { EquationDialog } from './equations/EquationDialog'
 import { ExportDialog } from './panels/ExportDialog'
 import { HomeScreen } from './panels/HomeScreen'
-import { DataDialog } from './panels/DataDialog'
 import { PanelButtons, SidePanel, type Panel } from './panels/SidePanel'
 import { loadOwnItems } from './library/ownItems'
 import { MarkingDialog } from './panels/MarkingDialog'
@@ -112,7 +111,6 @@ function Workspace() {
       <RecordingNotice recorder={recorder} />
       {state.location && dialog === 'export' && <ExportDialog />}
       {state.location && dialog === 'marking' && <MarkingDialog />}
-      {state.location && dialog === 'data' && chosen && <DataDialog element={chosen} />}
       {state.location && dialog === 'scale' && <ScaleDialog />}
       {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}
       {state.location && dialog === 'versions' && <VersionsDialog />}

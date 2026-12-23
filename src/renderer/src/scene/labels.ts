@@ -15,18 +15,13 @@ export const canMeasure = ({ kind }: SceneElement) => kind === 'arrow' || kind =
 
 const cache = new WeakMap<SceneElement, { scale: MapScale | null; result: SceneElement }>()
 
-/** The element as it's drawn: with any object data and distance added to its own text. */
+/** The element as it's drawn: with any distance added to its own text. */
 export function labelled(element: SceneElement, { scale }: Pick<Settings, 'scale'>): SceneElement {
-  const { kind, text, data, showData, showDistance } = element
-  const showsDistance = showDistance && scale && kind === 'arrow'
-  if (kind === 'text' || kind === 'table' || (!showsDistance && !(showData && data.length > 0))) return element
+  const { kind, text, showDistance } = element
+  if (!showDistance || !scale || kind !== 'arrow') return element
   const known = cache.get(element)
   if (known && known.scale === scale) return known.result
-  const lines = [
-    text,
-    ...(showData ? data.map(({ name, value }) => (name && value ? `${name}: ${value}` : name || value)) : []),
-    showsDistance ? formatDistance(lengthOf(element), scale) : ''
-  ]
+  const lines = [text, formatDistance(lengthOf(element), scale)]
   const result = { ...element, text: lines.filter(Boolean).join('\n') }
   cache.set(element, { scale, result })
   return result

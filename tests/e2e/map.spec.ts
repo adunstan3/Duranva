@@ -23,21 +23,6 @@ test('sets a map scale from a line and shows real distances', async ({ page }, t
   await page.screenshot({ path: testInfo.outputPath('scale.png') })
 })
 
-test('keeps data with an object and can show it', async ({ page }, testInfo) => {
-  await draw(page, 'Rectangle', [250, 200], [500, 320])
-  await rightClick(page, 375, 260)
-  await page.getByRole('menuitem', { name: 'Object data', exact: true }).click()
-  await page.getByRole('button', { name: 'Add field' }).click()
-  await page.getByLabel('Field 1 name').fill('Frequency')
-  await page.getByLabel('Field 1 value').fill('225 MHz')
-  await page.getByLabel('Field 1 value').press('Enter')
-  await page.getByRole('checkbox', { name: 'Show on the drawing' }).check()
-  await expect(page.locator('.canvas tspan')).toHaveText('Frequency: 225 MHz')
-  await page.screenshot({ path: testInfo.outputPath('data.png') })
-  await page.getByRole('button', { name: 'Remove field 1' }).click()
-  await expect(page.locator('.canvas tspan')).toHaveCount(0)
-})
-
 test('builds a legend from what is on the page', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Section', exact: true }).click()
   await page.getByRole('button', { name: 'Slide (16:9)' }).click()
