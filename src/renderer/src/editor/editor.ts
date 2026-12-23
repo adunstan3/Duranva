@@ -46,6 +46,7 @@ import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { matchStyle } from './copiedStyle'
 import { tableHeight, type Cells } from '../text/table'
+import { tidyPatches } from './tidy'
 import { followLinks } from './links'
 import { countMatches, replaceMatches, type FindOptions } from './find'
 import { buildLegend, legendName } from './legend'
@@ -790,6 +791,15 @@ export class Editor {
   alignSelection(alignment: Alignment): void {
     this.setPreview(alignPatches(unitsIn(this.state.scene, this.editableSelection()), alignment))
     this.commitPreview()
+  }
+
+  /** Lays out joined shapes neatly. Returns whether there was anything to tidy. */
+  tidyUp(): boolean {
+    const { scene, selection } = this.state
+    const patches = tidyPatches(scene, selection)
+    this.setPreview(patches)
+    this.commitPreview()
+    return Object.keys(patches).length > 0
   }
 
   distributeSelection(direction: Direction): void {
