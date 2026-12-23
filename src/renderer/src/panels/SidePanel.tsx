@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePreferences } from '../editor/preferences'
 import { useEditor } from '../editor/useEditor'
 import { categories } from '../library/drawing'
 import { searchLibrary, symbolArt, symbolName } from '../library/library'
@@ -10,40 +11,72 @@ import {
   type Affiliation,
   type Echelon
 } from '../library/military'
+import { useOwnItems } from '../library/ownItems'
 import { SymbolArt } from '../library/SymbolArt'
 import { DetailsPanel } from './DetailsPanel'
-import { OwnLibrary } from './OwnLibrary'
+import { useFavouriteMenu } from './FavouriteMenu'
+import { OwnLibrary, ownPrefix, OwnTile } from './OwnLibrary'
 import { symbolType } from './symbolType'
 import { LayersPanel } from './LayersPanel'
 import type { MenuPosition } from './ContextMenu'
 
 function Tile({ id }: { id: string }) {
+  const { onContextMenu, menu } = useFavouriteMenu(id)
   const { editor } = useEditor()
   const name = symbolName(id)
   const [x, y, width, height] = symbolArt(id)?.viewBox ?? [0, 0, 1, 1]
   return (
-    <button
-      type="button"
-      className="tile"
-      aria-label={name}
-      title={`${name}. Click to add, or drag it to the canvas.`}
-      draggable
-      onDragStart={(event) => {
-        event.dataTransfer.effectAllowed = 'copy'
-        event.dataTransfer.setData(symbolType, id)
-      }}
-      onClick={() => editor.addSymbol(id)}
-    >
-      <svg viewBox={`${x} ${y} ${width} ${height}`} aria-hidden="true">
-        <SymbolArt
-          symbol={id}
-          {...{ x, y, width, height }}
-          stroke="#084A79"
-          strokeWidth={Math.max(width, height) / 40}
-          fill="#C1D2DE"
-        />
-      </svg>
-    </button>
+    <>
+      <button
+        type="button"
+        className="tile"
+        aria-label={name}
+        title={`${name}. Click to add, or drag it to the canvas. Right-click for favourites.`}
+        draggable
+        onDragStart={(event) => {
+          event.dataTransfer.effectAllowed = 'copy'
+          event.dataTransfer.setData(symbolType, id)
+        }}
+        onClick={() => editor.addSymbol(id)}
+        onContextMenu={onContextMenu}
+      >
+        <svg viewBox={`${x} ${y} ${width} ${height}`} aria-hidden="true">
+          <SymbolArt
+            symbol={id}
+            {...{ x, y, width, height }}
+            stroke="#084A79"
+            strokeWidth={Math.max(width, height) / 40}
+            fill="#C1D2DE"
+          />
+        </svg>
+      </button>
+      {menu}
+    </>
+  )
+}
+
+/** Whatever has been marked as a favourite, whether it came with the app or was saved by the user. */
+function Favourites({ matches }: { matches: (text: string) => boolean }) {
+  const { favourites } = usePreferences()
+  const items = useOwnItems()
+  const own = items.filter((item) => favourites.includes(ownPrefix + item.id) && !item.isTemplate && matches(`${item.name} favourites`))
+  const symbols = favourites.filter((id) => !id.startsWith(ownPrefix) && symbolArt(id) && matches(`${symbolName(id)} favourites`))
+  if (own.length + symbols.length === 0 && !matches('')) return null
+  return (
+    <details open>
+      <summary>Favourites</summary>
+      {own.length + symbols.length === 0 && <p className="hint">Right-click anything in the library to keep it here.</p>}
+      <div className="tiles">
+        {symbols.map((id) => (
+          <Tile key={id} id={id} />
+        ))}
+      </div>
+      <div className="own-tiles">
+        {own.map((item) => (
+          <OwnTile key={item.id} item={item} />
+        ))}
+      </div>
+    </details>
   )
 }
 
@@ -64,6 +97,7 @@ function LibraryPanel() {
   const [echelon, setEchelon] = useState<Echelon>('--')
   const found = searchLibrary(query)
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const matches = (text: string) => words.every((word) => text.toLowerCase().includes(word))
   const military = Object.entries(militaryGroups)
     .map(([title, entries]) => {
       const matches = entries.filter(([name]) =>
@@ -82,7 +116,8 @@ function LibraryPanel() {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
-      <OwnLibrary matches={(text) => words.every((word) => text.toLowerCase().includes(word))} />
+      <Favourites matches={matches} />
+      <OwnLibrary matches={matches} />
       {categories.map((category) => {
         const ids = found.filter((item) => item.category === category).map((item) => item.id)
         return ids.length > 0 && <Group key={category} title={category} ids={ids} />

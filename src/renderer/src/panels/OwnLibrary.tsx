@@ -5,10 +5,12 @@ import { elementsInOrder } from '../scene/model'
 import { addPack, packOwnItems, removeOwnItem, useOwnItems, type OwnItem } from '../library/ownItems'
 import { symbolType } from './symbolType'
 import { Thumbnail } from './Thumbnail'
+import { useFavouriteMenu } from './FavouriteMenu'
 
 export const ownPrefix = 'own/'
 
-function OwnTile({ item }: { item: OwnItem }) {
+export function OwnTile({ item }: { item: OwnItem }) {
+  const { onContextMenu, menu } = useFavouriteMenu(ownPrefix + item.id)
   const { editor } = useEditor()
   const { session } = useSession()
   return (
@@ -17,13 +19,14 @@ function OwnTile({ item }: { item: OwnItem }) {
         type="button"
         className="tile"
         aria-label={item.name}
-        title={`${item.name}. Click to add, or drag it to the canvas.`}
+        title={`${item.name}. Click to add, or drag it to the canvas. Right-click for favourites.`}
         draggable
         onDragStart={(event) => {
           event.dataTransfer.effectAllowed = 'copy'
           event.dataTransfer.setData(symbolType, ownPrefix + item.id)
         }}
         onClick={() => editor.addCopies(elementsInOrder(item.scene))}
+        onContextMenu={onContextMenu}
       >
         <Thumbnail scene={item.scene} />
         <span>{item.name}</span>
@@ -37,6 +40,7 @@ function OwnTile({ item }: { item: OwnItem }) {
       >
         ×
       </button>
+      {menu}
     </div>
   )
 }
