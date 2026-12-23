@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { useSession } from '../document/useSession'
 import type { Tool } from '../editor/editor'
 import { useEditor } from '../editor/useEditor'
+import { importImages } from '../images/importImages'
 
 const tools: { tool: Tool; label: string; shortcut: string; icon: ReactNode }[] = [
   { tool: 'select', label: 'Select', shortcut: 'V', icon: <path d="M5 3l14 8-6.5 1.8L9.5 19z" /> },
@@ -22,6 +24,8 @@ const tools: { tool: Tool; label: string; shortcut: string; icon: ReactNode }[] 
 
 export function Toolbar() {
   const { editor, state } = useEditor()
+  const { session } = useSession()
+  const picker = useRef<HTMLInputElement>(null)
   return (
     <div className="toolbar floating" role="toolbar" aria-label="Tools">
       {tools.map(({ tool, label, shortcut, icon }) => (
@@ -40,6 +44,31 @@ export function Toolbar() {
           </svg>
         </button>
       ))}
+      <button
+        type="button"
+        aria-label="Image"
+        title="Add images. You can also paste them or drop them on the canvas."
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => picker.current!.click()}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01" />
+        </svg>
+      </button>
+      <input
+        ref={picker}
+        type="file"
+        aria-label="Image files"
+        accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.svg"
+        multiple
+        hidden
+        onChange={(event) => {
+          const files = [...event.target.files!]
+          // Cleared so that picking the same file again still counts as a change.
+          event.target.value = ''
+          importImages(editor, files).catch(session.report)
+        }}
+      />
     </div>
   )
 }

@@ -1,9 +1,11 @@
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
-import type { Scene } from '../scene/model'
+import { strFromU8, strToU8, unzipSync, zipSync, type Unzipped, type Zippable } from 'fflate'
+import { elementsInOrder, type Scene } from '../scene/model'
 import { parseElements, sceneFromElements } from '../scene/validate'
+import { assetFileName, getAsset, registerAsset } from './assets'
 
-/** A .drva file is a zip archive holding the drawing as JSON, so everything stays in one file. */
+/** A .drva file is a zip archive holding the drawing as JSON and its pictures, so everything stays in one file. */
 const entryName = 'document.json'
+const imageName = /^images\/([0-9a-f]{64})\.[a-z]+$/
 const formatVersion = 1
 /** Far beyond any real drawing. Stops a tiny malicious file from expanding to fill the memory. */
 const maximumSize = 512 * 1024 * 1024
@@ -11,19 +13,26 @@ const maximumSize = 512 * 1024 * 1024
 export class UnreadableFileError extends Error {}
 
 export function encodeDrawing(scene: Scene): Uint8Array {
-  const content = { format: 'duranva', version: formatVersion, elements: scene.order.map((id) => scene.elements[id]) }
-  return zipSync({ [entryName]: strToU8(JSON.stringify(content)) })
+  const content = { format: 'duranva', version: formatVersion, elements: elementsInOrder(scene) }
+  const files: Zippable = { [entryName]: strToU8(JSON.stringify(content)) }
+  for (const { asset: id } of content.elements) {
+    const asset = id && getAsset(id)
+    // Pictures are compressed already.
+    if (asset) files[assetFileName(id, asset)] = [asset.bytes, { level: 0 }]
+  }
+  return zipSync(files)
 }
 
 export function decodeDrawing(data: Uint8Array): Scene {
   let content: unknown
+  let entries: Unzipped
   try {
     let total = 0
-    const entries = unzipSync(data, {
+    entries = unzipSync(data, {
       filter: ({ name, originalSize }) => {
         total += originalSize
         if (total > maximumSize) throw new UnreadableFileError('This file is too large to open.')
-        return name === entryName
+        return name === entryName || imageName.test(name)
       }
     })
     content = JSON.parse(strFromU8(entries[entryName]!))
@@ -37,6 +46,10 @@ export function decodeDrawing(data: Uint8Array): Scene {
   }
   if (version > formatVersion) {
     throw new UnreadableFileError('This drawing was made with a newer version of Duranva. Update the app to open it.')
+  }
+  for (const [name, bytes] of Object.entries(entries)) {
+    const id = imageName.exec(name)?.[1]
+    if (id) registerAsset(id, bytes)
   }
   return sceneFromElements(parseElements(elements))
 }

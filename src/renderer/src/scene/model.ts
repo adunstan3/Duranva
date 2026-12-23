@@ -5,8 +5,14 @@
  */
 export type ElementId = string
 
+export interface Bounds extends Point {
+  readonly width: number
+  readonly height: number
+}
+
 export const shapeKinds = ['rectangle', 'ellipse', 'triangle', 'diamond', 'polygon'] as const
 export type ShapeKind = (typeof shapeKinds)[number]
+
 export interface Point {
   readonly x: number
   readonly y: number
@@ -26,7 +32,7 @@ export type ArrowRoute = (typeof arrowRoutes)[number]
  * A `text` element is a box whose height always follows its text. A `group` has no position or
  * style of its own: those belong to the elements inside it.
  */
-export const elementKinds = [...shapeKinds, 'text', 'arrow', 'group'] as const
+export const elementKinds = [...shapeKinds, 'text', 'image', 'arrow', 'group'] as const
 export type ElementKind = (typeof elementKinds)[number]
 
 export interface ElementStyle {
@@ -35,7 +41,7 @@ export interface ElementStyle {
   readonly stroke: string
   readonly strokeWidth: number
   readonly strokeStyle: 'solid' | 'dashed' | 'dotted'
-  /** Only rectangles use this. */
+  /** Only rectangles and images use this. */
   readonly cornerRadius: number
   /** How many sides a polygon has. */
   readonly sides: number
@@ -69,7 +75,13 @@ export interface SceneElement extends ElementStyle {
   readonly y: number
   readonly width: number
   readonly height: number
+  /** Degrees clockwise around the centre, from 0 up to 360. Arrows turn by moving their points. */
+  readonly rotation: number
   readonly text: string
+  /** The picture an image shows, stored alongside the drawing. */
+  readonly asset: string | null
+  /** The part of the picture that's shown, as fractions of its full size. */
+  readonly crop: Bounds
   /** An arrow's start, bends and end. Empty for everything else. */
   readonly points: readonly Point[]
   /** The line an arrow is drawn along, worked out from its points, route and attachments. */

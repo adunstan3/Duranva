@@ -1,5 +1,5 @@
 import { toScreen, type Camera } from '../editor/camera'
-import { handles, unionBounds, type Bounds, type Handle } from '../scene/geometry'
+import { boundsOf, centreOf, handles, unionBounds, type Bounds, type Handle } from '../scene/geometry'
 import type { SceneElement } from '../scene/model'
 
 const handleSize = 10
@@ -11,43 +11,76 @@ function handlePosition(box: Bounds, handle: Handle): { x: number; y: number } {
   }
 }
 
-/** Drawn in screen units so outlines and handles stay the same size at any zoom. */
 interface Props {
   elements: readonly SceneElement[]
   camera: Camera
   locked: boolean
 }
 
+/** The handle whose cursor fits a rotated one. They're listed clockwise. */
+const turned = (handle: Handle, rotation: number): Handle =>
+  handles[(handles.indexOf(handle) + Math.round(rotation / 45)) % handles.length]!
+
+interface HandlesProps {
+  box: Bounds
+  rotation: number
+  /** Leaves out the top and bottom handles. */
+  sidesOnly?: boolean
+}
+
+export function ResizeHandles({ box, rotation, sidesOnly = false }: HandlesProps) {
+  return handles.map((handle) => {
+    const horizontal = handle === 'n' || handle === 's'
+    const vertical = handle === 'e' || handle === 'w'
+    if (horizontal && sidesOnly) return null
+    // Side handles would cover the corners of a very small box.
+    if ((horizontal && box.width < 40) || (vertical && box.height < 40)) return null
+    const { x, y } = handlePosition(box, handle)
+    return (
+      <rect
+        key={handle}
+        className={`handle handle-${turned(handle, rotation)}`}
+        data-handle={handle}
+        x={x - handleSize / 2}
+        y={y - handleSize / 2}
+        width={handleSize}
+        height={handleSize}
+        rx={2}
+      />
+    )
+  })
+}
+
+const rotateDistance = 26
+
+/** Drawn in screen units so outlines and handles stay the same size at any zoom. */
 export function SelectionOverlay({ elements, camera, locked }: Props) {
-  const bounds = unionBounds(elements)
+  // One element gets a box that turns with it. Several share an upright one.
+  const only = elements.length === 1 ? elements[0] : undefined
+  const bounds = only ?? unionBounds(elements.map(boundsOf))
   if (!bounds) return null
   const box = toScreen(camera, bounds)
+  const rotation = only?.rotation ?? 0
+  const centre = centreOf(box)
+  const bottom = box.y + box.height
   return (
-    <g className="selection">
+    <g className="selection" transform={rotation ? `rotate(${rotation} ${centre.x} ${centre.y})` : undefined}>
       {elements.length > 1 &&
-        elements.map((element) => <rect key={element.id} className="outline" {...toScreen(camera, element)} />)}
+        elements.map((element) => {
+          const own = toScreen(camera, element)
+          const { x, y } = centreOf(own)
+          return <rect key={element.id} className="outline" {...own} transform={`rotate(${element.rotation} ${x} ${y})`} />
+        })}
       <rect className={locked ? 'outline locked' : 'outline'} data-testid="selection-box" {...box} />
-      {handles.map((handle) => {
-        if (locked) return null
-        if (elements.length === 1 && elements[0]?.kind === 'text' && (handle === 'n' || handle === 's')) return null
-        // Side handles would cover the corners of a very small box.
-        const horizontal = handle === 'n' || handle === 's'
-        const vertical = handle === 'e' || handle === 'w'
-        if ((horizontal && box.width < 40) || (vertical && box.height < 40)) return null
-        const { x, y } = handlePosition(box, handle)
-        return (
-          <rect
-            key={handle}
-            className={`handle handle-${handle}`}
-            data-handle={handle}
-            x={x - handleSize / 2}
-            y={y - handleSize / 2}
-            width={handleSize}
-            height={handleSize}
-            rx={2}
-          />
-        )
-      })}
+      {!locked && (
+        <>
+          <path className="outline" d={`M${centre.x} ${bottom}v${rotateDistance}`} />
+          <circle className="rotate-handle" data-rotate cx={centre.x} cy={bottom + rotateDistance} r={6}>
+            <title>Drag to rotate. Hold Shift for steps of 15°.</title>
+          </circle>
+        </>
+      )}
+      {!locked && <ResizeHandles box={box} rotation={rotation} sidesOnly={only?.kind === 'text'} />}
     </g>
   )
 }

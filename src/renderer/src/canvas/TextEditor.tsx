@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { toScreen, type Camera } from '../editor/camera'
 import { useEditor } from '../editor/useEditor'
+import { centreOf } from '../scene/geometry'
 import type { SceneElement } from '../scene/model'
 import { fontStack } from '../text/fonts'
 import { layoutText } from '../text/layout'
@@ -11,6 +12,7 @@ export function TextEditor({ element, camera }: { element: SceneElement; camera:
   const field = useRef<HTMLTextAreaElement>(null)
   const { box, lineHeight } = layoutText(element)
   const { x, y } = toScreen(camera, box)
+  const centre = centreOf(toScreen(camera, element))
 
   useEffect(() => {
     field.current!.focus()
@@ -36,7 +38,7 @@ export function TextEditor({ element, camera }: { element: SceneElement; camera:
       style={{
         width: box.width,
         height: box.height,
-        transform: `translate(${x}px, ${y}px) scale(${camera.zoom})`,
+        transform: `translate(${centre.x}px, ${centre.y}px) rotate(${element.rotation}deg) translate(${x - centre.x}px, ${y - centre.y}px) scale(${camera.zoom})`,
         color: element.textColor,
         fontFamily: fontStack(element.fontFamily),
         fontSize: element.fontSize,

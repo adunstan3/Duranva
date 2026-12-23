@@ -67,6 +67,11 @@ export class DocumentSession {
     this.timer = setTimeout(() => void this.flush(), autosaveDelay)
   }
 
+  /** Tells the user about a problem that doesn't affect saving. */
+  readonly report = (error: unknown): void => {
+    this.set({ error: error instanceof Error ? error.message : String(error) })
+  }
+
   dismissError(): void {
     this.set({ error: null })
   }

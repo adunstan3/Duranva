@@ -41,7 +41,7 @@ function Workspace() {
   const [menu, setMenu] = useState<MenuPosition | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
 
-  useEffect(() => connectClipboard(editor), [])
+  useEffect(() => connectClipboard(editor, session.report), [])
   useEffect(() => {
     window.addEventListener('keydown', onFileShortcut, true)
     return () => window.removeEventListener('keydown', onFileShortcut, true)

@@ -1,5 +1,5 @@
 import { createElement } from '../scene/defaults'
-import { boundsIntersect, unionBounds, type Bounds, type Point } from '../scene/geometry'
+import { boundsIntersect, boundsOf, centreOf, unionBounds, type Bounds, type Point } from '../scene/geometry'
 import {
   applyOperations,
   elementsInOrder,
@@ -29,11 +29,18 @@ import {
   type DropPosition
 } from '../scene/tree'
 import { completePatch } from '../text/layout'
-import { fitBounds, zoomAt, type Camera, type Size } from './camera'
+import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
 import { completePatches, solveArrow } from '../arrows/solve'
-import { movePatches, type Patches } from './transform'
+import { movePatches, rotatePatches, type Patches } from './transform'
 
-export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group'>
+export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image'>
+
+export interface NewImage {
+  readonly asset: string
+  readonly name: string
+  readonly width: number
+  readonly height: number
+}
 
 export interface EditorState {
   readonly scene: Scene
@@ -44,6 +51,8 @@ export interface EditorState {
   readonly preview: Patches
   /** The element whose text is being typed. A new text box joins the scene once it has text. */
   readonly editing: { readonly element: SceneElement; readonly isNew: boolean } | null
+  /** The image being cropped. */
+  readonly cropping: ElementId | null
   readonly canUndo: boolean
   readonly canRedo: boolean
 }
@@ -64,6 +73,7 @@ export class Editor {
     camera: defaultCamera,
     preview: {},
     editing: null,
+    cropping: null,
     canUndo: false,
     canRedo: false
   }
@@ -85,6 +95,11 @@ export class Editor {
       ...changes,
       canUndo: this.undoStack.length > 0,
       canRedo: this.redoStack.length > 0
+    }
+    // Cropping ends as soon as anything else is picked.
+    const { cropping, selection, scene, tool } = this.state
+    if (cropping && (selection.length !== 1 || selection[0] !== cropping || !scene.elements[cropping] || tool !== 'select')) {
+      this.state = { ...this.state, cropping: null }
     }
     for (const listener of this.listeners) listener()
   }
@@ -152,8 +167,30 @@ export class Editor {
     this.insert({ ...arrow, name: this.nextName('arrow'), ...solveArrow(arrow, (id) => scene.elements[id]) })
   }
 
-  private insert(element: SceneElement): void {
-    this.commit([{ type: 'add', element, index: this.state.scene.order.length }], [element.id])
+  /** Adds pictures side by side around a point, scaled down if they'd overflow the view. */
+  addImages(images: readonly NewImage[], centre: Point = toCanvas(this.state.camera, this.viewCentre())): void {
+    const { zoom } = this.state.camera
+    const gap = 20
+    const total = images.reduce((sum, image) => sum + image.width, 0)
+    const tallest = Math.max(...images.map((image) => image.height))
+    const scale = Math.min(1, (this.view.width * 0.7) / zoom / total, (this.view.height * 0.7) / zoom / tallest)
+    let x = centre.x - (total * scale + gap * (images.length - 1)) / 2
+    const added: SceneElement[] = []
+    for (const { asset, name, width, height } of images) {
+      const bounds = { x, y: centre.y - (height * scale) / 2, width: width * scale, height: height * scale }
+      added.push({ ...createElement('image', bounds, name || this.nextName('image', added)), asset })
+      x += bounds.width + gap
+    }
+    this.insert(...added)
+  }
+
+  private insert(...elements: readonly SceneElement[]): void {
+    if (elements.length === 0) return
+    const start = this.state.scene.order.length
+    this.commit(
+      elements.map((element, i) => ({ type: 'add', element, index: start + i })),
+      elements.map((e) => e.id)
+    )
   }
 
   private nextName(kind: ElementKind, others: readonly SceneElement[] = []): string {
@@ -174,7 +211,19 @@ export class Editor {
   startEditing(id: ElementId): void {
     const { scene } = this.state
     const element = scene.elements[id]
-    if (element && element.kind !== 'group' && !isLocked(scene, id)) this.set({ editing: { element, isNew: false }, selection: [id], tool: 'select' })
+    if (!element || element.kind === 'group' || isLocked(scene, id)) return
+    // Pictures have no text, so opening one crops it.
+    if (element.kind === 'image') this.set({ cropping: id, selection: [id], tool: 'select' })
+    else this.set({ editing: { element, isNew: false }, selection: [id], tool: 'select' })
+  }
+
+  toggleCropping(id: ElementId): void {
+    if (this.state.cropping === id) this.stopCropping()
+    else this.startEditing(id)
+  }
+
+  stopCropping(): void {
+    this.set({ cropping: null })
   }
 
   startNewText(position: Point, width: number): void {
@@ -262,9 +311,17 @@ export class Editor {
     this.insertCopies(this.copySelection(), { x: 20, y: 20 }, true)
   }
 
+  /** Adds a text box holding plain text from another program. */
+  addText(text: string): void {
+    const centre = toCanvas(this.state.camera, this.viewCentre())
+    const width = 320
+    const box = createElement('text', { x: centre.x - width / 2, y: centre.y, width, height: 0 }, this.nextName('text'))
+    this.insert({ ...box, ...completePatch(box, { text }) })
+  }
+
   /** Pastes with an offset, or in the middle of the view if that would be out of sight. */
   paste(elements: readonly SceneElement[], offset: Point): void {
-    const bounds = unionBounds(elements.filter((e) => e.kind !== 'group'))
+    const bounds = unionBounds(elements.filter((e) => e.kind !== 'group').map(boundsOf))
     if (!bounds) return
     const { camera } = this.state
     const view = { x: camera.x, y: camera.y, width: this.view.width / camera.zoom, height: this.view.height / camera.zoom }
@@ -310,6 +367,15 @@ export class Editor {
 
   moveSelection(delta: Point): void {
     this.setPreview(movePatches(this.selectedElements(), delta))
+    this.commitPreview()
+  }
+
+  /** Turns the selection around its middle. */
+  rotateSelection(degrees: number): void {
+    const elements = this.selectedElements()
+    const bounds = unionBounds(elements.map(boundsOf))
+    if (!bounds) return
+    this.setPreview(rotatePatches(elements, centreOf(bounds), degrees))
     this.commitPreview()
   }
 
@@ -367,7 +433,7 @@ export class Editor {
   }
 
   zoomToFit(): void {
-    const bounds = unionBounds(visibleElements(this.state.scene))
+    const bounds = unionBounds(visibleElements(this.state.scene).map(boundsOf))
     this.set({ camera: bounds && this.view.width > 0 ? fitBounds(bounds, this.view) : defaultCamera })
   }
 

@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { toCanvas, toScreen } from '../editor/camera'
 import { findSnap, type Snap } from '../arrows/attach'
 import { constrainAngle, dragHandle, handlesOf, tidyBends, type ArrowHandle } from '../arrows/handles'
 import { solveArrow } from '../arrows/solve'
-import { movePatches, resizePatches } from '../editor/transform'
+import { movePatches, resizePatches, rotatePatches } from '../editor/transform'
 import { useEditor } from '../editor/useEditor'
 import {
   boundsFromDrag,
   boundsIntersect,
+  boundsOf,
+  centreOf,
   minimumSize,
   unionBounds,
   type Bounds,
@@ -19,6 +21,10 @@ import type { ElementId, ElementKind, SceneElement } from '../scene/model'
 import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
 import { ArrowOverlay, SnapOverlay } from './ArrowOverlay'
 import type { MenuPosition } from '../panels/ContextMenu'
+import { useSession } from '../document/useSession'
+import { dragCrop, slideImage } from '../images/crop'
+import { importImages } from '../images/importImages'
+import { CropOverlay } from './CropOverlay'
 import { SelectionOverlay } from './SelectionOverlay'
 import { ShapeView } from './ShapeView'
 import { TextEditor } from './TextEditor'
@@ -29,6 +35,13 @@ const dragThreshold = 3
 const clickSize = { width: 160, height: 120 }
 const textWidth = 240
 
+/** Settles on nearby eighths of a turn, or on steps of 15 degrees while Shift is held. */
+function snapAngle(degrees: number, inSteps: boolean): number {
+  if (inSteps) return Math.round(degrees / 15) * 15
+  const nearest = Math.round(degrees / 45) * 45
+  return Math.abs(degrees - nearest) < 3 ? nearest : degrees
+}
+
 const elementIdOf = (target: Element) => target.closest<SVGElement>('[data-element-id]')?.dataset.elementId
 
 type Gesture = { pointerId: number; start: Point; last: Point; dragging: boolean } & (
@@ -38,6 +51,8 @@ type Gesture = { pointerId: number; start: Point; last: Point; dragging: boolean
   | { type: 'reshape'; arrow: SceneElement; handle: ArrowHandle }
   | { type: 'move'; elements: readonly SceneElement[]; clicked: ElementId | null }
   | { type: 'resize'; elements: readonly SceneElement[]; bounds: Bounds; handle: Handle }
+  | { type: 'rotate'; elements: readonly SceneElement[]; centre: Point }
+  | { type: 'crop'; element: SceneElement; handle: Handle | null }
   | { type: 'marquee'; initial: readonly ElementId[] }
 )
 
@@ -54,7 +69,8 @@ function gridStyle(camera: { x: number; y: number; zoom: number }) {
 
 export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void }) {
   const { editor, state } = useEditor()
-  const { scene, camera, tool, preview, editing } = state
+  const { scene, camera, tool, preview, editing, cropping } = state
+  const { session } = useSession()
   const svg = useRef<SVGSVGElement>(null)
   const gesture = useRef<Gesture | null>(null)
   const [dragBox, setDragBox] = useState<{ bounds: Bounds; kind: ElementKind | 'marquee' } | null>(null)
@@ -135,10 +151,13 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const handle = target.dataset.handle as Handle | undefined
     const under = elementIdOf(target)
     const id = under && clickTarget(editor.getState().scene, under, selection)
+    const cropped = cropping && scene.elements[cropping]
 
     if (event.button === 1 || tool === 'hand' || spaceHeld) {
       gesture.current = { ...base, type: 'pan' }
       setPanning(true)
+    } else if (cropped && (handle || target.dataset.cropFrame)) {
+      gesture.current = { ...base, type: 'crop', element: cropped, handle: handle ?? null }
     } else if (tool === 'arrow' || tool === 'line') {
       const point = toCanvas(camera, start)
       const snapped = snapFor(event, point)
@@ -161,8 +180,13 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       if (picked) gesture.current = { ...base, type: 'reshape', arrow, handle: picked }
     } else if (handle) {
       const elements = editor.selectedElements()
-      gesture.current = { ...base, type: 'resize', elements, bounds: unionBounds(elements)!, handle }
+      const bounds = elements.length === 1 ? elements[0]! : unionBounds(elements.map(boundsOf))!
+      gesture.current = { ...base, type: 'resize', elements, bounds, handle }
+    } else if (target.dataset.rotate !== undefined) {
+      const elements = editor.selectedElements()
+      gesture.current = { ...base, type: 'rotate', elements, centre: centreOf(unionBounds(elements.map(boundsOf))!) }
     } else if (id) {
+      editor.stopCropping()
       const wasSelected = selection.includes(id)
       if (event.shiftKey) editor.toggleSelected(id)
       else if (!wasSelected) editor.select([id])
@@ -217,13 +241,29 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         editor.setPreview(movePatches(current.elements, delta))
         break
       case 'resize': {
-        editor.setPreview(resizePatches(current.elements, current.bounds, current.handle, delta, event.shiftKey))
+        // Pictures keep their proportions from the corners unless Shift is held. Shapes do the opposite.
+        const { elements, handle } = current
+        const isPicture = elements.length === 1 && elements[0]!.kind === 'image' && handle.length === 2
+        editor.setPreview(resizePatches(elements, current.bounds, handle, delta, event.shiftKey !== isPicture))
+        break
+      }
+      case 'crop': {
+        const { element, handle } = current
+        editor.setPreview({ [element.id]: handle ? dragCrop(element, handle, delta) : slideImage(element, delta) })
+        break
+      }
+      case 'rotate': {
+        const { elements, centre } = current
+        const angle = (p: Point) => (Math.atan2(p.y - centre.y, p.x - centre.x) * 180) / Math.PI
+        const initial = elements.length === 1 ? elements[0]!.rotation : 0
+        const wanted = initial + angle(to) - angle(from)
+        editor.setPreview(rotatePatches(elements, centre, snapAngle(wanted, event.shiftKey) - initial))
         break
       }
       case 'marquee': {
         const bounds = boundsFromDrag(from, to)
         const inside = visibleElements(scene)
-          .filter((e) => !isLocked(scene, e.id) && boundsIntersect(bounds, e))
+          .filter((e) => !isLocked(scene, e.id) && boundsIntersect(bounds, boundsOf(e)))
           .map((e) => clickTarget(scene, e.id, []))
         editor.select([...new Set(event.shiftKey ? [...current.initial, ...inside] : inside)])
         setDragBox({ bounds, kind: 'marquee' })
@@ -268,7 +308,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         )
         editor.setTool('select')
       }
-    } else if (current.type === 'move' || current.type === 'resize') {
+    } else if (current.type === 'move' || current.type === 'resize' || current.type === 'rotate' || current.type === 'crop') {
       if (current.dragging) editor.commitPreview()
       else if (current.type === 'move' && current.clicked) editor.select([current.clicked])
     }
@@ -293,6 +333,13 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     else if (!id && !(event.target as SVGElement).dataset.handle) editor.select([])
     editor.setTool('select')
     onMenu({ x: event.clientX, y: event.clientY })
+  }
+
+  function onDrop(event: ReactDragEvent): void {
+    event.preventDefault()
+    const { left, top } = svg.current!.getBoundingClientRect()
+    const centre = toCanvas(camera, { x: event.clientX - left, y: event.clientY - top })
+    importImages(editor, [...event.dataTransfer.files], centre).catch(session.report)
   }
 
   function onDoubleClick(event: ReactMouseEvent): void {
@@ -335,6 +382,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       onLostPointerCapture={cancelGesture}
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
+      onDragOver={(event) => event.dataTransfer.types.includes('Files') && event.preventDefault()}
+      onDrop={onDrop}
     >
       <g transform={`scale(${camera.zoom}) translate(${-camera.x} ${-camera.y})`}>
         {visibleElements(scene).map((element) => (
@@ -348,7 +397,9 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         )}
       </g>
       {snap && <SnapOverlay snap={snap} camera={camera} />}
-      {tool === 'select' && !editing && selected.length === 1 && selected[0]!.kind === 'arrow' ? (
+      {cropping && scene.elements[cropping] ? (
+        <CropOverlay element={shown(scene.elements[cropping])} camera={camera} />
+      ) : tool === 'select' && !editing && selected.length === 1 && selected[0]!.kind === 'arrow' ? (
         <ArrowOverlay
           arrow={shown(selected[0]!)}
           lookup={(id) => scene.elements[id] && shown(scene.elements[id])}

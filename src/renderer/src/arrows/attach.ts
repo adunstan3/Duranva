@@ -1,4 +1,4 @@
-import { closestOnSegment, type Point } from '../scene/geometry'
+import { boundsOf, centreOf, closestOnSegment, rotatePoint, type Point } from '../scene/geometry'
 import type { Attachment, ElementId, SceneElement } from '../scene/model'
 import { outlineOf } from '../scene/outline'
 import type { Side } from './routing'
@@ -6,14 +6,12 @@ import type { Side } from './routing'
 export const canAttachTo = ({ kind }: SceneElement) => kind !== 'arrow' && kind !== 'group'
 
 /** Where an attached end is now. The fractions keep it in place as the shape moves or changes size. */
-export const attachedPoint = (target: SceneElement, { x, y }: Attachment): Point => ({
-  x: target.x + x * target.width,
-  y: target.y + y * target.height
-})
+export const attachedPoint = (target: SceneElement, { x, y }: Attachment): Point =>
+  rotatePoint({ x: target.x + x * target.width, y: target.y + y * target.height }, centreOf(target), target.rotation)
 
-/** The side of the shape that an attachment faces. */
-export function sideOf({ x, y }: Attachment): Side {
-  const [dx, dy] = [x - 0.5, y - 0.5]
+/** The side of the shape that an attachment faces, as seen on the canvas. */
+export function sideOf({ x, y }: Attachment, { rotation }: SceneElement): Side {
+  const { x: dx, y: dy } = rotatePoint({ x: x - 0.5, y: y - 0.5 }, { x: 0, y: 0 }, rotation)
   if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? 'left' : 'right'
   return dy < 0 ? 'top' : 'bottom'
 }
@@ -34,7 +32,7 @@ export function anchorsOf(element: SceneElement): Point[] {
   const { x, y, width, height } = element
   const [cx, cy] = [x + width / 2, y + height / 2]
   // Approaching from outside lands on the real edge, even for shapes that don't fill their box.
-  const outline = outlineOf(element)
+  const outline = outlineOf({ ...element, rotation: 0 })
   const hit = (axis: 'x' | 'y', at: number, pick: 'min' | 'max'): number => {
     const other = axis === 'x' ? 'y' : 'x'
     const crossings = outline.flatMap((a, i) => {
@@ -50,7 +48,9 @@ export function anchorsOf(element: SceneElement): Point[] {
     { x: hit('y', cy, 'max'), y: cy },
     { x: cx, y: hit('x', cx, 'max') },
     { x: hit('y', cy, 'min'), y: cy }
-  ].filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+  ]
+    .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+    .map((p) => rotatePoint(p, centreOf(element), element.rotation))
 }
 
 function contains(outline: readonly Point[], point: Point): boolean {
@@ -78,11 +78,12 @@ export function findSnap(elements: readonly SceneElement[], point: Point, zoom: 
   for (const target of elements.toReversed()) {
     if (!canAttachTo(target) || target.id === exclude || target.width <= 0 || target.height <= 0) continue
     const margin = reach / zoom
+    const box = boundsOf(target)
     if (
-      point.x < target.x - margin ||
-      point.x > target.x + target.width + margin ||
-      point.y < target.y - margin ||
-      point.y > target.y + target.height + margin
+      point.x < box.x - margin ||
+      point.x > box.x + box.width + margin ||
+      point.y < box.y - margin ||
+      point.y > box.y + box.height + margin
     ) {
       continue
     }
@@ -96,13 +97,14 @@ export function findSnap(elements: readonly SceneElement[], point: Point, zoom: 
     // Dropped deep inside a small shape, there's no meaningful edge, so use the nearest side.
     const isDeep = distance(edge, point) > margin
     const chosen = anchor && (isDeep || distance(anchor, point) <= anchorReach / zoom) ? anchor : edge
+    const upright = rotatePoint(chosen, centreOf(target), -target.rotation)
     return {
       target,
       point: chosen,
       attachment: {
         id: target.id,
-        x: (chosen.x - target.x) / target.width,
-        y: (chosen.y - target.y) / target.height
+        x: (upright.x - target.x) / target.width,
+        y: (upright.y - target.y) / target.height
       }
     }
   }

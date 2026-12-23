@@ -66,6 +66,7 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
         if (target.closest('button')) return false
         return run(() => setSpaceHeld(true))
       }
+      if (editor.getState().cropping && (key === 'escape' || key === 'enter')) return run(() => editor.stopCropping())
       if (event.shiftKey && event.code === 'Digit1') return run(() => editor.zoomToFit())
       if (key === 'escape') {
         return run(() => {
