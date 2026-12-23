@@ -544,10 +544,17 @@ button:focus-visible {
   border-top: 1px solid var(--line);
 }
 
-/* Beside the tools, not over them. */
+.toolbar .divider {
+  grid-column: 1 / -1;
+  width: auto;
+  height: 1px;
+  margin: 4px 0;
+}
+
+/* Beside both columns of tools, not over them. */
 .toolbar .popover {
   top: 0;
-  left: calc(100% + 12px);
+  left: calc(100% + 50px);
 }
 
 .pen-properties {

@@ -43,6 +43,22 @@ test('the name is in the middle, and the tools are down the left, two to a row',
   expect(pan.x).toBeGreaterThan(select.x)
   expect(rectangle).toMatchObject({ x: select.x })
   expect(rectangle.y).toBeGreaterThan(select.y)
+  // Lines divide the tools into groups.
+  const groups = await page.locator('.toolbar').evaluate((toolbar) => {
+    const names: string[][] = [[]]
+    for (const child of toolbar.children) {
+      if (child.matches('.divider')) names.push([])
+      const name = child.matches('button') ? child : child.querySelector('button')
+      if (name) names.at(-1)!.push(name.getAttribute('aria-label')!)
+    }
+    return names
+  })
+  expect(groups).toEqual([
+    ['Select', 'Pan'],
+    ['Rectangle', 'Ellipse', 'Polygon', 'Arrow', 'Line', 'Pen', 'Highlighter'],
+    ['Text', 'Sticky note', 'Equation', 'Table'],
+    ['Section', 'Image']
+  ])
   // The sizes of a section open beside the tools.
   await page.getByRole('button', { name: 'Section', exact: true }).click()
   expect((await page.getByRole('dialog', { name: 'Add a section' }).boundingBox())!.x).toBeGreaterThanOrEqual(rail.width)
