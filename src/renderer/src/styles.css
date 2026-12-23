@@ -18,7 +18,7 @@ h2 {
 
 .app {
   display: grid;
-  grid-template: 52px 1fr / 260px 1fr;
+  grid-template: 52px 48px 1fr / 260px 1fr;
   height: 100vh;
 }
 
@@ -190,12 +190,14 @@ button:focus-visible {
 }
 
 .toolbar {
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 50%;
+  left: 16px;
+  flex-direction: column;
+  transform: translateY(-50%);
 }
 
-.toolbar svg {
+.floating svg,
+.properties svg {
   display: block;
   width: 20px;
   height: 20px;
@@ -218,4 +220,176 @@ button:focus-visible {
 
 .zoom .zoom-level {
   min-width: 56px;
+}
+
+.workspace {
+  overflow: hidden;
+}
+
+.text-editor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: 1.5px solid var(--selection);
+  background: none;
+  resize: none;
+  transform-origin: 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.properties {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 12px;
+  border-bottom: 1px solid #d5d5dc;
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+.properties > button {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.properties > button:hover:not([aria-pressed='true']),
+.colour > button:hover {
+  background: var(--workspace);
+}
+
+.properties input[type='range'] {
+  width: 90px;
+}
+
+.hint {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+@media (max-width: 1360px) {
+  .caption {
+    display: none;
+  }
+}
+
+.properties button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
+.properties input[type='number'],
+.properties select,
+.colour-popover input[type='text'] {
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid #c9c9d2;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.properties input[type='number'] {
+  width: 60px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: #d5d5dc;
+}
+
+.colour {
+  position: relative;
+}
+
+.colour > button {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.swatch {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgb(0 24 40 / 30%);
+  border-radius: 5px;
+  background: var(--swatch);
+}
+
+.swatch.none {
+  background: linear-gradient(to top right, #fff 46%, #d33 46% 54%, #fff 54%);
+}
+
+.colour-popover {
+  position: absolute;
+  z-index: 1;
+  top: 40px;
+  left: 0;
+  width: 244px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 4px 20px rgb(0 24 40 / 25%);
+}
+
+.colour-popover h3 {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.colour-popover h3:first-child {
+  margin-top: 0;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.swatches button {
+  min-width: 0;
+  height: auto;
+  padding: 0;
+}
+
+.custom-colour {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.custom-colour input[type='color'] {
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.custom-colour input[type='text'] {
+  width: 84px;
 }

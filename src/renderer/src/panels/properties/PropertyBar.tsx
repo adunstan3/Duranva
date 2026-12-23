@@ -1,0 +1,154 @@
+import type { ReactNode } from 'react'
+import { useEditor } from '../../editor/useEditor'
+import type { ElementPatch, ElementStyle } from '../../scene/model'
+import { fontFamilies } from '../../text/fonts'
+import { ColourButton } from './ColourButton'
+import { LiveInput } from './LiveInput'
+
+const icon = (path: string) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d={path} />
+  </svg>
+)
+
+const alignments: { value: ElementStyle['align']; label: string; icon: ReactNode }[] = [
+  { value: 'left', label: 'Align left', icon: icon('M4 6h16M4 11h10M4 16h13') },
+  { value: 'center', label: 'Align centre', icon: icon('M4 6h16M7 11h10M5 16h14') },
+  { value: 'right', label: 'Align right', icon: icon('M4 6h16M10 11h10M7 16h13') }
+]
+
+function parseNumber(text: string, minimum: number, maximum: number): number | null {
+  const value = Number(text)
+  return text.trim() === '' || !Number.isFinite(value) ? null : Math.min(maximum, Math.max(minimum, value))
+}
+
+/** Shows the style of the selection. With several elements, it shows the front one and changes all. */
+export function PropertyBar() {
+  const { editor, state } = useEditor()
+  const elements = editor.selectedElements()
+  const front = elements.at(-1)
+  // The bar always takes up its row, so the canvas never jumps when the selection changes.
+  if (!front || state.editing || state.tool !== 'select') {
+    return (
+      <div className="properties">
+        <span className="hint">
+          {state.editing ? 'Press Escape or click away to finish typing.' : 'Select something to change how it looks.'}
+        </span>
+      </div>
+    )
+  }
+
+  const shown = { ...front, ...state.preview[front.id] }
+  const preview = (patch: ElementPatch) => editor.styleSelection(patch, true)
+  const commit = (patch: ElementPatch) => editor.styleSelection(patch)
+
+  const numberField = (
+    label: string,
+    key: 'strokeWidth' | 'cornerRadius' | 'fontSize',
+    minimum: number,
+    maximum: number
+  ) => (
+    <label className="field" title={label}>
+      <span className="caption">{label}</span>
+      <LiveInput
+        type="number"
+        aria-label={label}
+        min={minimum}
+        max={maximum}
+        value={String(Math.round(shown[key] * 10) / 10)}
+        onCommit={(text) => {
+          const value = parseNumber(text, minimum, maximum)
+          if (value !== null) commit({ [key]: value })
+        }}
+      />
+    </label>
+  )
+
+  const toggle = (label: string, key: 'bold' | 'italic' | 'underline', content: ReactNode) => (
+    <button type="button" aria-label={label} title={label} aria-pressed={shown[key]} onClick={() => commit({ [key]: !shown[key] })}>
+      {content}
+    </button>
+  )
+
+  return (
+    <div className="properties" role="toolbar" aria-label="Properties">
+      <ColourButton
+        label="Fill"
+        value={shown.fill}
+        allowNone
+        onPreview={(fill) => preview({ fill })}
+        onCommit={(fill) => commit({ fill })}
+      />
+      <ColourButton
+        label="Border"
+        value={shown.stroke}
+        onPreview={(stroke) => preview({ stroke })}
+        // Choosing a border colour for something without a border should show one.
+        onCommit={(stroke) => commit(shown.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke })}
+      />
+      {numberField('Width', 'strokeWidth', 0, 100)}
+      <select
+        aria-label="Border style"
+        value={shown.strokeStyle}
+        onChange={(event) => commit({ strokeStyle: event.target.value as ElementStyle['strokeStyle'] })}
+      >
+        <option value="solid">Solid</option>
+        <option value="dashed">Dashed</option>
+        <option value="dotted">Dotted</option>
+      </select>
+      {elements.some((e) => e.kind === 'rectangle') && numberField('Corners', 'cornerRadius', 0, 1000)}
+      <label className="field" title="Opacity">
+        <span className="caption">Opacity</span>
+        <LiveInput
+          type="range"
+          aria-label="Opacity"
+          min={0}
+          max={100}
+          value={String(Math.round(shown.opacity * 100))}
+          onPreview={(value) => preview({ opacity: Number(value) / 100 })}
+          onCommit={(value) => commit({ opacity: Number(value) / 100 })}
+        />
+        {Math.round(shown.opacity * 100)}%
+      </label>
+      <span className="divider" />
+      <select aria-label="Font" value={shown.fontFamily} onChange={(event) => commit({ fontFamily: event.target.value })}>
+        {fontFamilies.map((family) => (
+          <option key={family}>{family}</option>
+        ))}
+      </select>
+      {numberField('Size', 'fontSize', 1, 1000)}
+      <ColourButton
+        label="Text"
+        value={shown.textColor}
+        onPreview={(textColor) => preview({ textColor })}
+        onCommit={(textColor) => commit({ textColor })}
+      />
+      {toggle('Bold', 'bold', <b>B</b>)}
+      {toggle('Italic', 'italic', <i>I</i>)}
+      {toggle('Underline', 'underline', <u>U</u>)}
+      {alignments.map(({ value, label, icon }) => (
+        <button
+          key={value}
+          type="button"
+          aria-label={label}
+          title={label}
+          aria-pressed={shown.align === value}
+          onClick={() => commit({ align: value })}
+        >
+          {icon}
+        </button>
+      ))}
+      {elements.some((e) => e.kind !== 'text') && (
+        <select
+          aria-label="Vertical position"
+          value={shown.verticalAlign}
+          onChange={(event) => commit({ verticalAlign: event.target.value as ElementStyle['verticalAlign'] })}
+        >
+          <option value="top">Top</option>
+          <option value="middle">Middle</option>
+          <option value="bottom">Bottom</option>
+        </select>
+      )}
+    </div>
+  )
+}

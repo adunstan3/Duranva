@@ -1,0 +1,109 @@
+import { at, box, drag, draw, expectBox, layer, shapes } from './canvas'
+import { expect, test } from './fixtures'
+
+test('styles shapes, and undoes each change in one step', async ({ page }) => {
+  await draw(page, 'Rectangle', [100, 100], [300, 200])
+  const group = shapes(page).first()
+  const rect = group.locator('rect')
+
+  await page.getByRole('button', { name: 'Fill', exact: true }).click()
+  await page.getByRole('button', { name: 'Red', exact: true }).click()
+  await expect(rect).toHaveAttribute('fill', '#D32F2F')
+  await page.getByLabel('Hex colour').fill('00ff88')
+  await page.getByLabel('Hex colour').press('Enter')
+  await expect(rect).toHaveAttribute('fill', '#00FF88')
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('spinbutton', { name: 'Width' }).fill('6')
+  await page.getByRole('spinbutton', { name: 'Width' }).press('Enter')
+  await expect(rect).toHaveAttribute('stroke-width', '6')
+  await page.getByLabel('Border style').selectOption('dashed')
+  await expect(rect).toHaveAttribute('stroke-dasharray', '24 18')
+  await page.getByRole('spinbutton', { name: 'Corners' }).fill('20')
+  await page.getByRole('spinbutton', { name: 'Corners' }).press('Enter')
+  await expect(rect).toHaveAttribute('rx', '20')
+
+  // Dragging the slider previews every step but makes a single undoable change.
+  const slider = (await page.getByLabel('Opacity', { exact: true }).last().boundingBox())!
+  await page.mouse.move(slider.x + slider.width - 8, slider.y + slider.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(slider.x + slider.width / 2, slider.y + slider.height / 2, { steps: 8 })
+  await page.mouse.up()
+  expect(Number(await group.getAttribute('opacity'))).toBeCloseTo(0.5, 1)
+  const undo = page.getByRole('button', { name: 'Undo' })
+  await undo.click()
+  await expect(group).toHaveAttribute('opacity', '1')
+  await undo.click()
+  await expect(rect).toHaveAttribute('rx', '0')
+})
+
+test('remembers saved colours', async ({ page }) => {
+  await draw(page, 'Rectangle', [100, 100], [200, 200])
+  await page.getByRole('button', { name: 'Fill', exact: true }).click()
+  await page.getByLabel('Pick a colour').fill('#123456')
+  await expect(shapes(page).first().locator('rect')).toHaveAttribute('fill', '#123456')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('button', { name: '#123456' })).toBeVisible()
+  await page.reload()
+  await draw(page, 'Rectangle', [100, 100], [200, 200])
+  await page.getByRole('button', { name: 'Fill', exact: true }).click()
+  await page.getByRole('button', { name: '#123456' }).click()
+  await expect(shapes(page).first().locator('rect')).toHaveAttribute('fill', '#123456')
+})
+
+test('double-click types wrapped text into a shape', async ({ page }, testInfo) => {
+  await draw(page, 'Rectangle', [100, 100], [300, 220])
+  await page.mouse.dblclick(...(await at(page, 200, 160)))
+  await page.keyboard.type('Phased array radar with a wide field of view')
+  await page.keyboard.press('Escape')
+  const group = shapes(page).first()
+  const lines = group.locator('tspan')
+  await expect(lines.first()).toHaveText('Phased array radar')
+  expect(await lines.count()).toBeGreaterThan(1)
+  const text = await box(group.locator('text'))
+  expect(text.x).toBeGreaterThanOrEqual(100)
+  expect(text.x + text.width).toBeLessThanOrEqual(300)
+
+  await page.getByRole('button', { name: 'Bold' }).click()
+  await expect(group.locator('text')).toHaveAttribute('font-weight', '700')
+  await expect(page.getByLabel('Font', { exact: true })).toHaveValue('Calibri')
+  // Letters typed into the text must not have triggered tool shortcuts.
+  await expect(shapes(page)).toHaveCount(1)
+  await page.screenshot({ path: testInfo.outputPath('text.png') })
+
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await expect(group.locator('text')).toHaveCount(0)
+})
+
+test('text boxes grow, re-wrap and scale', async ({ page }) => {
+  await page.keyboard.press('t')
+  await page.mouse.click(...(await at(page, 100, 100)))
+  await page.keyboard.type('Range rings and beam width')
+  await page.mouse.click(...(await at(page, 600, 500)))
+  const label = shapes(page).first()
+  await expect(layer(page, 'Range rings and beam width')).toBeVisible()
+  const height = (await box(label.locator('rect'))).height
+  const lines = await label.locator('tspan').count()
+
+  await page.mouse.click(...(await at(page, 120, 115)))
+  await drag(page, [340, 100 + height / 2], [220, 100 + height / 2])
+  await expect.poll(() => label.locator('tspan').count()).toBeGreaterThan(lines)
+  const narrow = await box(label.locator('rect'))
+  expect(narrow.width).toBeCloseTo(120)
+  expect(narrow.height).toBeGreaterThan(height)
+
+  await drag(page, [220, 100 + narrow.height], [340, 100 + narrow.height * 2])
+  await expect(label.locator('text')).toHaveAttribute('font-size', '56')
+  await expectBox(label.locator('rect'), { x: 100, y: 100, width: 240, height: narrow.height * 2 })
+})
+
+test('an empty text box leaves nothing behind', async ({ page }) => {
+  await page.keyboard.press('t')
+  await page.mouse.click(...(await at(page, 100, 100)))
+  await expect(page.getByLabel('Edit text')).toBeFocused()
+  await page.mouse.click(...(await at(page, 500, 400)))
+  await expect(page.getByLabel('Edit text')).toHaveCount(0)
+  await expect(shapes(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+})

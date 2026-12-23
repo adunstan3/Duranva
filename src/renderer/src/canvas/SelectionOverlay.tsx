@@ -22,6 +22,7 @@ export function SelectionOverlay({ elements, camera }: { elements: readonly Scen
         elements.map((element) => <rect key={element.id} className="outline" {...toScreen(camera, element)} />)}
       <rect className="outline" data-testid="selection-box" {...box} />
       {handles.map((handle) => {
+        if (elements.length === 1 && elements[0]?.kind === 'text' && (handle === 'n' || handle === 's')) return null
         // Side handles would cover the corners of a very small box.
         const horizontal = handle === 'n' || handle === 's'
         const vertical = handle === 'e' || handle === 'w'

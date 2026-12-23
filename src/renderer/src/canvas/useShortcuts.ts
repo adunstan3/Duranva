@@ -6,7 +6,8 @@ const toolKeys: Record<string, Tool> = {
   h: 'hand',
   r: 'rectangle',
   o: 'ellipse',
-  t: 'triangle',
+  t: 'text',
+  y: 'triangle',
   d: 'diamond'
 }
 
@@ -28,7 +29,7 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
       const target = event.target as HTMLElement
-      if (target.closest('input, textarea, [contenteditable="true"]')) return
+      if (target.closest('input:not([type="range"]), textarea, select')) return
 
       // Mid-drag, only Escape does anything: undoing or deleting then would corrupt the drag.
       if (latest.current.isBusy()) {
@@ -68,7 +69,12 @@ export function useShortcuts(editor: Editor, isBusy: () => boolean, cancel: () =
       }
       if (key === 'delete' || key === 'backspace') return run(() => editor.deleteSelection())
 
-      const arrow = arrows[event.key]
+      if ((key === 'enter' && !target.closest('button')) || key === 'f2') {
+        const [id, ...others] = editor.getState().selection
+        return !!id && others.length === 0 && run(() => editor.startEditing(id))
+      }
+
+      const arrow = target.closest('input') ? undefined : arrows[event.key]
       if (arrow) {
         const step = event.shiftKey ? 10 : 1
         return run(() => editor.moveSelection({ x: arrow.x * step, y: arrow.y * step }))

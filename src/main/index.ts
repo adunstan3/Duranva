@@ -10,7 +10,7 @@ function createWindow(): void {
   const window = new BrowserWindow({
     width: 1440,
     height: 900,
-    minWidth: 900,
+    minWidth: 1000,
     minHeight: 600,
     show: false,
     icon,
