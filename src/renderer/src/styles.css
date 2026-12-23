@@ -93,42 +93,40 @@ dialog,
   background: #fff;
 }
 
-.updates > button {
-  font-size: 12px;
-  opacity: 0.8;
-}
-
-.updates > .has-update {
+.help > .has-update {
   background: #fff;
   color: #084a79;
   font-weight: 700;
   opacity: 1;
 }
 
-.updates > button:hover {
-  opacity: 1;
-}
-
-.top-bar .updates > .has-update:hover:enabled {
+.top-bar .help > .has-update:hover:enabled {
   background: #d6e6f2;
 }
 
-.updates .popover {
-  z-index: 5;
-  right: 0;
-  left: auto;
-  display: grid;
-  width: 260px;
+.help {
+  display: flex;
   gap: 8px;
-  color: var(--text);
 }
 
-.updates .popover p {
+.help .popover {
+  right: 0;
+  left: auto;
+}
+
+.version {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.version p {
   margin: 0;
   font-size: 13px;
 }
 
-.updates .popover button {
+.top-bar .version button {
+  justify-content: center;
   min-height: 34px;
   border: 1px solid var(--fieldLine);
 }
@@ -780,7 +778,7 @@ button:focus-visible {
   top: 64px;
 }
 
-.updates .popover .primary,
+.version .primary,
 .import .popover .primary,
 .home-actions .primary {
   background: var(--primary);

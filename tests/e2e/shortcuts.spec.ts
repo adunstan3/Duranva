@@ -3,8 +3,8 @@ import { expect, test } from './fixtures'
 
 test('changes, moves and resets keyboard shortcuts', async ({ page }, testInfo) => {
   const open = async () => {
-    await page.getByRole('button', { name: 'Tools', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Keyboard shortcuts…' }).click()
+    await page.getByRole('button', { name: 'Help' }).click()
+    await page.getByRole('button', { name: 'Keyboard shortcuts…' }).click()
   }
   const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
   const row = (name: string) => dialog.getByRole('button', { name: new RegExp(`^Shortcut for ${name}:`) })

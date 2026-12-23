@@ -22,7 +22,7 @@ interface Fixtures {
 /** The first page, once its interface has loaded and is listening for input. */
 export async function firstPage(app: ElectronApplication): Promise<Page> {
   const page = await app.firstWindow()
-  await page.getByText(/^(Update to )?v\d/).waitFor()
+  await page.getByRole('button', { name: 'Help' }).waitFor()
   return page
 }
 

@@ -130,13 +130,16 @@ export const toolCommands: readonly Command[] = [
     run: (e) => e.openDialog('save-template')
   },
   { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') },
-  { label: 'Report a problem…', isAvailable: () => true, run: (e, session) => void openFeedback(e).catch(session.report) },
-  { label: 'Keyboard shortcuts…', isAvailable: () => true, run: (e) => e.openDialog('shortcuts') },
   { label: 'Dark mode', isAvailable: () => !getPreferences().dark, run: () => changePreferences({ dark: true }) },
   { label: 'Light mode', isAvailable: () => getPreferences().dark, run: () => changePreferences({ dark: false }) }
 ]
 
 const always = () => true
+
+export const helpCommands: readonly Command[] = [
+  { label: 'Keyboard shortcuts…', isAvailable: always, run: (e) => e.openDialog('shortcuts') },
+  { label: 'Report a problem…', isAvailable: always, run: (e, session) => void openFeedback(e).catch(session.report) }
+]
 
 const tool = (name: Tool, label: string, shortcut: string): Command => ({
   label: `${label} tool`,
@@ -191,7 +194,7 @@ export const generalCommands: readonly Command[] = [
   )
 ]
 
-export const allCommands: readonly Command[] = [...commandGroups.flat(), ...toolCommands, ...generalCommands]
+export const allCommands: readonly Command[] = [...commandGroups.flat(), ...toolCommands, ...helpCommands, ...generalCommands]
 
 const clipboardShortcuts = ['Ctrl+X', 'Ctrl+C', 'Ctrl+V']
 

@@ -93,8 +93,9 @@ test.describe('with a damaged download', () => {
 base('installs from a file, and only from an installer', async ({ app, page, folder }, testInfo) => {
   const record = join(folder, 'started.json')
   await catchInstaller(app, record)
-  await page.getByRole('button', { name: /^v\d/ }).click()
-  const updates = page.getByRole('dialog', { name: 'Updates' })
+  await page.getByRole('button', { name: 'Help' }).click()
+  const updates = page.getByRole('dialog', { name: 'Help' })
+  await updates.getByRole('button', { name: 'Version' }).click()
   await updates.getByRole('button', { name: 'Check for updates' }).click()
   await expect(updates.getByRole('status')).toHaveText("This copy of Duranva can't check for updates online.")
 
@@ -117,7 +118,7 @@ base('installs from a file, and only from an installer', async ({ app, page, fol
 
 base('starts normally without a connection', async ({ launch }) => {
   const page = await firstPage(await launch())
-  await expect(page.getByRole('button', { name: /^v\d/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Help' })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 

@@ -5,10 +5,10 @@ import { keysHint } from '../editor/commands'
 import { usePreferences } from '../editor/preferences'
 import { useEditor } from '../editor/useEditor'
 import type { Recorder } from '../recording/recorder'
+import { HelpMenu } from './HelpMenu'
 import { ImportButton } from './ImportButton'
 import { RecordButton } from './RecordButton'
 import { ToolsMenu } from './ToolsMenu'
-import { UpdateButton } from './UpdateButton'
 
 const statusText: Record<SaveStatus, string> = {
   saved: 'Saved',
@@ -61,7 +61,7 @@ export function TopBar({ recorder }: { recorder: Recorder }) {
         </>
       )}
       <RecordButton recorder={recorder} />
-      <UpdateButton />
+      <HelpMenu />
     </header>
   )
 }
