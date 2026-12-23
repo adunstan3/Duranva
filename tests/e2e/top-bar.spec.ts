@@ -79,7 +79,7 @@ test('the File menu saves, imports and exports, and the logo leads to the files'
   const menu = page.getByRole('dialog', { name: 'File' })
   const file = page.getByRole('button', { name: 'File', exact: true })
   await file.click()
-  await expect(menu.getByRole('button').locator('span:first-child')).toHaveText(['Save', 'Save as…', 'Import', 'Export or print…'])
+  await expect(menu.getByRole('button').locator('span:first-child')).toHaveText(['Home', 'Save', 'Save as…', 'Import', 'Export or print…'])
   await menu.getByRole('button', { name: 'Import' }).click()
   await expect(menu.getByRole('button', { name: 'Choose files…' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('file.png') })
@@ -92,6 +92,11 @@ test('the File menu saves, imports and exports, and the logo leads to the files'
   await expect(page.getByRole('main', { name: 'Home' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Your files' })).toHaveCount(0)
   await expect(page.getByRole('img', { name: 'Duranva' })).toBeVisible()
+  // Home in the File menu leads there too.
+  await page.getByRole('button', { name: 'New drawing' }).click()
+  await file.click()
+  await menu.getByRole('button', { name: 'Home' }).click()
+  await expect(page.getByRole('main', { name: 'Home' })).toBeVisible()
 })
 
 test('the bar shows the tools, or the details of what is selected', async ({ page }, testInfo) => {
