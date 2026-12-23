@@ -15,6 +15,7 @@ import { MarkingDialog } from './panels/MarkingDialog'
 import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { Toolbar } from './panels/Toolbar'
+import { ScaleDialog } from './panels/ScaleDialog'
 import { SaveItemDialog } from './panels/SaveItemDialog'
 import { Presenter } from './panels/Presenter'
 import { RecordingNotice } from './panels/RecordButton'
@@ -88,6 +89,7 @@ function Workspace() {
       <RecordingNotice recorder={recorder} />
       {state.location && dialog === 'export' && <ExportDialog />}
       {state.location && dialog === 'marking' && <MarkingDialog />}
+      {state.location && dialog === 'scale' && <ScaleDialog />}
       {state.location && dialog === 'save-item' && <SaveItemDialog />}
       {state.location && dialog === 'present' && <Presenter />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}

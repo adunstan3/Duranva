@@ -161,7 +161,8 @@ button:focus-visible {
 }
 
 .layers,
-.library {
+.library,
+.details {
   flex: 1;
   overflow: auto;
 }
@@ -1365,4 +1366,52 @@ button:focus-visible {
 
 .presenter-controls button:disabled {
   opacity: 0.4;
+}
+
+.details {
+  padding: 14px 12px;
+}
+
+.details h2 {
+  font-size: 16px;
+}
+
+.details h3 {
+  margin: 18px 0 8px;
+  font: 700 13px var(--font-body);
+}
+
+.details .hint {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.measure {
+  margin: 0 0 8px;
+  font: 500 20px var(--font-heading);
+}
+
+.wide-button {
+  width: 100%;
+  min-height: 32px;
+  margin: 6px 0;
+  border: 1px solid #c9c9d2;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.scale-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.scale-row input {
+  width: 100px;
 }

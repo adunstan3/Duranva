@@ -71,6 +71,7 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     ...style,
     rotation: 0,
     text: '',
+    showDistance: false,
     format: 'free',
     symbol: '',
     outline: '',

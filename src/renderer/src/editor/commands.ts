@@ -53,6 +53,13 @@ export const commandGroups = [
     { label: 'Send to back', shortcut: 'Ctrl+Shift+[', isAvailable: hasEditable, run: (e) => e.arrangeSelection('back') }
   ],
   [
+    {
+      label: 'Use as background',
+      isAvailable: (e) => hasEditable(e) && e.selectedElements().every(({ kind }) => kind === 'image'),
+      run: (e) => e.useAsBackground()
+    }
+  ],
+  [
     { label: 'Save to my library…', isAvailable: hasSelection, run: (e) => e.openDialog('save-item') },
     { label: 'Export or print…', shortcut: 'Ctrl+E', isAvailable: () => true, run: (e) => e.openDialog('export') }
   ],
@@ -77,6 +84,7 @@ export const commandGroups = [
 /** Things that act on the whole drawing, listed in the Tools menu. */
 export const toolCommands: readonly Command[] = [
   { label: 'Present', shortcut: 'F5', isAvailable: () => true, run: (e) => e.openDialog('present') },
+  { label: 'Map scale…', isAvailable: () => true, run: (e) => e.openDialog('scale') },
   { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') }
 ]
 

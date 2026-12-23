@@ -47,7 +47,7 @@ import { movePatches, rotatePatches, type Patches } from './transform'
 
 export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image' | 'symbol'>
 
-export type Dialog = 'export' | 'marking' | 'save-item' | 'present'
+export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale'
 
 export interface NewImage {
   readonly asset: string
@@ -470,6 +470,15 @@ export class Editor {
       y: view.y + view.height / 2 - bounds.y - bounds.height / 2
     }
     this.insertCopies(elements, isVisible ? offset : centred, false)
+  }
+
+  /** Puts a picture behind everything on its page and locks it, as a map to draw on. */
+  useAsBackground(): void {
+    const ids = this.editableSelection()
+    this.commit([
+      ...ids.map((id): Operation => ({ type: 'update', id, patch: { locked: true } })),
+      ...arrangeOperations(this.state.scene, ids, 'back')
+    ], [])
   }
 
   /** Adds copies of elements from outside the drawing, centred on a point. */
