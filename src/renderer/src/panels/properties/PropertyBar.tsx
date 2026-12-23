@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEditor } from '../../editor/useEditor'
 import { pageFormats, type ArrowHead, type ArrowRoute, type ElementPatch, type ElementStyle, type SceneElement } from '../../scene/model'
+import { canRecolour } from '../../library/library'
 import { resetCrop } from '../../images/crop'
 import { maximumSides, maximumStarDepth, minimumSides } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
@@ -51,6 +52,7 @@ export function PropertyBar() {
   }
 
   const hasShapes = elements.some((e) => e.kind !== 'arrow')
+  const hasColours = elements.some((e) => e.kind !== 'symbol' || canRecolour(e.symbol))
   const hasText = elements.some((e) => e.kind !== 'image' && e.kind !== 'section')
   const shown = { ...front, ...state.preview[front.id] }
   const preview = (patch: ElementPatch) => editor.styleSelection(patch, true)
@@ -96,32 +98,36 @@ export function PropertyBar() {
 
   return (
     <div className="properties" role="toolbar" aria-label="Properties">
-      {hasShapes && (
-      <ColourButton
-        label="Fill"
-        value={shown.fill}
-        allowNone
-        onPreview={(fill) => preview({ fill })}
-        onCommit={(fill) => commit({ fill })}
-      />
+      {hasColours && (
+        <>
+          {hasShapes && (
+            <ColourButton
+              label="Fill"
+              value={shown.fill}
+              allowNone
+              onPreview={(fill) => preview({ fill })}
+              onCommit={(fill) => commit({ fill })}
+            />
+          )}
+          <ColourButton
+            label={hasShapes ? 'Border' : 'Line'}
+            value={shown.stroke}
+            onPreview={(stroke) => preview({ stroke })}
+            // Choosing a border colour for something without a border should show one.
+            onCommit={(stroke) => commit(shown.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke })}
+          />
+          {numberField('Width', 'strokeWidth', 0, 100)}
+          <select
+            aria-label="Border style"
+            value={shown.strokeStyle}
+            onChange={(event) => commit({ strokeStyle: event.target.value as ElementStyle['strokeStyle'] })}
+          >
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
+            <option value="dotted">Dotted</option>
+          </select>
+        </>
       )}
-      <ColourButton
-        label={hasShapes ? 'Border' : 'Line'}
-        value={shown.stroke}
-        onPreview={(stroke) => preview({ stroke })}
-        // Choosing a border colour for something without a border should show one.
-        onCommit={(stroke) => commit(shown.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke })}
-      />
-      {numberField('Width', 'strokeWidth', 0, 100)}
-      <select
-        aria-label="Border style"
-        value={shown.strokeStyle}
-        onChange={(event) => commit({ strokeStyle: event.target.value as ElementStyle['strokeStyle'] })}
-      >
-        <option value="solid">Solid</option>
-        <option value="dashed">Dashed</option>
-        <option value="dotted">Dotted</option>
-      </select>
       {elements.some((e) => e.kind === 'arrow') && (
         <>
           {choice('Start', 'startHead', headNames)}
@@ -223,7 +229,7 @@ export function PropertyBar() {
           {icon}
         </button>
       ))}
-      {elements.some((e) => e.kind !== 'text' && e.kind !== 'arrow' && e.kind !== 'section') && (
+      {elements.some((e) => e.kind !== 'text' && e.kind !== 'arrow' && e.kind !== 'section' && e.kind !== 'symbol') && (
         <select
           aria-label="Vertical position"
           value={shown.verticalAlign}

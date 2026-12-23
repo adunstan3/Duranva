@@ -31,7 +31,7 @@ export function visualBounds(element: SceneElement): Bounds {
     { x, y: y + height }
   ]
   const words = boundsOfPoints(corners.map((corner) => rotatePoint(corner, centreOf(element), rotation)))
-  return unionBounds(kind === 'arrow' ? [shape, words] : [shape, { ...words, x: shape.x, width: shape.width }])!
+  return unionBounds(kind === 'arrow' || kind === 'symbol' ? [shape, words] : [shape, { ...words, x: shape.x, width: shape.width }])!
 }
 
 function pageTarget(scene: Scene, section: SceneElement): ExportTarget {

@@ -26,13 +26,15 @@ interface HandlesProps {
   rotation: number
   /** Leaves out the top and bottom handles. */
   sidesOnly?: boolean
+  cornersOnly?: boolean
 }
 
-export function ResizeHandles({ box, rotation, sidesOnly = false }: HandlesProps) {
+export function ResizeHandles({ box, rotation, sidesOnly = false, cornersOnly = false }: HandlesProps) {
   return handles.map((handle) => {
     const horizontal = handle === 'n' || handle === 's'
     const vertical = handle === 'e' || handle === 'w'
     if (horizontal && sidesOnly) return null
+    if ((horizontal || vertical) && cornersOnly) return null
     // Side handles would cover the corners of a very small box.
     if ((horizontal && box.width < 40) || (vertical && box.height < 40)) return null
     const { x, y } = handlePosition(box, handle)
@@ -82,7 +84,14 @@ export function SelectionOverlay({ elements, camera, locked }: Props) {
           </circle>
         </>
       )}
-      {canResize && <ResizeHandles box={box} rotation={rotation} sidesOnly={only?.kind === 'text'} />}
+      {canResize && (
+        <ResizeHandles
+          box={box}
+          rotation={rotation}
+          sidesOnly={only?.kind === 'text'}
+          cornersOnly={only?.kind === 'symbol'}
+        />
+      )}
     </g>
   )
 }

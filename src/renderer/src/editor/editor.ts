@@ -35,12 +35,13 @@ import {
   type DropPosition
 } from '../scene/tree'
 import { completePatch } from '../text/layout'
+import { symbolArt, symbolName } from '../library/library'
 import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { completePatches, solveArrow } from '../arrows/solve'
 import { movePatches, rotatePatches, type Patches } from './transform'
 
-export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image'>
+export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image' | 'symbol'>
 
 export type Dialog = 'export'
 
@@ -73,6 +74,9 @@ interface HistoryEntry {
   readonly undo: readonly Operation[]
   readonly redo: readonly Operation[]
 }
+
+/** The longest side of a newly added symbol. */
+const symbolSize = 96
 
 /** The space left between pages. */
 const pageGap = 80
@@ -248,6 +252,18 @@ export class Editor {
     this.insert(...added)
   }
 
+  /** Adds a library symbol, in the middle of the view unless it was dropped somewhere. */
+  addSymbol(symbol: string, centre: Point = toCanvas(this.state.camera, this.viewCentre())): void {
+    const art = symbolArt(symbol)
+    if (!art) return
+    const [, , artWidth, artHeight] = art.viewBox
+    const scale = symbolSize / Math.max(artWidth, artHeight)
+    const [width, height] = [artWidth * scale, artHeight * scale]
+    const bounds = { x: centre.x - width / 2, y: centre.y - height / 2, width, height }
+    this.insert({ ...createElement('symbol', bounds, this.nextName(symbolName(symbol))), symbol })
+    this.setTool('select')
+  }
+
   private insert(...elements: readonly SceneElement[]): void {
     if (elements.length === 0) return
     const start = this.state.scene.order.length
@@ -260,8 +276,10 @@ export class Editor {
 
   private nextName(kind: string, others: readonly SceneElement[] = []): string {
     const label = kind.charAt(0).toUpperCase() + kind.slice(1)
-    const pattern = new RegExp(`^${label} (\\d+)$`)
-    const numbers = [...elementsInOrder(this.state.scene), ...others].map((e) => Number(e.name.match(pattern)?.[1] ?? 0))
+    const numbers = [...elementsInOrder(this.state.scene), ...others]
+      .filter((e) => e.name.startsWith(`${label} `))
+      .map((e) => Number(e.name.slice(label.length + 1)))
+      .filter(Number.isInteger)
     return `${label} ${Math.max(0, ...numbers) + 1}`
   }
 
@@ -408,8 +426,8 @@ export class Editor {
     const copies: SceneElement[] = []
     for (const element of elements) {
       const outside = keepParents ? element.parent : null
-      const label = element.format === 'free' ? element.kind : pageFormats[element.format].name
-      const isAutoNamed = new RegExp(`^${label} \\d+$`, 'i').test(element.name)
+      // Numbered names count up, so a copy of "Radar 1" is "Radar 2".
+      const label = /^(.+) \d+$/.exec(element.name)?.[1]
       const moveAttachment = (attachment: Attachment | null) => {
         const id = attachment && ids.get(attachment.id)
         return id ? { ...attachment, id } : null
@@ -419,7 +437,7 @@ export class Editor {
         ...element,
         id: ids.get(element.id)!,
         parent: (element.parent && ids.get(element.parent)) ?? outside,
-        name: isAutoNamed ? this.nextName(label, copies) : element.name,
+        name: label ? this.nextName(label, copies) : element.name,
         ...shift(element),
         points: element.points.map(shift),
         path: element.path.map(shift),

@@ -23,6 +23,7 @@ import { createElement } from '../scene/defaults'
 import type { ElementId, ElementKind, SceneElement } from '../scene/model'
 import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
 import { ArrowOverlay, SnapOverlay } from './ArrowOverlay'
+import { symbolType } from '../panels/SidePanel'
 import type { MenuPosition } from '../panels/ContextMenu'
 import { useSession } from '../document/useSession'
 import { dragCrop, slideImage } from '../images/crop'
@@ -286,7 +287,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       case 'resize': {
         // Pictures keep their proportions from the corners unless Shift is held. Shapes do the opposite.
         const { elements, handle } = current
-        const isPicture = elements.length === 1 && elements[0]!.kind === 'image' && handle.length === 2
+        const isPicture = elements.length === 1 && (elements[0]!.kind === 'symbol' || (elements[0]!.kind === 'image' && handle.length === 2))
         const keepAspect = event.shiftKey !== isPicture
         const isTurned = elements.length === 1 && elements[0]!.rotation !== 0
         const snapped =
@@ -396,7 +397,9 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     event.preventDefault()
     const { left, top } = svg.current!.getBoundingClientRect()
     const centre = toCanvas(camera, { x: event.clientX - left, y: event.clientY - top })
-    importImages(editor, [...event.dataTransfer.files], centre).catch(session.report)
+    const symbol = event.dataTransfer.getData(symbolType)
+    if (symbol) editor.addSymbol(symbol, centre)
+    else importImages(editor, [...event.dataTransfer.files], centre).catch(session.report)
   }
 
   function onDoubleClick(event: ReactMouseEvent): void {
@@ -443,7 +446,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       onLostPointerCapture={cancelGesture}
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
-      onDragOver={(event) => event.dataTransfer.types.includes('Files') && event.preventDefault()}
+      onDragOver={(event) => event.dataTransfer.types.some((type) => type === 'Files' || type === symbolType) && event.preventDefault()}
       onDrop={onDrop}
     >
       <g transform={`scale(${camera.zoom}) translate(${-camera.x} ${-camera.y})`}>

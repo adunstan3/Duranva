@@ -21,7 +21,9 @@
     "@fontsource/carlito": "^5.3.1",
     "@fontsource/raleway": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
+    "@tabler/icons": "^3.61.0",
     "fflate": "^0.8.4",
+    "milsymbol": "^3.0.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
