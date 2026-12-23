@@ -5,3 +5,4 @@
 - Object data is gone. Data that showed on a shape is now part of its text, and hidden data is deleted when you next save the drawing.
 - The SUV in the library is redrawn, without the loose line behind it.
 - You can export or print without the classification banners. They are on unless you turn them off, and never change the shape of a section.
+- In dark mode, the small labels above the settings of an object are brighter.
