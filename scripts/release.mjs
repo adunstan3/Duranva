@@ -9,6 +9,8 @@ import process from 'node:process'
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const publish = process.argv.includes('--publish')
 const installer = `Duranva-Setup-${version}.exe`
+// The same in every release, so that one link always leads to the newest installer.
+const permanentName = 'Duranva-Setup.exe'
 const files = [installer, `${installer}.blockmap`, 'latest.yml']
 
 const run = (command, args, options = {}) => execFileSync(command, args, { stdio: 'inherit', ...options })
@@ -50,7 +52,8 @@ try {
 }
 
 if (publish) {
-  const paths = files.map((file) => join('release', file))
+  cpSync(join('release', installer), join('release', permanentName))
+  const paths = [...files, permanentName].map((file) => join('release', file))
   const target = read('git', ['rev-parse', 'HEAD'])
   run('gh', ['release', 'create', `v${version}`, ...paths, '--target', target, '--title', `Duranva ${version}`, '--generate-notes'])
 }

@@ -32,6 +32,8 @@ When checking the app by hand, drive it through Playwright too. Never take over 
 1. Raise the version in `package.json` in a `chore: release x.y.z` pull request and merge it.
 2. From an up-to-date `main`, run `npm run release -- --publish`. Installed copies offer the new version the next time they start.
 
+Each release also has the installer as `Duranva-Setup.exe`, so https://github.com/adunstan3/Duranva/releases/latest/download/Duranva-Setup.exe always leads to the newest one. Never rename it. The link needs a GitHub sign-in with access to the repository.
+
 The script builds from a clean copy in a short temporary folder, because the installer tools can't open very long paths. It adds the read-only update token, so installers must only be shared inside the company.
 
 ### Review phases
