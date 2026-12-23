@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { anchorsOf, findSnap } from '../../src/renderer/src/arrows/attach'
+import { anchorsOf, findSnap, type Snap } from '../../src/renderer/src/arrows/attach'
 import { dragHandle, handlesOf, removeStretch, tidyBends } from '../../src/renderer/src/arrows/handles'
 import { elbowLegs, simplify } from '../../src/renderer/src/arrows/routing'
 import { shapeAs } from '../../src/renderer/src/arrows/square'
 import { solveArrow } from '../../src/renderer/src/arrows/solve'
+import { straightEnd, straighteningNudge } from '../../src/renderer/src/arrows/straight'
 import { Editor } from '../../src/renderer/src/editor/editor'
 import { rotatePatches } from '../../src/renderer/src/editor/transform'
 import { createElement } from '../../src/renderer/src/scene/defaults'
@@ -231,5 +232,49 @@ describe('snapping', () => {
       { x: 50, y: 100 },
       { x: 25, y: 50 }
     ])
+  })
+})
+
+describe('straightening', () => {
+  const nudge = (x: number, y: number, reach = 9) => {
+    const { scene } = editor.getState()
+    return straighteningNudge(scene, [all()[1]!], { x, y }, reach)
+  }
+
+  it('moves a shape the last few pixels to where its arrow has no step', () => {
+    connect({ route: 'elbow' })
+    // The arrow leaves at y 50, and arrives at y 250.
+    expect(nudge(0, -196)).toEqual({ y: -4 })
+    expect(nudge(0, -205)).toEqual({ y: 5 })
+    expect(nudge(0, -180)).toEqual({})
+    connect({ route: 'elbow', startAttachment: { id: all()[0]!.id, x: 0.5, y: 1 }, endAttachment: { id: all()[1]!.id, x: 0.5, y: 0 } })
+    expect(nudge(-297, 0)).toEqual({ x: -3 })
+  })
+
+  it('leaves arrows alone that would still have bends, or move along', () => {
+    // Out of the right side and into the right side: level, but never straight.
+    connect({ route: 'elbow', endAttachment: { id: all()[1]!.id, x: 1, y: 0.5 } })
+    expect(nudge(0, -196)).toEqual({})
+    const { scene } = editor.getState()
+    expect(straighteningNudge(scene, all().slice(0, 2), { x: 0, y: -196 }, 9)).toEqual({})
+  })
+
+  it('straightens a dragged end, on a shape or on its own', () => {
+    connect({ route: 'elbow' })
+    const end = { type: 'end', index: 1, at: arrow().points[1]! } as const
+    const put = (to: { x: number; y: number }, snap: Snap | null) =>
+      straightEnd(arrow(), false, to, snap, 9, lookup, (point, stuck) => dragHandle(arrow(), end, point, stuck))
+    expect(put({ x: 250, y: 56 }, null)?.point).toEqual({ x: 250, y: 50 })
+    expect(put({ x: 250, y: 70 }, null)).toBeNull()
+
+    // The middle of the other shape is 5 below, which would have left a step.
+    editor.select([all()[1]!.id])
+    editor.moveSelection({ x: 0, y: -195 })
+    const to = { x: 299, y: 54 }
+    const near = findSnap([all()[1]!], to, 1)!
+    expect(near.point).toEqual({ x: 300, y: 55 })
+    const straight = put(to, near)!
+    expect(straight.point).toEqual({ x: 300, y: 50 })
+    expect(straight.snap?.attachment).toMatchObject({ x: 0, y: 0.45 })
   })
 })

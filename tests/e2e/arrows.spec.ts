@@ -113,3 +113,27 @@ test('moving a box only changes the part of the arrow next to it', async ({ page
     from = to
   }
 })
+
+test('snaps straight when a shape or an arrow end is nearly level', async ({ page }, testInfo) => {
+  await drawTwo(page)
+  await draw(page, 'Arrow', [220, 150], [500, 350])
+  await page.getByLabel('Route').selectOption('elbow')
+  await expect.poll(() => path(page)).toContain('Q')
+  await page.mouse.click(...(await at(page, 800, 550)))
+
+  // 7 away from level. Nothing else is close enough to line up with.
+  await drag(page, [560, 370], [560, 177], false)
+  await expect.poll(() => path(page)).toBe('M220 150L500 150')
+  await page.screenshot({ path: testInfo.outputPath('straight.png') })
+  await page.mouse.up()
+  await expect.poll(() => path(page)).toBe('M220 150L500 150')
+
+  // Dragged off into the open, the end lands level too, unless Ctrl is held.
+  await arrowLine(page).click({ force: true, position: { x: 60, y: 8 } })
+  await drag(page, [500, 150], [400, 156])
+  await expect.poll(() => path(page)).toBe('M220 150L400 150')
+  await page.keyboard.down('Control')
+  await drag(page, [400, 150], [420, 157])
+  await page.keyboard.up('Control')
+  await expect.poll(async () => (await ends(page))[1]).toEqual([420, 157])
+})

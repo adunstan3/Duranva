@@ -48,11 +48,11 @@ function guidesFor(own: readonly number[], box: Bounds, targets: readonly Bounds
   return [...found.values()]
 }
 
-/** Lines up a box being moved with the edges and middles of others. */
-export function snapMove(box: Bounds, targets: readonly Bounds[], reach: number): Snapped {
+/** Lines up a box being moved with the edges and middles of others. A nudge in `wanted` comes first. */
+export function snapMove(box: Bounds, targets: readonly Bounds[], reach: number, wanted: Partial<Point> = {}): Snapped {
   const nudge = {
-    x: nudgeFor(lines(box, 'x'), targets, 'x', reach),
-    y: nudgeFor(lines(box, 'y'), targets, 'y', reach)
+    x: wanted.x ?? nudgeFor(lines(box, 'x'), targets, 'x', reach),
+    y: wanted.y ?? nudgeFor(lines(box, 'y'), targets, 'y', reach)
   }
   const moved = { ...box, x: box.x + nudge.x, y: box.y + nudge.y }
   return {
