@@ -43,7 +43,8 @@ test('styles shapes, and undoes each change in one step', async ({ page }) => {
 test('remembers saved colours', async ({ page }) => {
   await draw(page, 'Rectangle', [100, 100], [200, 200])
   await page.getByRole('button', { name: 'Fill', exact: true }).click()
-  await page.getByLabel('Pick a colour').fill('#123456')
+  await page.getByLabel('Hex colour').fill('#123456')
+  await page.getByLabel('Hex colour').press('Enter')
   await expect(shapes(page).first().locator('rect')).toHaveAttribute('fill', '#123456')
   await page.getByRole('button', { name: 'Save to My colours' }).click()
   await expect(page.getByRole('button', { name: '#123456' })).toBeVisible()
