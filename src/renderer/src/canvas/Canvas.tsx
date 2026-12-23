@@ -7,6 +7,7 @@ import { solveArrow } from '../arrows/solve'
 import { straightEnd, straighteningNudge, type StraightEnd } from '../arrows/straight'
 import { usePreferences } from '../editor/preferences'
 import { snapMove, snapResize, squareNudge, type Guide } from '../editor/snapping'
+import { freeMove, limitDrag, limitMove, makesOverlap } from '../editor/bump'
 import { movePatches, resizePatches, rotatePatches } from '../editor/transform'
 import { useEditor } from '../editor/useEditor'
 import {
@@ -250,8 +251,19 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   /** New polygons stand flat. */
   const proportionOf = (kind: ElementKind) => equalProportion({ kind, sides, standsFlat: true })
 
-  /** The box for a new shape, made exactly square if it nearly is, or so that its sides are all as long. */
+  /** The box for a new shape. A section stops at the edge of another one. */
   function drawnBox(event: ReactPointerEvent, kind: ElementKind, from: Point, to: Point): Bounds {
+    const box = freshBox(event, kind, from, to)
+    const others = scene.order.map((id) => scene.elements[id]!).filter((e) => e.kind === 'section')
+    const none = { x: 0, y: 0 }
+    const isFree = (box: Bounds) => freeMove([box], others, none) === none
+    if (kind !== 'section' || isFree(box)) return box
+    const boxFor = (drag: Point) => drawnBounds(kind, from, { x: from.x + drag.x, y: from.y + drag.y }, event.shiftKey, sides)
+    return boxFor(limitDrag({ x: to.x - from.x, y: to.y - from.y }, (drag) => isFree(boxFor(drag))))
+  }
+
+  /** Made exactly square if it nearly is, or so that its sides are all as long. */
+  function freshBox(event: ReactPointerEvent, kind: ElementKind, from: Point, to: Point): Bounds {
     const box = drawnBounds(kind, from, to, event.shiftKey, sides)
     if (event.shiftKey || event.ctrlKey || !squares(kind)) return box
     const handle = `${to.y < from.y ? 'n' : 's'}${to.x < from.x ? 'w' : 'e'}` as Handle
@@ -415,8 +427,10 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
               )
             : null
         const { x, y } = snapped?.nudge ?? { x: 0, y: 0 }
-        setGuides(snapped?.guides ?? [])
-        editor.setPreview(movePatches(current.elements, { x: delta.x + x, y: delta.y + y }))
+        const wanted = { x: delta.x + x, y: delta.y + y }
+        const free = limitMove(scene, current.elements, wanted)
+        setGuides(free === wanted ? (snapped?.guides ?? []) : [])
+        editor.setPreview(movePatches(current.elements, free))
         break
       }
       case 'resize': {
@@ -454,6 +468,11 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             guides = guides.filter(({ axis }) => Math.abs(nudge[axis]) < 0.01)
             squared = { box, rotation: only.rotation, proportion }
           }
+        }
+        if (makesOverlap(scene, patches)) {
+          patches = patchesFor(limitDrag(drag, (part) => !makesOverlap(scene, patchesFor(part))))
+          guides = []
+          squared = null
         }
         setSquare(squared)
         setGuides(guides)

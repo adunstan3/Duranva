@@ -77,6 +77,10 @@ const hasOneEquation = (editor: Editor) => {
   return selection.length === 1 && hasEditable(editor) && scene.elements[selection[0]!]?.equation !== ''
 }
 
+/** Sections are always at the back, so they have no layer to change. */
+const hasLayer = (editor: Editor) =>
+  hasEditable(editor) && editor.getState().selection.some((id) => editor.getState().scene.elements[id]?.kind !== 'section')
+
 const hasLegendItems = (editor: Editor) =>
   Object.values(editor.getState().scene.elements).some(
     ({ kind, link }) => kind === 'symbol' || kind === 'coverage' || (kind === 'arrow' && link !== 'plain')
@@ -123,10 +127,10 @@ export const commandGroups = [
     }
   ],
   [
-    { label: 'Bring to front', shortcut: 'Ctrl+Shift+]', isAvailable: hasEditable, run: (e) => e.arrangeSelection('front') },
-    { label: 'Bring forward', shortcut: 'Ctrl+]', isAvailable: hasEditable, run: (e) => e.arrangeSelection('forward') },
-    { label: 'Send backward', shortcut: 'Ctrl+[', isAvailable: hasEditable, run: (e) => e.arrangeSelection('backward') },
-    { label: 'Send to back', shortcut: 'Ctrl+Shift+[', isAvailable: hasEditable, run: (e) => e.arrangeSelection('back') }
+    { label: 'Bring to front', shortcut: 'Ctrl+Shift+]', isAvailable: hasLayer, run: (e) => e.arrangeSelection('front') },
+    { label: 'Bring forward', shortcut: 'Ctrl+]', isAvailable: hasLayer, run: (e) => e.arrangeSelection('forward') },
+    { label: 'Send backward', shortcut: 'Ctrl+[', isAvailable: hasLayer, run: (e) => e.arrangeSelection('backward') },
+    { label: 'Send to back', shortcut: 'Ctrl+Shift+[', isAvailable: hasLayer, run: (e) => e.arrangeSelection('back') }
   ],
   [
     {

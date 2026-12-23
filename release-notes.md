@@ -10,3 +10,4 @@
 - Find and replace highlights the words it finds and goes to each one, also in the titles of sections. Replace changes only the highlighted one.
 - The map scale is gone. Distances that showed on arrows are now part of their text.
 - Updating a legend keeps its size, colors and title. It only grows to fit new items.
+- Sections are always behind everything else, and bump into each other instead of overlapping.

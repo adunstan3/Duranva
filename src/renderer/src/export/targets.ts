@@ -1,7 +1,7 @@
 import { boundsOf, boundsOfPoints, centreOf, rotatePoint, unionBounds, type Bounds } from '../scene/geometry'
 import type { ElementId, Scene, SceneElement } from '../scene/model'
 import { mastersIn, pagesIn, withMasters } from '../scene/masters'
-import { isHidden, movablesIn, withDescendants } from '../scene/tree'
+import { isHidden, movablesIn, sectionsFirst, withDescendants } from '../scene/tree'
 import { bandHeight, type Marking } from '../scene/settings'
 import { markableSections, markingOf } from '../scene/marking'
 import { layoutText } from '../text/layout'
@@ -59,7 +59,7 @@ export function pictureTarget(scene: Scene, name: string, ids?: readonly Element
   // Masters are only for editing, so a picture of everything leaves them out.
   const masters = new Set(ids ? [] : withDescendants(scene, mastersIn(scene).map((e) => e.id)))
   const wanted = movablesIn(scene, ids ?? scene.order).filter(isShown(scene, notes)).filter((e) => !masters.has(e.id))
-  const elements = withMasters(scene, wanted)
+  const elements = withMasters(scene, sectionsFirst(wanted))
   const bounds = unionBounds(elements.map(visualBounds))
   if (!bounds) return null
   // Whole pixels keep edges sharp.

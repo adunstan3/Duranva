@@ -10,7 +10,8 @@ import {
 
 /**
  * Elements form a tree through `parent`. The drawing order lists each container directly before
- * everything inside it, so the whole tree can be drawn from one flat list.
+ * everything inside it. Sections come before everything loose. The order among sections is the order
+ * of the pages, and has nothing to do with depth: they're all drawn behind everything else.
  */
 export const isContainer = (kind: ElementKind) => kind === 'group' || kind === 'section'
 
@@ -68,9 +69,16 @@ export function drawablesIn(scene: Scene, ids: readonly ElementId[]): SceneEleme
     .filter((e) => e.kind !== 'group')
 }
 
+/** What's drawn, back to front. */
 export function visibleElements(scene: Scene): SceneElement[] {
-  return scene.order.map((id) => scene.elements[id]!).filter((e) => e.kind !== 'group' && !isHidden(scene, e.id))
+  return sectionsFirst(scene.order.map((id) => scene.elements[id]!).filter((e) => e.kind !== 'group' && !isHidden(scene, e.id)))
 }
+
+/** Something that sticks out of its section is never covered by the next one. */
+export const sectionsFirst = (elements: readonly SceneElement[]): SceneElement[] => [
+  ...elements.filter((e) => e.kind === 'section'),
+  ...elements.filter((e) => e.kind !== 'section')
+]
 
 /** From the outermost group around an element down to the element itself. */
 function groupPath(scene: Scene, id: ElementId): ElementId[] {
@@ -107,6 +115,9 @@ export function restructure(scene: Scene, edit: (children: Map<Parent, ElementId
     children.get(parent)!.push(id)
   }
   edit(children)
+  const outside = children.get(null)!
+  const isSection = (id: ElementId) => scene.elements[id]!.kind === 'section'
+  children.set(null, [...outside.filter(isSection), ...outside.filter((id) => !isSection(id))])
 
   const operations: Operation[] = []
   const order: ElementId[] = []
@@ -185,7 +196,7 @@ export function ungroupOperations(scene: Scene, groups: readonly ElementId[]): O
   return [...moved, ...groups.map((id) => ({ type: 'remove' as const, id }))]
 }
 
-/** Where a new section goes: in front of other sections, but behind everything loose on the canvas. */
+/** Where a new section goes: after the other pages, but before everything loose on the canvas. */
 export function newSectionIndex(scene: Scene): number {
   const last = scene.order.findLast((id) => scene.elements[id]!.kind === 'section')
   return last ? scene.order.indexOf(withDescendants(scene, [last]).at(-1)!) + 1 : 0
@@ -220,9 +231,9 @@ export function behindOperations(scene: Scene, id: ElementId): Operation[] {
 
 export type Arrangement = 'front' | 'forward' | 'backward' | 'back'
 
-/** Changes depth among siblings, so grouped elements stay in their group. */
+/** Changes depth among siblings, so grouped elements stay in their group. Sections have no depth. */
 export function arrangeOperations(scene: Scene, ids: readonly ElementId[], arrangement: Arrangement): Operation[] {
-  const moving = new Set(outermost(scene, ids))
+  const moving = new Set(outermost(scene, ids).filter((id) => scene.elements[id]!.kind !== 'section'))
   return restructure(scene, (children) => {
     for (const [parent, list] of children) {
       if (!list.some((id) => moving.has(id))) continue
@@ -244,23 +255,28 @@ export function arrangeOperations(scene: Scene, ids: readonly ElementId[], arran
 
 export type DropPosition = 'above' | 'below' | 'inside'
 
-/** Moves elements next to or into another one. "Above" means in front of it, as in the Layers panel. */
+/**
+ * Moves elements next to or into another one. "Above" means in front of it, as in the Layers panel.
+ * Sections only move among themselves, which changes the order of the pages. There, the first is on top.
+ */
 export function moveInTreeOperations(
   scene: Scene,
   ids: readonly ElementId[],
   target: ElementId,
   position: DropPosition
 ): Operation[] {
-  const moving = outermost(scene, ids)
+  const isSection = (id: ElementId) => scene.elements[id]!.kind === 'section'
+  const picked = outermost(scene, ids)
+  const arePages = picked.every(isSection)
+  if (arePages && (!isSection(target) || position === 'inside')) return []
+  const moving = arePages ? picked : picked.filter((id) => !isSection(id))
   if (withDescendants(scene, moving).includes(target)) return []
-  const goesInside = position === 'inside' || scene.elements[target]!.parent !== null
-  if (goesInside && moving.some((id) => scene.elements[id]!.kind === 'section')) return []
   const moved = restructure(scene, (children) => {
     for (const [key, list] of children) children.set(key, list.filter((id) => !moving.includes(id)))
     if (position === 'inside') children.get(target)!.push(...moving)
     else {
       const siblings = children.get(scene.elements[target]!.parent)!
-      siblings.splice(siblings.indexOf(target) + (position === 'above' ? 1 : 0), 0, ...moving)
+      siblings.splice(siblings.indexOf(target) + ((position === 'above') !== arePages ? 1 : 0), 0, ...moving)
     }
   })
   return [...moved, ...removeOperations(applyOperations(scene, moved).scene, [])]
