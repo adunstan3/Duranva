@@ -1,4 +1,4 @@
-import type { Point } from './geometry'
+import { centreOf, rotatePoint, type Point } from './geometry'
 import type { SceneElement } from './model'
 
 export const minimumSides = 3
@@ -9,6 +9,10 @@ const ellipseSteps = 64
 
 /** The edge of a shape as straight lines, which is close enough to attach arrows to. */
 export function outlineOf(element: SceneElement): Point[] {
+  return uprightOutline(element).map((point) => rotatePoint(point, centreOf(element), element.rotation))
+}
+
+function uprightOutline(element: SceneElement): Point[] {
   const { kind, x, y, width, height } = element
   if (kind === 'ellipse') {
     return Array.from({ length: ellipseSteps }, (_, i) => {
@@ -26,7 +30,7 @@ export function outlineOf(element: SceneElement): Point[] {
   ]
 }
 
-/** The corners of a straight-sided shape, clockwise from the top. */
+/** The corners of a straight-sided shape before it's rotated, clockwise from the top. */
 export function cornersOf({ kind, x, y, width, height, sides, starDepth }: SceneElement): Point[] {
   const centre = { x: x + width / 2, y: y + height / 2 }
   switch (kind) {

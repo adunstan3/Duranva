@@ -1,4 +1,4 @@
-import { boundsOfPoints, type Point } from '../scene/geometry'
+import { boundsOf, boundsOfPoints, type Point } from '../scene/geometry'
 import type { Attachment, ElementId, ElementPatch, Scene, SceneElement } from '../scene/model'
 import { completePatch } from '../text/layout'
 import { attachedPoint, canAttachTo, sideOf } from './attach'
@@ -18,9 +18,9 @@ export function legsOf(arrow: SceneElement, lookup: Lookup): Point[][] {
   const end = resolve(arrow.endAttachment, lookup)
   return elbowLegs(
     arrow.points,
-    start && sideOf(start.attachment),
-    end && sideOf(end.attachment),
-    [start, end].flatMap((e) => (e ? [e.target] : []))
+    start && sideOf(start.attachment, start.target),
+    end && sideOf(end.attachment, end.target),
+    [start, end].flatMap((e) => (e ? [boundsOf(e.target)] : []))
   )
 }
 
@@ -38,12 +38,13 @@ export function solveArrow(arrow: SceneElement, lookup: Lookup): ElementPatch {
     arrow.route === 'straight'
       ? points
       : arrow.route === 'curved'
-        ? curve(points, start && sideOf(start.attachment), end && sideOf(end.attachment))
+        ? curve(points, start && sideOf(start.attachment, start.target), end && sideOf(end.attachment, end.target))
         : simplify(legsOf(solved, lookup).flat())
   return { points, path, ...attachments, ...boundsOfPoints(path) }
 }
 
-const isShift = (from: SceneElement, to: SceneElement) => from.width === to.width && from.height === to.height
+const isShift = (from: SceneElement, to: SceneElement) =>
+  from.width === to.width && from.height === to.height && from.rotation === to.rotation
 
 /**
  * Fills in what follows from a change: text boxes take their new height, and arrows stay attached

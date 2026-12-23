@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEditor } from '../../editor/useEditor'
 import type { ArrowHead, ArrowRoute, ElementPatch, ElementStyle } from '../../scene/model'
+import { resetCrop } from '../../images/crop'
 import { maximumSides, maximumStarDepth, minimumSides } from '../../scene/outline'
 import { fontFamilies } from '../../text/fonts'
 import { ColourButton } from './ColourButton'
@@ -49,13 +50,14 @@ export function PropertyBar() {
   }
 
   const hasShapes = elements.some((e) => e.kind !== 'arrow')
+  const hasText = elements.some((e) => e.kind !== 'image')
   const shown = { ...front, ...state.preview[front.id] }
   const preview = (patch: ElementPatch) => editor.styleSelection(patch, true)
   const commit = (patch: ElementPatch) => editor.styleSelection(patch)
 
   const numberField = (
     label: string,
-    key: 'strokeWidth' | 'cornerRadius' | 'fontSize' | 'sides',
+    key: 'strokeWidth' | 'cornerRadius' | 'fontSize' | 'sides' | 'rotation',
     minimum: number,
     maximum: number
   ) => (
@@ -126,7 +128,7 @@ export function PropertyBar() {
           {choice('End', 'endHead', headNames)}
         </>
       )}
-      {elements.some((e) => e.kind === 'rectangle') && numberField('Corners', 'cornerRadius', 0, 1000)}
+      {elements.some((e) => e.kind === 'rectangle' || e.kind === 'image') && numberField('Corners', 'cornerRadius', 0, 1000)}
       {elements.some((e) => e.kind === 'polygon') && (
         <>
           {numberField('Sides', 'sides', minimumSides, maximumSides)}
@@ -145,7 +147,7 @@ export function PropertyBar() {
         </>
       )}
       <label className="field" title="Opacity">
-        <span className="caption">Opacity</span>
+        <span className="caption">Opacity {Math.round(shown.opacity * 100)}%</span>
         <LiveInput
           type="range"
           aria-label="Opacity"
@@ -155,8 +157,24 @@ export function PropertyBar() {
           onPreview={(value) => preview({ opacity: Number(value) / 100 })}
           onCommit={(value) => commit({ opacity: Number(value) / 100 })}
         />
-        {Math.round(shown.opacity * 100)}%
       </label>
+      {hasShapes && numberField('Rotation', 'rotation', 0, 359.9)}
+      {front.kind === 'image' && elements.length === 1 && (
+        <>
+          <button type="button" aria-pressed={state.cropping === front.id} onClick={() => editor.toggleCropping(front.id)}>
+            Crop
+          </button>
+          <button
+            type="button"
+            disabled={front.crop.width === 1 && front.crop.height === 1}
+            onClick={() => commit(resetCrop(front))}
+          >
+            Uncrop
+          </button>
+        </>
+      )}
+      {hasText && (
+        <>
       <span className="divider" />
       <select aria-label="Font" value={shown.fontFamily} onChange={(event) => commit({ fontFamily: event.target.value })}>
         {fontFamilies.map((family) => (
@@ -195,6 +213,8 @@ export function PropertyBar() {
           <option value="middle">Middle</option>
           <option value="bottom">Bottom</option>
         </select>
+      )}
+        </>
       )}
     </div>
   )

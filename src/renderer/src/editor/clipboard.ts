@@ -1,3 +1,5 @@
+import { getAsset } from '../document/assets'
+import { importImages } from '../images/importImages'
 import type { SceneElement } from '../scene/model'
 import { parseElements } from '../scene/validate'
 import type { Editor } from './editor'
@@ -6,7 +8,7 @@ const elementsType = 'application/x-duranva'
 const step = 20
 
 /** Handles the browser's own copy and paste events, so the clipboard is only read when asked to. */
-export function connectClipboard(editor: Editor): () => void {
+export function connectClipboard(editor: Editor, report: (error: unknown) => void): () => void {
   let pasteCount = 0
 
   // Text fields keep their normal copy and paste.
@@ -33,10 +35,18 @@ export function connectClipboard(editor: Editor): () => void {
   function onPaste(event: ClipboardEvent): void {
     if (isTyping() || !event.clipboardData) return
     const data = event.clipboardData.getData(elementsType)
-    if (!data) return
+    const files = [...event.clipboardData.files]
+    const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').trimEnd()
+    if (!data) {
+      if (files.length > 0) importImages(editor, files).catch(report)
+      else if (text) editor.addText(text)
+      else return
+      event.preventDefault()
+      return
+    }
     event.preventDefault()
     try {
-      const elements = parseElements(JSON.parse(data))
+      const elements = parseElements(JSON.parse(data)).filter((e) => !e.asset || getAsset(e.asset))
       pasteCount++
       editor.paste(elements, { x: pasteCount * step, y: pasteCount * step })
     } catch {

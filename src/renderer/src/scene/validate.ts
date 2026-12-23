@@ -1,6 +1,7 @@
 import { createElement } from './defaults'
 import { solveArrow } from '../arrows/solve'
-import { applyOperations, arrowHeads, arrowRoutes, elementKinds, type ElementId, type Scene, type SceneElement } from './model'
+import { isAssetId } from '../document/assets'
+import { applyOperations, arrowHeads, arrowRoutes, elementKinds, type Bounds, type ElementId, type Scene, type SceneElement } from './model'
 import { maximumSides, maximumStarDepth, minimumSides } from './outline'
 import { isContainer, restructure } from './tree'
 
@@ -21,6 +22,7 @@ const ranges: Record<string, readonly [minimum: number, maximum: number]> = {
   sides: [minimumSides, maximumSides],
   starDepth: [0, maximumStarDepth],
   opacity: [0, 1],
+  rotation: [0, 360],
   fontSize: [1, Infinity]
 }
 
@@ -34,6 +36,13 @@ function isPoint(value: unknown): boolean {
 /** Checks one value from outside against the type of its default. */
 function isValid(key: string, value: unknown, fallback: unknown): boolean {
   if (key === 'parent') return value === null || typeof value === 'string'
+  if (key === 'asset') return value === null || isAssetId(value)
+  if (key === 'crop') {
+    if (!isPoint(value)) return false
+    const { x, y, width, height } = value as Bounds
+    const slack = 1e-6
+    return x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= 1 + slack && y + height <= 1 + slack
+  }
   if (key === 'startAttachment' || key === 'endAttachment') {
     return value === null || (isPoint(value) && typeof (value as Record<string, unknown>).id === 'string')
   }

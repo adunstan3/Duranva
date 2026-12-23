@@ -1,16 +1,45 @@
-import type { Point } from './model'
+import type { Bounds, Point, SceneElement } from './model'
 
-export type { Point }
-
-export interface Bounds extends Point {
-  readonly width: number
-  readonly height: number
-}
+export type { Bounds, Point }
 
 export const handles = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const
 export type Handle = (typeof handles)[number]
 
 export const minimumSize = 1
+
+export const centreOf = ({ x, y, width, height }: Bounds): Point => ({ x: x + width / 2, y: y + height / 2 })
+
+/** Turns a point clockwise around another, by an angle in degrees. */
+export function rotatePoint(point: Point, centre: Point, degrees: number): Point {
+  if (degrees === 0) return { x: point.x, y: point.y }
+  const angle = (degrees * Math.PI) / 180
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+  const [dx, dy] = [point.x - centre.x, point.y - centre.y]
+  return { x: centre.x + dx * cos - dy * sin, y: centre.y + dx * sin + dy * cos }
+}
+
+/** The upright box around an element, allowing for its rotation. */
+export function boundsOf(element: SceneElement): Bounds {
+  const { x, y, width, height, rotation } = element
+  if (rotation === 0) return { x, y, width, height }
+  const corners = [
+    { x, y },
+    { x: x + width, y },
+    { x: x + width, y: y + height },
+    { x, y: y + height }
+  ]
+  return boundsOfPoints(corners.map((corner) => rotatePoint(corner, centreOf(element), rotation)))
+}
+
+/**
+ * Elements turn around their own centre, so changing the size of a rotated one would shift it.
+ * Given its new box as if it weren't rotated, returns the box that keeps the fixed side in place.
+ */
+export function placeRotated(before: Bounds, after: Bounds, rotation: number): Bounds {
+  if (rotation === 0) return after
+  const centre = rotatePoint(centreOf(after), centreOf(before), rotation)
+  return { ...after, x: centre.x - after.width / 2, y: centre.y - after.height / 2 }
+}
 
 export function unionBounds(items: readonly Bounds[]): Bounds | null {
   if (items.length === 0) return null

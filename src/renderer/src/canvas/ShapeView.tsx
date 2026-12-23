@@ -1,5 +1,8 @@
-import { memo } from 'react'
+import { memo, type SVGProps } from 'react'
 import { drawArrow } from '../arrows/drawing'
+import { assetUrl } from '../document/assets'
+import { fullImageBounds } from '../images/crop'
+import { centreOf } from '../scene/geometry'
 import type { SceneElement } from '../scene/model'
 import { cornersOf } from '../scene/outline'
 import { fontStack } from '../text/fonts'
@@ -37,6 +40,25 @@ function Arrow({ element }: { element: SceneElement }) {
   )
 }
 
+function Picture({ element, border }: { element: SceneElement; border: SVGProps<SVGRectElement> }) {
+  const { id, asset, x, y, width, height, cornerRadius } = element
+  const url = asset && assetUrl(asset)
+  const frame = { x, y, width, height, rx: Math.min(cornerRadius, width / 2, height / 2) }
+  if (!url) return <rect {...frame} fill="#D9D9E0" stroke="#8A8A99" strokeDasharray="6 4" />
+  return (
+    <>
+      <clipPath id={`clip-${id}`}>
+        <rect {...frame} />
+      </clipPath>
+      <rect {...frame} fill={element.fill} />
+      <g clipPath={`url(#clip-${id})`}>
+        <image href={url} preserveAspectRatio="none" {...fullImageBounds(element)} />
+      </g>
+      {element.strokeWidth > 0 && <rect {...border} {...frame} fill="none" />}
+    </>
+  )
+}
+
 function Outline({ element }: { element: SceneElement }) {
   const { kind, x, y, width: w, height: h } = element
   const common = {
@@ -51,6 +73,8 @@ function Outline({ element }: { element: SceneElement }) {
       return null
     case 'arrow':
       return <Arrow element={element} />
+    case 'image':
+      return <Picture element={element} border={common} />
     case 'text':
     case 'rectangle': {
       const radius = kind === 'text' ? 0 : Math.min(element.cornerRadius, w / 2, h / 2)
@@ -107,8 +131,15 @@ interface Props {
 }
 
 export const ShapeView = memo(function ShapeView({ element, hideText, locked }: Props) {
+  const { rotation } = element
+  const { x, y } = centreOf(element)
   return (
-    <g data-element-id={element.id} opacity={element.opacity} pointerEvents={locked ? 'none' : undefined}>
+    <g
+      data-element-id={element.id}
+      opacity={element.opacity}
+      transform={rotation ? `rotate(${rotation} ${x} ${y})` : undefined}
+      pointerEvents={locked ? 'none' : undefined}
+    >
       <Outline element={element} />
       {element.text && !hideText && <Text element={element} />}
     </g>

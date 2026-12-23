@@ -32,6 +32,8 @@ const textStyle: ElementStyle = {
   verticalAlign: 'top'
 }
 
+const imageStyle: ElementStyle = { ...shapeStyle, fill: 'transparent', strokeWidth: 0 }
+
 const arrowStyle: ElementStyle = {
   ...shapeStyle,
   fill: 'transparent',
@@ -40,8 +42,10 @@ const arrowStyle: ElementStyle = {
   endHead: 'triangle'
 }
 
+const styles: Partial<Record<ElementKind, ElementStyle>> = { text: textStyle, arrow: arrowStyle, image: imageStyle }
+
 export function createElement(kind: ElementKind, bounds: Bounds, name = ''): SceneElement {
-  const style = kind === 'text' ? textStyle : kind === 'arrow' ? arrowStyle : shapeStyle
+  const style = styles[kind] ?? shapeStyle
   const { x, y, width, height } = bounds
   const points = kind === 'arrow' ? [{ x, y }, { x: x + width, y: y + height }] : []
   return {
@@ -53,7 +57,10 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     hidden: false,
     ...bounds,
     ...style,
+    rotation: 0,
     text: '',
+    asset: null,
+    crop: { x: 0, y: 0, width: 1, height: 1 },
     points,
     path: points,
     startAttachment: null,

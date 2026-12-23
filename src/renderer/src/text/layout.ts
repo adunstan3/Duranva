@@ -1,5 +1,5 @@
 import { middleOf } from '../arrows/drawing'
-import type { Bounds } from '../scene/geometry'
+import { placeRotated, type Bounds } from '../scene/geometry'
 import type { ElementPatch, SceneElement } from '../scene/model'
 import { fontStack } from './fonts'
 
@@ -88,6 +88,7 @@ function textRegion({ kind, x, y, width, height, path }: SceneElement): Bounds {
   }
   switch (kind) {
     case 'rectangle':
+    case 'image':
       return inset(0, 0, 1, 1)
     case 'ellipse':
     case 'polygon':
@@ -129,5 +130,9 @@ export function layoutText(element: SceneElement): TextLayout {
 /** Adds the new height to a change that makes a text box re-wrap. */
 export function completePatch(element: SceneElement, patch: ElementPatch): ElementPatch {
   if (element.kind !== 'text') return patch
-  return { ...patch, height: layoutText({ ...element, ...patch }).box.height }
+  const before = { ...element, ...patch }
+  const { height } = layoutText(before).box
+  // The top stays put as the box grows.
+  const { x, y } = placeRotated(before, { ...before, height }, before.rotation)
+  return { ...patch, x, y, height }
 }
