@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { rulerStep } from '../../src/renderer/src/editor/camera'
 import { Editor } from '../../src/renderer/src/editor/editor'
-import { snapMove, snapResize } from '../../src/renderer/src/editor/snapping'
+import { snapMove, snapResize, squareNudge } from '../../src/renderer/src/editor/snapping'
 import { elementsInOrder } from '../../src/renderer/src/scene/model'
 
 let editor: Editor
@@ -60,6 +60,16 @@ describe('snapping', () => {
   it('only moves the edges being resized', () => {
     const { nudge } = snapResize({ x: 198, y: 50, width: 98, height: 40 }, 'e', [target], 6)
     expect(nudge).toEqual({ x: 4, y: 0 })
+  })
+
+  it('makes a nearly square box square', () => {
+    const box = { x: 0, y: 0, width: 96, height: 100 }
+    expect(squareNudge(box, 'e', 6)).toEqual({ x: 4, y: 0 })
+    expect(squareNudge(box, 'nw', 6)).toEqual({ x: -4, y: 0 })
+    expect(squareNudge(box, 's', 6)).toEqual({ x: 0, y: -4 })
+    // The width has already lined up with something, so the height follows it.
+    expect(squareNudge(box, 'ne', 6, 'x')).toEqual({ x: 0, y: 4 })
+    expect(squareNudge(box, 'se', 3)).toBeNull()
   })
 })
 

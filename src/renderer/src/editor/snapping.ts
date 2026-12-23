@@ -75,3 +75,16 @@ export function snapResize(box: Bounds, handle: Handle, targets: readonly Bounds
     )
   }
 }
+
+/**
+ * How much further to drag a handle to make a nearly square box exactly square. A corner can change
+ * either side, so it leaves alone the one that has already lined up with something.
+ */
+export function squareNudge(box: Bounds, handle: Handle, reach: number, linedUp?: Axis): Point | null {
+  const gap = box.height - box.width
+  if (Math.abs(gap) > reach) return null
+  const changesWidth = handle.length === 1 ? handle === 'e' || handle === 'w' : linedUp !== 'x'
+  return changesWidth
+    ? { x: handle.includes('w') ? -gap : gap, y: 0 }
+    : { x: 0, y: handle.includes('n') ? gap : -gap }
+}
