@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { toCanvas, toScreen } from '../editor/camera'
+import { connect, type Connection } from '../arrows/connect'
 import { findSnap, type Snap } from '../arrows/attach'
 import { constrainAngle, dragHandle, handlesOf, tidyBends, type ArrowHandle } from '../arrows/handles'
 import { solveArrow } from '../arrows/solve'
@@ -67,6 +68,7 @@ type Gesture = { pointerId: number; start: Point; last: Point; dragging: boolean
   | { type: 'pan' }
   | { type: 'create'; kind: ElementKind }
   | { type: 'draw-arrow'; arrow: SceneElement }
+  | { type: 'connect'; source: SceneElement; side: number }
   | { type: 'reshape'; arrow: SceneElement; handle: ArrowHandle }
   | { type: 'move'; elements: readonly SceneElement[]; targets: readonly Bounds[]; clicked: ElementId | null }
   | { type: 'resize'; elements: readonly SceneElement[]; targets: readonly Bounds[]; bounds: Bounds; handle: Handle }
@@ -100,6 +102,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const [guides, setGuides] = useState<readonly Guide[]>([])
   const { rulers } = usePreferences()
   const [drawnArrow, setDrawnArrow] = useState<SceneElement | null>(null)
+  const [connection, setConnection] = useState<Connection | null>(null)
   const lookup = (id: ElementId) => scene.elements[id]
 
   function endGesture(): void {
@@ -108,6 +111,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     setSnap(null)
     setGuides([])
     setDrawnArrow(null)
+    setConnection(null)
   }
 
   /** Holding Ctrl keeps an arrow end from sticking to shapes. */
@@ -212,6 +216,9 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       }
     } else if (tool !== 'select') {
       gesture.current = { ...base, type: 'create', kind: tool }
+    } else if (target.dataset.connect) {
+      const [source] = editor.selectedElements()
+      if (source) gesture.current = { ...base, type: 'connect', source, side: Number(target.dataset.connect) }
     } else if (target.dataset.arrowHandle) {
       const [arrow] = editor.selectedElements()
       const picked = arrow && handlesOf(arrow, lookup, camera.zoom)[Number(target.dataset.arrowHandle)]
@@ -262,6 +269,13 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         const arrow = { ...current.arrow, points: [origin, end], endAttachment: found?.attachment ?? null }
         setSnap(found)
         setDrawnArrow({ ...arrow, ...solveArrow(arrow, lookup) })
+        break
+      }
+      case 'connect': {
+        const { source, side } = current
+        const found = event.ctrlKey ? null : findSnap(visibleElements(scene), to, camera.zoom, source.id)
+        setSnap(found)
+        setConnection(connect(source, side, to, found))
         break
       }
       case 'reshape': {
@@ -342,6 +356,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       const points = [origin!, { x: origin!.x + clickSize.width, y: origin!.y }]
       editor.addArrow(drawnArrow ?? { ...current.arrow, points })
       editor.setTool('select')
+    } else if (current.type === 'connect') {
+      editor.addConnection(connection ?? connect(current.source, current.side, null))
     } else if (current.type === 'reshape') {
       if (current.dragging) {
         const { arrow } = current
@@ -477,6 +493,12 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             .filter((e) => e.kind === 'section')
             .map((page) => <MarkingBands key={page.id} marking={scene.settings.marking!} area={shown(page)} />)}
         {drawnArrow && <ShapeView element={drawnArrow} scale={scene.settings.scale} />}
+        {connection && (
+          <g opacity={0.6}>
+            {connection.copy && <ShapeView element={connection.copy} />}
+            <ShapeView element={connection.arrow} />
+          </g>
+        )}
         {drawing && (
           <g opacity={0.6}>
             <ShapeView element={drawing} />

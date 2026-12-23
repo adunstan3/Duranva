@@ -45,6 +45,7 @@ import { presets, type Preset } from '../library/presets'
 import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { buildLegend, legendName } from './legend'
+import type { Connection } from '../arrows/connect'
 import { completePatches, solveArrow } from '../arrows/solve'
 import { movePatches, rotatePatches, type Patches } from './transform'
 
@@ -290,6 +291,14 @@ export class Editor {
   addArrow(arrow: SceneElement): void {
     const { scene } = this.state
     this.insert({ ...arrow, name: this.nextName('arrow'), ...solveArrow(arrow, (id) => scene.elements[id]) })
+  }
+
+  /** Adds a connected copy of a shape, or an arrow to another one, as one step. */
+  addConnection({ copy, arrow }: Connection): void {
+    const label = copy && (/^(.+) \d+$/.exec(copy.name)?.[1] ?? copy.name)
+    const named = { ...arrow, name: this.nextName('arrow') }
+    this.insert(...(copy ? [{ ...copy, parent: null, name: this.nextName(label!) }] : []), named)
+    this.select([copy?.id ?? arrow.id])
   }
 
   /** Adds pictures side by side around a point, scaled down if they'd overflow the view. */
