@@ -24,6 +24,8 @@ function Tile({ id }: { id: string }) {
   const { editor } = useEditor()
   const name = symbolName(id)
   const [x, y, width, height] = symbolArt(id)?.viewBox ?? [0, 0, 1, 1]
+  // Room for lines along the edge, and some air.
+  const room = Math.max(width, height) * 0.07
   return (
     <>
       <button
@@ -39,7 +41,7 @@ function Tile({ id }: { id: string }) {
         onClick={() => editor.addSymbol(id)}
         onContextMenu={onContextMenu}
       >
-        <svg viewBox={`${x} ${y} ${width} ${height}`} aria-hidden="true">
+        <svg viewBox={`${x - room} ${y - room} ${width + room * 2} ${height + room * 2}`} aria-hidden="true">
           <SymbolArt
             symbol={id}
             {...{ x, y, width, height }}

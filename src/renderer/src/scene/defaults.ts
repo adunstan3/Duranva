@@ -96,6 +96,7 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     isHighlight: false,
     master: null,
     symbol: '',
+    hasTightBox: true,
     outline: '',
     equation: '',
     asset: null,
