@@ -7,7 +7,7 @@ export interface Pen {
 
 /** How this person likes their workspace. Kept on their computer, not in the drawing. */
 interface Preferences {
-  readonly rulers: boolean
+  readonly showRulers: boolean
   /** The overview map. */
   readonly map: boolean
   readonly dark: boolean
@@ -21,7 +21,7 @@ interface Preferences {
 
 const key = 'duranva.preferences'
 const defaults: Preferences = {
-  rulers: true,
+  showRulers: false,
   map: false,
   dark: false,
   shortcuts: {},
@@ -39,7 +39,7 @@ function load(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
     return {
-      rulers: typeof saved.rulers === 'boolean' ? saved.rulers : defaults.rulers,
+      showRulers: saved.showRulers === true,
       map: saved.map === true,
       dark: saved.dark === true,
       shortcuts: Object.fromEntries(Object.entries(saved.shortcuts ?? {}).filter((entry) => typeof entry[1] === 'string')),

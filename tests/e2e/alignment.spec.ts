@@ -27,14 +27,14 @@ test('lines up a selection from the Align menu', async ({ page }) => {
   await expectBox(shapes(page).nth(1), { x: 400, y: 100, width: 100, height: 100 })
 })
 
-test('hides the rulers and remembers that', async ({ page }) => {
-  await expect(page.locator('.ruler-x')).toBeVisible()
+test('shows the rulers when asked, and remembers that', async ({ page }) => {
+  await expect(page.getByTestId('rulers')).toHaveCount(0)
   await page.mouse.click(...(await at(page, 400, 300)))
   await page.keyboard.press('Shift+R')
-  await expect(page.getByTestId('rulers')).toHaveCount(0)
+  await expect(page.locator('.ruler-x')).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'New drawing' }).click()
-  await expect(page.getByRole('button', { name: 'Rulers' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: 'Rulers' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Rulers' }).click()
-  await expect(page.locator('.ruler-x')).toBeVisible()
+  await expect(page.getByTestId('rulers')).toHaveCount(0)
 })

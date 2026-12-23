@@ -166,7 +166,7 @@ export const generalCommands: readonly Command[] = [
     label: 'Show or hide the rulers',
     shortcut: 'Shift+R',
     isAvailable: always,
-    run: () => changePreferences({ rulers: !getPreferences().rulers })
+    run: () => changePreferences({ showRulers: !getPreferences().showRulers })
   },
   {
     label: 'Show or hide the overview map',
