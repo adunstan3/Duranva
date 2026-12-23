@@ -20,6 +20,7 @@ import { SaveItemDialog } from './panels/SaveItemDialog'
 import { Presenter } from './panels/Presenter'
 import { RecordingNotice } from './panels/RecordButton'
 import { TopBar } from './panels/TopBar'
+import { VersionsDialog } from './panels/VersionsDialog'
 import { ZoomControls } from './panels/ZoomControls'
 import { Recorder } from './recording/recorder'
 
@@ -91,6 +92,7 @@ function Workspace() {
       {state.location && dialog === 'marking' && <MarkingDialog />}
       {state.location && dialog === 'scale' && <ScaleDialog />}
       {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}
+      {state.location && dialog === 'versions' && <VersionsDialog />}
       {state.location && dialog === 'present' && <Presenter />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>

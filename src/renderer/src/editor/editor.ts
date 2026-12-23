@@ -36,6 +36,7 @@ import {
   type DropPosition
 } from '../scene/tree'
 import { createMaster, pagesIn } from '../scene/masters'
+import { sceneOf, type Version } from '../scene/versions'
 import type { LayerSet, Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
@@ -49,7 +50,7 @@ import { movePatches, rotatePatches, type Patches } from './transform'
 
 export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image' | 'symbol'>
 
-export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template'
+export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions'
 
 export interface NewImage {
   readonly asset: string
@@ -462,6 +463,33 @@ export class Editor {
     const { scene } = this.state
     const value = !ids.every((id) => scene.elements[id]?.[flag])
     this.commit(ids.map((id) => ({ type: 'update', id, patch: { [flag]: value } })))
+  }
+
+  // Versions
+
+  /** Keeps a copy of the drawing as it is now. */
+  saveVersion(name: string): void {
+    this.changeSettings({ versions: [...this.state.scene.settings.versions, this.versionNow(name)] })
+  }
+
+  private versionNow(name: string): Version {
+    const { scene } = this.state
+    return { id: crypto.randomUUID(), name, time: Date.now(), elements: elementsInOrder(scene), settings: { ...scene.settings, versions: [] } }
+  }
+
+  /** Goes back to a version, after keeping one of how things are now. */
+  restoreVersion(id: string): void {
+    const { versions } = this.state.scene.settings
+    const version = versions.find((each) => each.id === id)
+    if (!version) return
+    const wanted = sceneOf(version)
+    const kept = [...versions, this.versionNow(`Before going back to ${version.name}`)]
+    this.commit([{ type: 'replace', scene: { ...wanted, settings: { ...wanted.settings, versions: kept } } }], [])
+    this.zoomToFit()
+  }
+
+  removeVersion(id: string): void {
+    this.changeSettings({ versions: this.state.scene.settings.versions.filter((version) => version.id !== id) })
   }
 
   // Layer sets

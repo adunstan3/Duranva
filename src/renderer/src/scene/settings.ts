@@ -1,3 +1,5 @@
+import type { Version } from './versions'
+
 /** Settings that belong to the drawing as a whole, and are saved and undone with it. */
 export interface Marking {
   readonly text: string
@@ -28,6 +30,8 @@ export interface LayerSet {
 }
 
 export interface Settings {
+  /** Oldest first. */
+  readonly versions: readonly Version[]
   /** The name of the template this is. Null for an ordinary drawing. */
   readonly template: string | null
   readonly layerSets: readonly LayerSet[]
@@ -37,7 +41,7 @@ export interface Settings {
   readonly marking: Marking | null
 }
 
-export const defaultSettings: Settings = { marking: null, scale: null, layerSets: [], template: null }
+export const defaultSettings: Settings = { marking: null, scale: null, layerSets: [], template: null, versions: [] }
 
 /** The usual markings and their standard colours. */
 export const markings: readonly Marking[] = [
@@ -73,6 +77,8 @@ export function parseSettings(input: unknown): Settings {
   const { text, colour } = (marking ?? {}) as Record<string, unknown>
   const isMarked = typeof text === 'string' && text.trim() !== '' && isColour(colour)
   return {
+    // Read separately, because each one holds a drawing of its own.
+    versions: [],
     marking: isMarked ? { text: text.slice(0, longestMarking), colour } : null,
     scale: isScaled ? { perPixel, unit: unit as DistanceUnit } : null,
     layerSets: parseLayerSets(layerSets),
