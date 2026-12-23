@@ -42,6 +42,7 @@ import { symbolArt, symbolName } from '../library/library'
 import { presets, type Preset } from '../library/presets'
 import { fitBounds, toCanvas, zoomAt, type Camera, type Size } from './camera'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
+import { buildLegend, legendName } from './legend'
 import { completePatches, solveArrow } from '../arrows/solve'
 import { movePatches, rotatePatches, type Patches } from './transform'
 
@@ -470,6 +471,35 @@ export class Editor {
       y: view.y + view.height / 2 - bounds.y - bounds.height / 2
     }
     this.insertCopies(elements, isVisible ? offset : centred, false)
+  }
+
+  /** Adds a key to what's on the page, or replaces the one that's there. Returns whether there was anything to explain. */
+  addLegend(): boolean {
+    const { scene, selection } = this.state
+    const page = selection
+      .flatMap((id) => [id, ...ancestorsOf(scene, id)])
+      .find((id) => scene.elements[id]!.kind === 'section')
+    const inside = page ? withDescendants(scene, [page]) : scene.order
+    const old = inside.find((id) => scene.elements[id]!.kind === 'group' && scene.elements[id]!.name === legendName)
+    const oldParts = new Set(old ? withDescendants(scene, [old]) : [])
+    const used = inside.filter((id) => !oldParts.has(id) && !isHidden(scene, id)).map((id) => scene.elements[id]!)
+
+    const visible = used.filter((e) => e.kind !== 'group')
+    const bounds = page ? scene.elements[page]! : unionBounds(visible.map(boundsOf))
+    if (!bounds) return false
+    const previous = old ? unionBounds(drawablesIn(scene, [old]).map(boundsOf)) : null
+    const legend = buildLegend(used, previous ?? { x: page ? bounds.x + 24 : bounds.x + bounds.width + 40, y: bounds.y + (page ? 40 : 0) })
+    if (!legend) return false
+    const removed = old ? removeOperations(scene, [old]) : []
+    const kept = applyOperations(scene, removed).scene
+    const adds = legend.map((element, i): Operation => ({
+      type: 'add',
+      element: element.parent === null ? { ...element, parent: page ?? null } : element,
+      index: kept.order.length + i
+    }))
+    const added = applyOperations(kept, adds).scene
+    this.commit([...removed, ...adds, ...restructure(added)], [legend[0]!.id])
+    return true
   }
 
   /** Puts a picture behind everything on its page and locks it, as a map to draw on. */
