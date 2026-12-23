@@ -34,11 +34,17 @@ const ranges: Record<string, readonly [minimum: number, maximum: number]> = {
 
 const wholeNumbers = ['sides', 'rings']
 const maximumPoints = 1000
+const maximumFields = 200
 const outlinePattern = /^(?:M[-\d. e]+(?:[MLCQ][-\d. e]+|Z)*)?$/
 
 function isPoint(value: unknown): boolean {
   const { x, y } = (value ?? {}) as Record<string, unknown>
   return Number.isFinite(x) && Number.isFinite(y)
+}
+
+function isField(value: unknown): boolean {
+  const { name, value: content } = (value ?? {}) as Record<string, unknown>
+  return typeof name === 'string' && typeof content === 'string'
 }
 
 /** Checks one value from outside against the type of its default. */
@@ -58,6 +64,7 @@ function isValid(key: string, value: unknown, fallback: unknown): boolean {
     const isArrow = (fallback as unknown[]).length > 0
     return isArrow && Array.isArray(value) && value.length >= 2 && value.length <= maximumPoints && value.every(isPoint)
   }
+  if (key === 'data') return Array.isArray(value) && value.length <= maximumFields && value.every(isField)
   if (key === 'outline') return typeof value === 'string' && outlinePattern.test(value)
   // Always worked out again from the points.
   if (key === 'path') return false

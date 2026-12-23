@@ -77,6 +77,12 @@ export interface ElementStyle {
   readonly endHead: ArrowHead
 }
 
+/** A fact about an object, such as its frequency. */
+export interface DataField {
+  readonly name: string
+  readonly value: string
+}
+
 export interface SceneElement extends ElementStyle {
   readonly id: ElementId
   readonly kind: ElementKind
@@ -92,6 +98,9 @@ export interface SceneElement extends ElementStyle {
   /** Degrees clockwise around the centre, from 0 up to 360. Arrows turn by moving their points. */
   readonly rotation: number
   readonly text: string
+  readonly data: readonly DataField[]
+  /** Whether the data is drawn after the text. */
+  readonly showData: boolean
   /** Whether an arrow's length or the ranges of coverage are drawn, once the map has a scale. */
   readonly showDistance: boolean
   /** Which library symbol to draw. Its text is a caption underneath. */
