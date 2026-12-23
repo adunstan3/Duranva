@@ -6,6 +6,7 @@ import { SessionContext, useSession } from './document/useSession'
 import { findCommand } from './editor/commands'
 import { connectClipboard } from './editor/clipboard'
 import { Editor } from './editor/editor'
+import { usePreferences } from './editor/preferences'
 import { EditorContext, useEditor } from './editor/useEditor'
 import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
 import { ExportDialog } from './panels/ExportDialog'
@@ -24,6 +25,7 @@ import { TopBar } from './panels/TopBar'
 import { SearchDialog } from './panels/SearchDialog'
 import { FindPanel } from './panels/FindPanel'
 import { TableDialog } from './panels/TableDialog'
+import { OverviewMap } from './panels/OverviewMap'
 import { VersionsDialog } from './panels/VersionsDialog'
 import { ZoomControls } from './panels/ZoomControls'
 import { Recorder } from './recording/recorder'
@@ -60,6 +62,7 @@ function onFileShortcut(event: KeyboardEvent): void {
 function Workspace() {
   const { state } = useSession()
   const { dialog, scene, selection } = useEditor().state
+  const { map } = usePreferences()
   const table = scene.elements[selection[0] ?? '']
   const { marking } = scene.settings
   const [menu, setMenu] = useState<MenuPosition | null>(null)
@@ -86,6 +89,7 @@ function Workspace() {
                 {marking.text}
               </span>
             )}
+            {map && <OverviewMap />}
             <ZoomControls />
             {dialog === 'find' && <FindPanel />}
           </main>
