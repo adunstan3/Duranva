@@ -8,24 +8,37 @@ import { importImages } from '../images/importImages'
 import { pageFormats, type PageFormat } from '../scene/model'
 import { usePopover } from './usePopover'
 
-const tools: { tool: Tool; label: string; icon: ReactNode }[] = [
+interface ToolButton {
+  tool: Tool
+  label: string
+  icon: ReactNode
+}
+
+const pointing: readonly ToolButton[] = [
   { tool: 'select', label: 'Select', icon: <path d="M5 3l14 8-6.5 1.8L9.5 19z" /> },
   {
     tool: 'hand',
     label: 'Pan',
     icon: <path d="M12 3v18M3 12h18M12 3l-3 3m3-3l3 3M12 21l-3-3m3 3l3-3M3 12l3-3m-3 3l3 3M21 12l-3-3m3 3l-3 3" />
-  },
+  }
+]
+
+const drawing: readonly ToolButton[] = [
   { tool: 'rectangle', label: 'Rectangle', icon: <rect x="3" y="5" width="18" height="14" rx="1" /> },
   { tool: 'ellipse', label: 'Ellipse', icon: <ellipse cx="12" cy="12" rx="9" ry="8" /> },
   { tool: 'polygon', label: 'Polygon', icon: <path d="M8 4h8l5 8-5 8H8l-5-8z" /> },
   { tool: 'arrow', label: 'Arrow', icon: <path d="M4 20L20 4M11 4h9v9" /> },
   { tool: 'line', label: 'Line', icon: <path d="M4 20L20 4" /> },
-  { tool: 'text', label: 'Text', icon: <path d="M5 7V5h14v2M12 5v14M9 19h6" /> },
-  { tool: 'note', label: 'Sticky note', icon: <path d="M4 4h16v11l-5 5H4zM20 15h-5v5M8 9h8M8 13h4" /> },
-  { tool: 'table', label: 'Table', icon: <path d="M3 5h18v14H3zM3 10h18M3 14.5h18M10 5v14" /> },
   { tool: 'pen', label: 'Pen', icon: <path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4" /> },
   { tool: 'highlighter', label: 'Highlighter', icon: <path d="M9 14l-2 5h5l2-2M9 14l7-10 5 4-7 9zM9 14l5 3M3 21h18" /> }
 ]
+
+const writing: readonly ToolButton[] = [
+  { tool: 'text', label: 'Text', icon: <path d="M5 7V5h14v2M12 5v14M9 19h6" /> },
+  { tool: 'note', label: 'Sticky note', icon: <path d="M4 4h16v11l-5 5H4zM20 15h-5v5M8 9h8M8 13h4" /> }
+]
+
+const table: ToolButton = { tool: 'table', label: 'Table', icon: <path d="M3 5h18v14H3zM3 10h18M3 14.5h18M10 5v14" /> }
 
 /** Sections of a standard size are added straight away. A custom one is drawn. */
 function SectionButton() {
@@ -68,14 +81,14 @@ function SectionButton() {
   )
 }
 
-/** Down the left side, two to a row. */
+/** Down the left side, two to a row, in groups. */
 export function Toolbar() {
   const { editor, state } = useEditor()
   const { session } = useSession()
   // Shown in the tooltips.
   usePreferences()
   const picker = useRef<HTMLInputElement>(null)
-  const button = ({ tool, label, icon }: (typeof tools)[number]) => (
+  const button = ({ tool, label, icon }: ToolButton) => (
     <button
       key={tool}
       type="button"
@@ -94,12 +107,18 @@ export function Toolbar() {
   return (
     // Choosing a tool ends any typing. The buttons themselves never take the focus.
     <div className="toolbar" role="toolbar" aria-label="Tools" onPointerDownCapture={() => editor.finishEditing()}>
-      {tools.map(button)}
+      {pointing.map(button)}
+      <span className="divider" />
+      {drawing.map(button)}
+      <span className="divider" />
+      {writing.map(button)}
       <button type="button" aria-label="Equation" title={'Equation' + keysHint('Add equation…')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.startEquation()}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M2 13l3-1 4 8L13 4h9M14 11l6 8M20 11l-6 8" />
         </svg>
       </button>
+      {button(table)}
+      <span className="divider" />
       <SectionButton />
       <button
         type="button"
