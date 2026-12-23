@@ -112,6 +112,14 @@ dialog,
   padding: 0 10px;
 }
 
+.bar-end .actions {
+  margin-left: auto;
+}
+
+.bar-end .actions + .record {
+  margin-left: 0;
+}
+
 .record::before {
   display: inline-block;
   width: 9px;
