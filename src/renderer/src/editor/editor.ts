@@ -35,7 +35,7 @@ import {
   type Arrangement,
   type DropPosition
 } from '../scene/tree'
-import type { Settings } from '../scene/settings'
+import type { LayerSet, Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
 import { symbolArt, symbolName } from '../library/library'
@@ -434,6 +434,45 @@ export class Editor {
     const { scene } = this.state
     const value = !ids.every((id) => scene.elements[id]?.[flag])
     this.commit(ids.map((id) => ({ type: 'update', id, patch: { [flag]: value } })))
+  }
+
+  // Layer sets
+
+  /** Starts a set with whatever is selected. */
+  addLayerSet(): void {
+    const { scene, selection } = this.state
+    const { layerSets } = scene.settings
+    let number = layerSets.length + 1
+    while (layerSets.some((set) => set.name === `Set ${number}`)) number++
+    const id = crypto.randomUUID()
+    this.commit([
+      { type: 'settings', patch: { layerSets: [...layerSets, { id, name: `Set ${number}`, hidden: false }] } },
+      ...selection.map((element): Operation => ({ type: 'update', id: element, patch: { layerSet: id } }))
+    ])
+  }
+
+  changeLayerSet(id: string, patch: Partial<Omit<LayerSet, 'id'>>): void {
+    const { layerSets } = this.state.scene.settings
+    this.changeSettings({ layerSets: layerSets.map((set) => (set.id === id ? { ...set, ...patch } : set)) })
+  }
+
+  /** Removes a set but keeps its objects, which show again if the set was hidden. */
+  removeLayerSet(id: string): void {
+    const { scene } = this.state
+    const members = scene.order.filter((element) => scene.elements[element]!.layerSet === id)
+    this.commit([
+      { type: 'settings', patch: { layerSets: scene.settings.layerSets.filter((set) => set.id !== id) } },
+      ...members.map((element): Operation => ({ type: 'update', id: element, patch: { layerSet: null } }))
+    ])
+  }
+
+  putInLayerSet(id: string | null): void {
+    this.commit(this.state.selection.map((element) => ({ type: 'update', id: element, patch: { layerSet: id } })))
+  }
+
+  selectLayerSet(id: string): void {
+    const { scene } = this.state
+    this.set({ selection: outermost(scene, scene.order.filter((e) => scene.elements[e]!.layerSet === id)), tool: 'select' })
   }
 
   // Copies

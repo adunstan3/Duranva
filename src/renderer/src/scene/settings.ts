@@ -20,14 +20,22 @@ export interface MapScale {
   readonly unit: DistanceUnit
 }
 
+/** Objects that are shown or hidden together. */
+export interface LayerSet {
+  readonly id: string
+  readonly name: string
+  readonly hidden: boolean
+}
+
 export interface Settings {
+  readonly layerSets: readonly LayerSet[]
   /** Turns lengths on the canvas into real distances. */
   readonly scale: MapScale | null
   /** The classification shown at the top and bottom of every page, export and printout. */
   readonly marking: Marking | null
 }
 
-export const defaultSettings: Settings = { marking: null, scale: null }
+export const defaultSettings: Settings = { marking: null, scale: null, layerSets: [] }
 
 /** The usual markings and their standard colours. */
 export const markings: readonly Marking[] = [
@@ -42,16 +50,30 @@ export const isColour = (value: unknown): value is string => typeof value === 's
 
 const longestMarking = 200
 
+const maximumSets = 200
+
+function parseLayerSets(input: unknown): LayerSet[] {
+  if (!Array.isArray(input)) return []
+  const seen = new Set<string>()
+  return input.slice(0, maximumSets).flatMap((raw: unknown): LayerSet[] => {
+    const { id, name, hidden } = (raw ?? {}) as Record<string, unknown>
+    if (typeof id !== 'string' || typeof name !== 'string' || seen.has(id)) return []
+    seen.add(id)
+    return [{ id, name, hidden: hidden === true }]
+  })
+}
+
 /** Rebuilds settings from a file, dropping anything that makes no sense. */
 export function parseSettings(input: unknown): Settings {
-  const { marking, scale } = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
+  const { marking, scale, layerSets } = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
   const { perPixel, unit } = (scale ?? {}) as Record<string, unknown>
   const isScaled = typeof perPixel === 'number' && Number.isFinite(perPixel) && perPixel > 0 && typeof unit === 'string' && Object.hasOwn(distanceUnits, unit)
   const { text, colour } = (marking ?? {}) as Record<string, unknown>
   const isMarked = typeof text === 'string' && text.trim() !== '' && isColour(colour)
   return {
     marking: isMarked ? { text: text.slice(0, longestMarking), colour } : null,
-    scale: isScaled ? { perPixel, unit: unit as DistanceUnit } : null
+    scale: isScaled ? { perPixel, unit: unit as DistanceUnit } : null,
+    layerSets: parseLayerSets(layerSets)
   }
 }
 

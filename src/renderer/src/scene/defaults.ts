@@ -65,6 +65,7 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     kind,
     name,
     parent: null,
+    layerSet: null,
     locked: false,
     hidden: false,
     ...bounds,

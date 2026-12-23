@@ -1436,3 +1436,61 @@ button:focus-visible {
 .scale-row input {
   width: 100px;
 }
+
+.layer-sets {
+  margin-top: 16px;
+  padding: 0 8px;
+  border-top: 1px solid #d5d5dc;
+}
+
+.layer-sets h3 {
+  margin: 14px 0 8px;
+  font: 700 13px var(--font-body);
+}
+
+.layer-sets .hint {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.layer-set {
+  display: grid;
+  grid-template-columns: 24px 1fr repeat(3, 24px);
+  align-items: center;
+}
+
+.layer-set.dimmed input {
+  opacity: 0.5;
+}
+
+.layer-set input {
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+}
+
+.layer-set input:hover,
+.layer-set input:focus {
+  border-color: #c9c9d2;
+}
+
+.layer-set button {
+  height: 24px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.layer-set button:disabled {
+  opacity: 0.4;
+}
+
+.layer-set .flag {
+  padding: 4px;
+  opacity: 1;
+}
