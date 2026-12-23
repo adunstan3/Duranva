@@ -1,7 +1,10 @@
+import { useState } from 'react'
+import { isOnline } from '../editor/connection'
 import { useEditor } from '../editor/useEditor'
 import { usePreferences } from '../editor/preferences'
-import { sectionsAbove } from '../scene/marking'
+import { isSensitive, sectionsAbove } from '../scene/marking'
 import { Dialog } from './Dialog'
+import { OnlineNote } from './OnlineWarning'
 
 /** Shown when a section and the drawing around it wouldn't agree. */
 export function MarkingChangeDialog() {
@@ -9,6 +12,7 @@ export function MarkingChangeDialog() {
   const { classifications } = usePreferences()
   const { scene, markingRequest } = state
   const wanted = markingRequest?.marking
+  const [isWarned] = useState(() => !!wanted && isSensitive(wanted) && isOnline())
   if (!wanted) return null
   const close = () => editor.openDialog(null)
   const section = markingRequest.section ? scene.elements[markingRequest.section] : null
@@ -35,7 +39,7 @@ export function MarkingChangeDialog() {
           <button type="button" onClick={close}>
             Cancel
           </button>
-          <button type="button" className="primary" onClick={() => editor.confirmMarking()}>
+          <button type="button" className="primary" onClick={() => editor.confirmMarking(isWarned)}>
             Change both to {wanted.text}
           </button>
         </>
@@ -46,6 +50,7 @@ export function MarkingChangeDialog() {
         {wanted.text}, the whole drawing does too.
       </p>
       <p>So do the sections that match the overall document. The others keep their own classification.</p>
+      {isWarned && <OnlineNote marking={wanted} />}
     </Dialog>
   )
 }

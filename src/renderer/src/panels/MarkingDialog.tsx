@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useEditor } from '../editor/useEditor'
+import { checkConnection } from '../editor/connection'
 import { changePreferences, usePreferences } from '../editor/preferences'
 import { customColour, isSameText, markingOf, markingsInOrder, providedMarking, withCustom } from '../scene/marking'
 import { isUnavailable, readableOn } from '../scene/settings'
@@ -9,6 +10,7 @@ export function MarkingDialog() {
   const { editor, state } = useEditor()
   const { elements, settings } = state.scene
   const { classifications } = usePreferences()
+  useEffect(() => void checkConnection(), [])
   const section = elements[state.markingRequest?.section ?? '']
   const marking = section ? markingOf(section, settings) : settings.marking
   const offered = markingsInOrder(marking ? withCustom(classifications, marking) : classifications)

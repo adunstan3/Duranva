@@ -44,8 +44,7 @@ export function VersionsDialog() {
               aria-label={`Restore ${version.name}`}
               onClick={() => {
                 close()
-                editor.restoreVersion(version.id)
-                session.tell(`Went back to “${version.name}”. How it was before is in the version history too.`)
+                if (editor.restoreVersion(version.id)) session.tell(`Went back to “${version.name}”. How it was before is in the version history too.`)
               }}
             >
               Restore
