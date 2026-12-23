@@ -216,7 +216,7 @@ test('the text settings work while typing in a shape', async ({ page }, testInfo
   await page.getByLabel('Size', { exact: true }).fill('30')
   await page.keyboard.press('Enter')
   await expect(field).toBeFocused()
-  await page.getByRole('button', { name: 'Text' }).click()
+  await page.getByRole('toolbar', { name: 'Properties' }).getByRole('button', { name: 'Text' }).click()
   await page.getByRole('button', { name: 'Purple' }).click()
   await expect(field).toHaveCSS('color', 'rgb(123, 31, 162)')
   await page.screenshot({ path: testInfo.outputPath('typing.png') })

@@ -1,4 +1,4 @@
-import { at, draw, drag, expectBox, layer, selection, shapes, showTools } from './canvas'
+import { at, draw, drag, expectBox, layer, selection, shapes } from './canvas'
 import { expect, test } from './fixtures'
 
 test('draws every shape, then returns to the select tool', async ({ page }, testInfo) => {
@@ -10,7 +10,6 @@ test('draws every shape, then returns to the select tool', async ({ page }, test
   await expect(shapes(page)).toHaveCount(4)
   await expectBox(shapes(page).nth(0), { x: 100, y: 120, width: 160, height: 100 })
   await expectBox(shapes(page).nth(3), { x: 300, y: 280, width: 160, height: 120 })
-  await showTools(page)
   await expect(page.getByRole('button', { name: 'Select', exact: true })).toHaveAttribute('aria-pressed', 'true')
   for (const name of ['Rectangle 1', 'Ellipse 1', 'Polygon 1', 'Note 1']) await expect(layer(page, name)).toBeVisible()
   await page.keyboard.press('Control+a')

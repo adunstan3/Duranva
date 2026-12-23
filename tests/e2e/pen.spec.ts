@@ -32,7 +32,7 @@ test('draws freehand and highlights, stroke after stroke', async ({ page }, test
   await page.keyboard.press('Escape')
   const fill = page.getByRole('button', { name: 'Fill', exact: true })
   await page.mouse.click(...(await at(page, 450, 420)))
-  await expect(page.getByRole('button', { name: 'Line', exact: true })).toBeVisible()
+  await expect(page.getByRole('toolbar', { name: 'Properties' }).getByRole('button', { name: 'Line', exact: true })).toBeVisible()
   await expect(fill).toHaveCount(0)
   await page.mouse.click(...(await at(page, 250, 420)))
   await expect(fill).toBeVisible()
