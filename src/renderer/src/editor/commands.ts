@@ -52,7 +52,10 @@ export const commandGroups = [
     { label: 'Send backward', shortcut: 'Ctrl+[', isAvailable: hasEditable, run: (e) => e.arrangeSelection('backward') },
     { label: 'Send to back', shortcut: 'Ctrl+Shift+[', isAvailable: hasEditable, run: (e) => e.arrangeSelection('back') }
   ],
-  [{ label: 'Export or print…', shortcut: 'Ctrl+E', isAvailable: () => true, run: (e) => e.openDialog('export') }],
+  [
+    { label: 'Save to my library…', isAvailable: hasSelection, run: (e) => e.openDialog('save-item') },
+    { label: 'Export or print…', shortcut: 'Ctrl+E', isAvailable: () => true, run: (e) => e.openDialog('export') }
+  ],
   [
     {
       label: 'Lock',

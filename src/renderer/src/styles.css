@@ -1256,3 +1256,68 @@ button:focus-visible {
   opacity: 0.6;
   font: inherit;
 }
+
+.library .hint {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.own-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.own-tile {
+  position: relative;
+  min-width: 0;
+}
+
+.own-tile .tile {
+  width: 100%;
+}
+
+.own-tile .tile span {
+  display: block;
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.own-tile .remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  opacity: 0;
+}
+
+.own-tile:hover .remove,
+.own-tile .remove:focus-visible {
+  opacity: 1;
+}
+
+.own-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.own-actions button {
+  min-height: 30px;
+  border: 1px solid #c9c9d2;
+  font-size: 12px;
+}
+
+.own-actions button:first-child {
+  grid-column: 1 / -1;
+}
+
+.stacked {
+  display: grid;
+  gap: 4px;
+}

@@ -47,7 +47,7 @@ import { movePatches, rotatePatches, type Patches } from './transform'
 
 export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image' | 'symbol'>
 
-export type Dialog = 'export' | 'marking'
+export type Dialog = 'export' | 'marking' | 'save-item'
 
 export interface NewImage {
   readonly asset: string
@@ -470,6 +470,15 @@ export class Editor {
       y: view.y + view.height / 2 - bounds.y - bounds.height / 2
     }
     this.insertCopies(elements, isVisible ? offset : centred, false)
+  }
+
+  /** Adds copies of elements from outside the drawing, centred on a point. */
+  addCopies(elements: readonly SceneElement[], centre: Point = toCanvas(this.state.camera, this.viewCentre())): void {
+    const bounds = unionBounds(elements.filter((e) => e.kind !== 'group').map(boundsOf))
+    if (!bounds) return
+    const from = centreOf(bounds)
+    this.insertCopies(elements, { x: Math.round(centre.x - from.x), y: Math.round(centre.y - from.y) }, false)
+    this.setTool('select')
   }
 
   private insertCopies(elements: readonly SceneElement[], offset: Point, keepParents: boolean): void {

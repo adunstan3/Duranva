@@ -10,10 +10,12 @@ import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
 import { ExportDialog } from './panels/ExportDialog'
 import { HomeScreen } from './panels/HomeScreen'
 import { SidePanel } from './panels/SidePanel'
+import { loadOwnItems } from './library/ownItems'
 import { MarkingDialog } from './panels/MarkingDialog'
 import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { Toolbar } from './panels/Toolbar'
+import { SaveItemDialog } from './panels/SaveItemDialog'
 import { RecordingNotice } from './panels/RecordButton'
 import { TopBar } from './panels/TopBar'
 import { ZoomControls } from './panels/ZoomControls'
@@ -33,6 +35,7 @@ async function openRequestedFile(): Promise<void> {
   const path = await window.duranva.takeRequestedFile()
   if (path) await session.open(path)
 }
+void loadOwnItems().catch(session.report)
 window.duranva.onFileRequested(() => void openRequestedFile())
 void openRequestedFile()
 
@@ -84,6 +87,7 @@ function Workspace() {
       <RecordingNotice recorder={recorder} />
       {state.location && dialog === 'export' && <ExportDialog />}
       {state.location && dialog === 'marking' && <MarkingDialog />}
+      {state.location && dialog === 'save-item' && <SaveItemDialog />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>
   )

@@ -31,7 +31,7 @@ export interface SaveRequest {
   readonly overwriteChanges?: boolean
 }
 
-export type ExportType = 'png' | 'pdf' | 'svg'
+export type ExportType = 'png' | 'pdf' | 'svg' | 'drvapack'
 
 export interface ExportFile {
   /** Without its extension. */
@@ -43,6 +43,12 @@ export type ExportResult =
   | { readonly status: 'done'; readonly path?: string }
   | { readonly status: 'cancelled' }
   | { readonly status: 'failed'; readonly message: string }
+
+/** One of the user's own library items, stored as a small drawing. */
+export interface LibraryFile {
+  readonly id: string
+  readonly data: Uint8Array
+}
 
 export type RecordingType = 'mp4' | 'webm'
 
@@ -73,6 +79,10 @@ export interface DuranvaApi {
   exportPdf(name: string, html: string): Promise<ExportResult>
   /** Opens the Windows print dialog. */
   print(html: string, landscape: boolean): Promise<ExportResult>
+
+  listLibrary(): Promise<LibraryFile[]>
+  saveLibraryItem(item: LibraryFile): Promise<void>
+  removeLibraryItem(id: string): Promise<void>
 
   /** Recordings are kept by the app until they're saved somewhere or removed. */
   startRecording(type: RecordingType): Promise<string>
@@ -111,6 +121,9 @@ export const channels = {
   exportFiles: 'export:files',
   exportPdf: 'export:pdf',
   print: 'export:print',
+  listLibrary: 'library:list',
+  saveLibraryItem: 'library:save',
+  removeLibraryItem: 'library:remove',
   startRecording: 'recordings:start',
   writeRecording: 'recordings:write',
   listRecordings: 'recordings:list',

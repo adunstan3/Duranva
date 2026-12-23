@@ -23,7 +23,9 @@ import { createElement } from '../scene/defaults'
 import type { ElementId, ElementKind, SceneElement } from '../scene/model'
 import { clickTarget, drawablesIn, isHidden, isLocked, nextLevelTarget, visibleElements } from '../scene/tree'
 import { ArrowOverlay, SnapOverlay } from './ArrowOverlay'
-import { symbolType } from '../panels/SidePanel'
+import { findOwnItem } from '../library/ownItems'
+import { ownPrefix } from '../panels/OwnLibrary'
+import { symbolType } from '../panels/symbolType'
 import type { MenuPosition } from '../panels/ContextMenu'
 import { useSession } from '../document/useSession'
 import { dragCrop, slideImage } from '../images/crop'
@@ -399,7 +401,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const { left, top } = svg.current!.getBoundingClientRect()
     const centre = toCanvas(camera, { x: event.clientX - left, y: event.clientY - top })
     const symbol = event.dataTransfer.getData(symbolType)
-    if (symbol) editor.addSymbol(symbol, centre)
+    if (symbol.startsWith(ownPrefix)) editor.addCopies(findOwnItem(symbol.slice(ownPrefix.length))?.elements ?? [], centre)
+    else if (symbol) editor.addSymbol(symbol, centre)
     else importFiles(session, editor, [...event.dataTransfer.files], centre).catch(session.report)
   }
 
