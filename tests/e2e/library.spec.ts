@@ -56,3 +56,25 @@ test('favourites are kept at the top of the library', async ({ page }, testInfo)
   await expect(yagi).toHaveCount(0)
   await expect(favourites.getByRole('button', { name: 'Mast', exact: true })).toBeVisible()
 })
+
+test('the box of every icon fits its drawing', async ({ page }, testInfo) => {
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
+  await page.locator('.library details').evaluateAll((all) => all.forEach((e) => ((e as HTMLDetailsElement).open = true)))
+  const loose = await page.locator('.library .tile svg svg').evaluateAll((all) => {
+    // Military symbols have lines of their own width, which the measurement leaves out.
+    const checked = all.filter((svg) => !svg.querySelector('g [stroke-width]')).map((svg) => {
+      const [x, y, width, height] = svg.getAttribute('viewBox')!.split(' ').map(Number) as [number, number, number, number]
+      const box = svg.querySelector('g')!.getBBox()
+      const gaps = [box.x - x, box.y - y, box.x + box.width - x - width, box.y + box.height - y - height]
+      return { name: svg.closest('button')!.getAttribute('aria-label'), isLoose: gaps.some((gap) => Math.abs(gap) > Math.max(width, height) * 0.03) }
+    })
+    return { count: checked.length, names: checked.filter((e) => e.isLoose).map((e) => e.name) }
+  })
+  expect(loose.count).toBeGreaterThan(150)
+  expect(loose.names).toEqual([])
+  await page.screenshot({ path: testInfo.outputPath('tiles.png') })
+
+  await page.getByLabel('Search the library').fill('radar screen')
+  await page.locator('.library .tile').first().click()
+  await page.screenshot({ path: testInfo.outputPath('radar.png') })
+})

@@ -5,6 +5,7 @@ import { applyOperations, arrowHeads, arrowRoutes, elementKinds, linkTypes, page
 import { maximumColumns, maximumRows } from '../text/table'
 import { maximumRings, maximumSides, maximumStarDepth, minimumSides } from './outline'
 import { defaultSettings, parseMarking } from './settings'
+import { tightBox } from '../library/library'
 import { withOlderLabels } from './legacy'
 import { isContainer, restructure } from './tree'
 
@@ -110,7 +111,8 @@ export function parseElements(input: unknown, settings?: unknown): SceneElement[
     const element = { ...Object.fromEntries(
       Object.entries(defaults).map(([key, fallback]) => [key, isValid(key, source[key], fallback) ? source[key] : fallback])
     ), id: source.id, kind } as SceneElement
-    return [{ ...element, text: withOlderLabels(element.text, source, settings) }]
+    const box = kind === 'symbol' && source.hasTightBox !== true ? tightBox(element.symbol, element, element.rotation) : {}
+    return [{ ...element, ...box, hasTightBox: true, text: withOlderLabels(element.text, source, settings) }]
   })
 }
 

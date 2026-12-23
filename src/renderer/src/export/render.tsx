@@ -5,7 +5,7 @@ import { ShapeView } from '../canvas/ShapeView'
 import { assetUrl, getAsset } from '../document/assets'
 import { fontRules } from './fontData'
 import type { Rasteriser } from './pptx'
-import type { ExportTarget } from './targets'
+import { symbolArea, type ExportTarget } from './targets'
 
 const svgNamespace = 'http://www.w3.org/2000/svg'
 
@@ -96,8 +96,10 @@ export async function renderPng(target: ExportTarget, scale: number, transparent
 /** Draws the parts of a presentation that PowerPoint has no shapes for. */
 export const rasteriser: Rasteriser = {
   async symbol(element) {
-    const { x, y, width, height, name } = element
-    const target = { name, bounds: { x, y, width, height }, elements: [element], marking: null }
+    const { name } = element
+    const bounds = symbolArea(element)
+    const { width, height } = bounds
+    const target = { name, bounds, elements: [element], marking: null }
     const scale = Math.min(4, 2000 / Math.max(width, height))
     return { png: await renderPng(target, scale, true), svg: new TextEncoder().encode(await renderSvg(target, true)) }
   },

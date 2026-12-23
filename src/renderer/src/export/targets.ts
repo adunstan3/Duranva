@@ -21,6 +21,9 @@ const grow = ({ x, y, width, height }: Bounds, by: number): Bounds => ({
   height: height + by * 2
 })
 
+/** A symbol with room for the half of its lines that is outside its box. */
+export const symbolArea = (symbol: SceneElement): Bounds => grow(symbol, symbol.strokeWidth / 2)
+
 /** Everything that's drawn, including borders, arrowheads and text that overflows. */
 export function visualBounds(element: SceneElement): Bounds {
   const { kind, strokeWidth, rotation, text } = element

@@ -8,7 +8,7 @@ import { layoutTable } from '../text/table'
 import { layoutText } from '../text/layout'
 import { markingBands, markingFont } from '../text/marking'
 import { escapeXml, packPresentation, type Slide } from './pptxPackage'
-import type { ExportTarget } from './targets'
+import { symbolArea, type ExportTarget } from './targets'
 
 const unitsPerPixel = 9525
 /** PowerPoint's limits for a slide's sides. */
@@ -224,7 +224,7 @@ class SlideWriter {
     const faded = opacity < 1 ? `<a:alphaModFix amt="${Math.round(opacity * 100_000)}"/>` : ''
     // Newer versions of PowerPoint show the drawing, which stays sharp. Older ones show the picture.
     const drawing = `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${this.known.get(`${key} svg`)}"/></a:ext></a:extLst>`
-    this.picture(element.name, `<a:blip r:embed="${id}">${faded}${drawing}</a:blip>`, `${this.place(element, element.rotation)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`)
+    this.picture(element.name, `<a:blip r:embed="${id}">${faded}${drawing}</a:blip>`, `${this.place(symbolArea(element), element.rotation)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`)
   }
 
   private arrow(element: SceneElement): void {

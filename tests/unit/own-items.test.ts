@@ -36,7 +36,8 @@ it('adds copies centred on a point, as one step', () => {
   const added = elementsInOrder(fresh.getState().scene)
   expect(added.map((e) => e.name)).toContain('Mast')
   const symbols = added.filter((e) => e.kind === 'symbol')
-  expect((symbols[0]!.x + symbols[1]!.x + symbols[1]!.width) / 2).toBeCloseTo(1000)
+  // Copies move by whole pixels.
+  expect((symbols[0]!.x + symbols[1]!.x + symbols[1]!.width) / 2).toBeCloseTo(1000, 0)
   fresh.undo()
   expect(fresh.getState().scene.order).toHaveLength(0)
 })

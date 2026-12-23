@@ -105,6 +105,8 @@ export interface SceneElement extends ElementStyle {
   readonly hasHeader: boolean
   /** Which library symbol to draw. Its text is a caption underneath. */
   readonly symbol: string
+  /** Whether the box of a symbol fits its drawing. It didn't in older drawings. */
+  readonly hasTightBox: boolean
   /** The picture an image shows, stored alongside the drawing. */
   readonly asset: string | null
   /**

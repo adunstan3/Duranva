@@ -1,8 +1,10 @@
 import { antennaItems } from './antennas'
+import { boxes } from './boxes'
 import { fillColour, strokeColour, type SymbolItem } from './drawing'
 import { drawnItems } from './drawings'
 import { iconItems } from './icons'
 import { presetItems } from './presets'
+import { centreOf, placeRotated, type Bounds } from '../scene/geometry'
 import { isMilitary, militaryArt, militaryName, type Art } from './military'
 
 export const libraryItems: readonly SymbolItem[] = [...presetItems, ...antennaItems, ...drawnItems, ...iconItems]
@@ -10,14 +12,35 @@ export const libraryItems: readonly SymbolItem[] = [...presetItems, ...antennaIt
 const byId = new Map(libraryItems.map((item) => [item.id, item]))
 const cache = new Map<string, Art | null>()
 
-/** Room for lines that run along the edge. */
-const margin = 3
+/** The square that a symbol of the library is drawn in. Older drawings have symbols with a box like this. */
+function squareOf({ size }: SymbolItem): Art['viewBox'] {
+  // Room for lines that run along the edge.
+  const margin = size === 100 ? 3 : 0
+  return [-margin, -margin, size + margin * 2, size + margin * 2]
+}
+
+/** The box that fits the drawing, for a symbol whose box still has empty space around it. The drawing stays where it is. */
+export function tightBox(id: string, box: Bounds, rotation: number): Bounds {
+  const item = byId.get(id)
+  const tight = boxes[id]
+  if (!item || !tight) return box
+  const [left, top, size] = squareOf(item)
+  const scale = Math.min(box.width, box.height) / size
+  const middle = centreOf(box)
+  const [x, y, width, height] = tight
+  const next = {
+    x: middle.x + (x - left - size / 2) * scale,
+    y: middle.y + (y - top - size / 2) * scale,
+    width: width * scale,
+    height: height * scale
+  }
+  return placeRotated(box, next, rotation)
+}
 
 export function symbolArt(id: string): Art | null {
   if (!cache.has(id)) {
     const item = byId.get(id)
-    const [start, size] = item?.size === 100 ? [-margin, 100 + margin * 2] : [0, item?.size ?? 0]
-    cache.set(id, item ? { viewBox: [start, start, size, size], body: item.art } : militaryArt(id))
+    cache.set(id, item ? { viewBox: boxes[id] ?? squareOf(item), body: item.art } : militaryArt(id))
   }
   return cache.get(id)!
 }
