@@ -56,6 +56,41 @@ test('locks and hides', async ({ page }) => {
   await expect(shapes(page)).toHaveCount(3)
 })
 
+test('locks in place with the button beside the handles', async ({ page }, testInfo) => {
+  await draw(page, 'Rectangle', [200, 150], [400, 300])
+  const lock = page.getByRole('button', { name: 'Lock', exact: true })
+  const unlock = page.getByRole('button', { name: 'Unlock', exact: true })
+  await page.screenshot({ path: testInfo.outputPath('unlocked.png') })
+  await lock.click()
+  await expect(unlock).toBeVisible()
+  await expect(page.locator('.handle')).toHaveCount(0)
+  await page.screenshot({ path: testInfo.outputPath('locked.png') })
+
+  // It stays put, and a click selects it again so that it can be unlocked.
+  await page.mouse.click(...(await at(page, 700, 500)))
+  await expect(unlock).toHaveCount(0)
+  await drag(page, [300, 220], [500, 400])
+  await expectBox(shapes(page).nth(0), { x: 200, y: 150, width: 200, height: 150 })
+  await expect(selection(page)).toHaveCount(0)
+  await page.mouse.click(...(await at(page, 300, 220)))
+  await expect(selection(page)).toHaveClass(/locked/)
+  await unlock.click()
+  await drag(page, [300, 220], [350, 250])
+  await expectBox(shapes(page).nth(0), { x: 250, y: 180, width: 200, height: 150 })
+
+  // A locked group unlocks as a whole.
+  await draw(page, 'Ellipse', [600, 150], [700, 250])
+  await page.keyboard.press('Control+a')
+  await page.keyboard.press('Control+g')
+  await lock.click()
+  await page.mouse.click(...(await at(page, 700, 500)))
+  await page.mouse.click(...(await at(page, 650, 200)), { button: 'right' })
+  await expect(page.getByRole('menuitem', { name: 'Unlock' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await unlock.click()
+  await expect(page.locator('.handle').first()).toBeVisible()
+})
+
 test('reorders by dragging layers and with the right-click menu', async ({ page }) => {
   await drawThree(page)
   const names = page.locator('.layer-name')
