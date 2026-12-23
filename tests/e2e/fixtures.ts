@@ -52,6 +52,7 @@ export const test = base.extend<Options & Fixtures>({
   },
   launch: async ({ folder, environment }, use) => {
     const running = new Set<ElectronApplication>()
+    const errors: string[] = []
     const env = Object.fromEntries(
       Object.entries(process.env).filter((e): e is [string, string] => e[1] !== undefined)
     )
@@ -62,10 +63,13 @@ export const test = base.extend<Options & Fixtures>({
         env: { ...env, ...environment, DURANVA_HEADLESS: '1' }
       })
       running.add(app)
+      app.on('window', (page) => page.on('pageerror', (error) => errors.push(error.stack ?? error.message)))
       app.on('close', () => running.delete(app))
       return app
     })
     await Promise.all([...running].map(kill))
+    // A crash in the interface must fail the test, even if nothing it checked was affected.
+    if (errors.length > 0) throw new Error(`The interface reported errors:\n${errors.join('\n')}`)
   },
   app: async ({ launch }, use) => {
     await use(await launch())

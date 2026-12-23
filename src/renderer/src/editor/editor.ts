@@ -52,7 +52,7 @@ import { movePatches, rotatePatches, type Patches } from './transform'
 
 export type Tool = 'select' | 'hand' | 'line' | Exclude<ElementKind, 'group' | 'image' | 'symbol'>
 
-export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions'
+export type Dialog = 'export' | 'marking' | 'save-item' | 'present' | 'scale' | 'save-template' | 'versions' | 'search'
 
 export interface NewImage {
   readonly asset: string
@@ -783,6 +783,27 @@ export class Editor {
 
   zoomToFit(): void {
     this.showBounds(unionBounds(visibleElements(this.state.scene).map(boundsOf)))
+  }
+
+  /** Selects something and brings it into view, unless it's there already. */
+  reveal(id: ElementId): void {
+    const { scene, camera, view } = this.state
+    const bounds = unionBounds(drawablesIn(scene, [id]).map(boundsOf))
+    this.set({ selection: [id], tool: 'select' })
+    if (!bounds) return
+    const seen = { x: camera.x, y: camera.y, width: view.width / camera.zoom, height: view.height / camera.zoom }
+    const isInView =
+      bounds.x >= seen.x &&
+      bounds.y >= seen.y &&
+      bounds.x + bounds.width <= seen.x + seen.width &&
+      bounds.y + bounds.height <= seen.y + seen.height
+    const isTiny = Math.max(bounds.width, bounds.height) * camera.zoom < 12
+    if (isInView && !isTiny) return
+    // Small things are shown at their real size, not blown up to fill the window.
+    const fitted = fitBounds(bounds, view)
+    const zoom = Math.min(1, fitted.zoom)
+    const { x, y } = centreOf(bounds)
+    this.set({ camera: { zoom, x: x - view.width / zoom / 2, y: y - view.height / zoom / 2 } })
   }
 
   private showBounds(bounds: Bounds | null): void {
