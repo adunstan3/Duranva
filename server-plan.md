@@ -18,12 +18,13 @@ How people will share drawings and work on them together. This is a plan. The [o
 | Version history | Shared drawings get their own, on the server |
 | Comments | Follow the element they're on, can call out people by name, and stay on the server only |
 | Notifications | On the home screen. No emails |
+| Classifications | The server holds UNCLASSIFIED and CUI drawings |
 | Classification warning | Shown when someone with an internet connection picks SECRET or a custom classification |
 | Testing | A local server with made-up users, which can also be used for demos |
 
 ## Questions to settle first
 
-1. **Will the server hold CUI?** This decides where it can run, so it comes before any other work. When a contractor stores covered defense information with an outside cloud provider, [DFARS 252.204-7012](https://www.ecfr.gov/current/title-48/chapter-2/subchapter-H/part-252/subpart-252.2/section-252.204-7012) asks for security equivalent to the FedRAMP Moderate baseline. Whoever handles security and contracts at Durandal needs to confirm what applies. *Suggestion: allow only UNCLASSIFIED until they approve CUI, then switch CUI on in the server's settings.*
+1. **Where may a server with CUI run?** The server will hold CUI, which limits the choice. When a contractor stores covered defense information with an outside cloud provider, [DFARS 252.204-7012](https://www.ecfr.gov/current/title-48/chapter-2/subchapter-H/part-252/subpart-252.2/section-252.204-7012) asks for security equivalent to the FedRAMP Moderate baseline. Whoever handles security and contracts at Durandal needs to confirm what applies. *Suggestion: the real server allows only UNCLASSIFIED until they have approved where it runs. The local server allows both, because it only holds made-up work.*
 2. **Which Microsoft cloud does Durandal use?** The government versions have different sign-in addresses, and what the staff directory offers there has to be checked. An administrator also has to register the app.
 3. **Who runs the server?** Someone has to look after updates, backups and access.
 4. **Do people outside Durandal need access?** *This plan assumes not.*
@@ -44,7 +45,7 @@ When someone online picks a classification above CUI, or any custom one, the app
 
 ### What the server accepts
 
-*Suggested:* the server only accepts classifications on its own short list: UNCLASSIFIED and, once approved, CUI. Everything else is refused, for three reasons found in the app as it is now:
+*Suggested:* the server only accepts classifications on its own short list: UNCLASSIFIED and, once where it runs is approved, CUI. Everything else is refused, for three reasons found in the app as it is now:
 
 - **Custom classifications can't be ranked safely.** Each user can drag their own into any order, even below CUI. The server can't rely on that order. If variants such as `CUI//SP-CTI` are needed, an administrator adds them to the list.
 - **Old versions keep their old classification.** A `.drva` file contains its saved versions, so a drawing marked CUI today can hold a version marked SECRET. Uploading has to check the drawing, every section and every saved version.
@@ -178,7 +179,7 @@ Each stage is useful by itself and is split into small pull requests.
 1. **Classification warning.** Desktop app only, no server needed. *Done. It checks the update service, and will also check the Duranva server once there is one.*
 2. **Groundwork.** The local server, database, made-up users and demo command. The app's interface running in a browser. *Started: the [local server](server/README.md) stores and shares drawings, with roles, team folders and the classification checks. The app can't connect to it yet.*
 3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look.
-4. **First real use.** Microsoft sign-in, the hosted test and real servers, backups and the activity log. A small group tries it with UNCLASSIFIED drawings.
+4. **First real use.** Microsoft sign-in, the hosted test and real servers, backups and the activity log. A small group tries it with UNCLASSIFIED drawings, then with CUI once that is approved.
 5. **Live editing.** Combined changes, cursors, reconnecting and undo for each person.
 6. **Version history on the server.**
 7. **Comments, mentions and the bell.**

@@ -5,7 +5,7 @@ import { addMadeUpSignIn, MadeUpPeople } from './madeUpPeople'
 const port = Number(process.env.DURANVA_SERVER_PORT ?? 4780)
 const people = new MadeUpPeople()
 const database = await openDatabase(process.env.DURANVA_SERVER_DATA)
-const app = createApp({ database, people, accepted: ['UNCLASSIFIED'] })
+const app = createApp({ database, people, accepted: ['UNCLASSIFIED', 'CUI'] })
 addMadeUpSignIn(app, people)
 // Only this computer can reach it, because anyone who can may sign in as anyone.
 await app.listen({ host: '127.0.0.1', port })
