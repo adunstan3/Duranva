@@ -81,8 +81,47 @@ test('crops an image, and keeps it after a crash', async ({ app, page, launch },
   await expect.poll(() => next.locator('.canvas image').getAttribute('href')).toContain('blob:')
   await next.getByRole('button', { name: 'Layers', exact: true }).click()
   await next.locator('.layer-name', { hasText: 'Mast' }).click()
-  await next.getByRole('button', { name: 'Uncrop' }).click()
-  await expect(next.getByRole('button', { name: 'Uncrop' })).toBeDisabled()
+  // The whole picture is still there, so pulling the edge out brings it back.
+  const cropped = (await selection(next).boundingBox())!
+  const canvas = (await next.locator('.canvas').boundingBox())!
+  const y = cropped.y - canvas.y + cropped.height / 2
+  const start = cropped.x - canvas.x
+  await drag(next, [start, y], [start - cropped.width / 3 - 5, y])
+  await expect.poll(async () => {
+    const { width, height } = (await selection(next).boundingBox())!
+    return Math.round((width / height) * 10) / 10
+  }).toBe(2)
+})
+
+test('crops, restores and stretches from the edges', async ({ page }, testInfo) => {
+  await addFile(page, 'Mast.svg', svg('#084A79'))
+  await expect(shapes(page)).toHaveCount(1)
+  const origin = (await page.locator('.canvas').boundingBox())!
+  const box = async () => (await selection(page).boundingBox())!
+  const before = await box()
+  const y = before.y - origin.y + before.height / 2
+  const edge = async () => (await box()).x - origin.x + (await box()).width
+  const handle = page.locator('[data-handle="e"]')
+  expect([await handle.getAttribute('width'), await handle.getAttribute('height')]).toEqual(['6', '24'])
+  await expect(page.getByRole('button', { name: 'Crop' })).toHaveCount(0)
+
+  const start = await edge()
+  await page.mouse.move(origin.x + start, origin.y + y)
+  await page.mouse.down()
+  await page.mouse.move(origin.x + start - 150, origin.y + y, { steps: 4 })
+  await expect(page.locator('.cropped-away')).toHaveCount(1)
+  await page.screenshot({ path: testInfo.outputPath('edge.png') })
+  await page.mouse.up()
+  await expect(page.locator('.cropped-away')).toHaveCount(0)
+  expect((await box()).width).toBeCloseTo(before.width - 150, 0)
+  expect((await box()).height).toBeCloseTo(before.height, 0)
+
+  await drag(page, [start - 150, y], [start + 5, y])
+  expect((await box()).width).toBeCloseTo(before.width, 0)
+  await drag(page, [start, y], [start + 110, y])
+  expect((await box()).width).toBeCloseTo(before.width + 100, 0)
+  expect((await box()).height).toBeCloseTo(before.height, 0)
+  await page.screenshot({ path: testInfo.outputPath('stretched.png') })
 })
 
 test('pastes text from another program as a text box', async ({ page }) => {
