@@ -5,6 +5,7 @@ import { useEditor } from '../editor/useEditor'
 import type { Recorder } from '../recording/recorder'
 import { ImportButton } from './ImportButton'
 import { RecordButton } from './RecordButton'
+import { ToolsMenu } from './ToolsMenu'
 import { UpdateButton } from './UpdateButton'
 
 const statusText: Record<SaveStatus, string> = {
@@ -40,6 +41,7 @@ export function TopBar({ recorder }: { recorder: Recorder }) {
             <button type="button" title="Export or print (Ctrl+E)" onClick={() => editor.openDialog('export')}>
               Export
             </button>
+            <ToolsMenu />
             <button type="button" title="Undo (Ctrl+Z)" disabled={!state.canUndo} onClick={() => editor.undo()}>
               Undo
             </button>

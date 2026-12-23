@@ -71,6 +71,11 @@ export const commandGroups = [
   ]
 ] as const satisfies readonly (readonly Command[])[]
 
+/** Things that act on the whole drawing, listed in the Tools menu. */
+export const toolCommands: readonly Command[] = [
+  { label: 'Classification…', isAvailable: () => true, run: (e) => e.openDialog('marking') }
+]
+
 const clipboardShortcuts = ['Ctrl+X', 'Ctrl+C', 'Ctrl+V']
 
 const codes: Record<string, string> = { BracketLeft: '[', BracketRight: ']' }
@@ -80,6 +85,6 @@ export function findCommand(event: KeyboardEvent, editor: Editor): Command | und
   const pressed = `${event.ctrlKey ? 'Ctrl+' : ''}${event.shiftKey ? 'Shift+' : ''}${key}`
   // The browser turns these keys into clipboard events by itself.
   if (clipboardShortcuts.includes(pressed)) return undefined
-  const commands: readonly Command[] = commandGroups.flat()
+  const commands: readonly Command[] = [...commandGroups.flat(), ...toolCommands]
   return commands.find((command) => command.shortcut === pressed && command.isAvailable(editor))
 }

@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
+import { MarkingBands } from '../canvas/MarkingBands'
 import { ShapeView } from '../canvas/ShapeView'
 import { assetUrl, getAsset } from '../document/assets'
 import { fontRules } from './fontData'
@@ -16,7 +17,7 @@ const toDataUrl = (blob: Blob) =>
   })
 
 /** Draws a page or picture as a complete SVG file, with its pictures and fonts inside it. */
-export async function renderSvg({ bounds, elements }: ExportTarget, transparent: boolean): Promise<string> {
+export async function renderSvg({ bounds, elements, marking }: ExportTarget, transparent: boolean): Promise<string> {
   const { x, y, width, height } = bounds
   const shown = transparent ? elements.filter((e) => e.kind !== 'section') : elements
   // React can't draw at once while it's in the middle of drawing something else, so let it finish.
@@ -30,6 +31,7 @@ export async function renderSvg({ bounds, elements }: ExportTarget, transparent:
         {shown.map((element) => (
           <ShapeView key={element.id} element={element} />
         ))}
+        {marking && <MarkingBands marking={marking} area={bounds} />}
       </svg>
     )
   )

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
+import { readableOn } from './scene/settings'
 import { DocumentSession } from './document/session'
 import { SessionContext, useSession } from './document/useSession'
 import { connectClipboard } from './editor/clipboard'
@@ -9,6 +10,7 @@ import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
 import { ExportDialog } from './panels/ExportDialog'
 import { HomeScreen } from './panels/HomeScreen'
 import { SidePanel } from './panels/SidePanel'
+import { MarkingDialog } from './panels/MarkingDialog'
 import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { Toolbar } from './panels/Toolbar'
@@ -46,7 +48,8 @@ function onFileShortcut(event: KeyboardEvent): void {
 
 function Workspace() {
   const { state } = useSession()
-  const { dialog } = useEditor().state
+  const { dialog, scene } = useEditor().state
+  const { marking } = scene.settings
   const [menu, setMenu] = useState<MenuPosition | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
 
@@ -66,6 +69,11 @@ function Workspace() {
           <main className="workspace" aria-label="Canvas">
             <Canvas onMenu={setMenu} />
             <Toolbar />
+            {marking && (
+              <span className="marking-tag" style={{ background: marking.colour, color: readableOn(marking.colour) }}>
+                {marking.text}
+              </span>
+            )}
             <ZoomControls />
           </main>
         </>
@@ -75,6 +83,7 @@ function Workspace() {
       <Notices />
       <RecordingNotice recorder={recorder} />
       {state.location && dialog === 'export' && <ExportDialog />}
+      {state.location && dialog === 'marking' && <MarkingDialog />}
       {menu && <ContextMenu position={menu} onClose={closeMenu} />}
     </div>
   )
