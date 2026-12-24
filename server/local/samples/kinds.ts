@@ -1,5 +1,6 @@
 import { addAsset } from '../../../src/renderer/src/document/assets'
 import type { LinkType, Point, Scene } from '../../../src/renderer/src/scene/model'
+import { markings } from '../../../src/renderer/src/scene/settings'
 import { colours, paints, Sheet, type Patch } from './sheet'
 
 /** The kinds of drawing that a small radio and radar company makes. Each one takes what's in it, and draws it. */
@@ -13,6 +14,14 @@ const start = (title: string, draw: (sheet: Sheet) => void): Scene => {
   return sheet.scene()
 }
 const paint = (i: number) => paints[i % paints.length]!
+
+/** Gives a drawing a classification, and some of its sections one of their own. */
+export const classified = (text: string, make: Make, sections: Readonly<Record<string, string>> = {}): Make => async () => {
+  const marking = (each: string) => markings.find((m) => m.text === each)!
+  const scene = await make()
+  const elements = Object.fromEntries(Object.entries(scene.elements).map(([id, element]) => [id, element.kind === 'section' && sections[element.name] ? { ...element, marking: marking(sections[element.name]!) } : element]))
+  return { ...scene, elements, settings: { ...scene.settings, marking: marking(text) } }
+}
 
 /** Boxes in rows, joined by arrows that stay attached. Links are pairs of names, with an optional label. */
 export const blocks = (title: string, rows: readonly (readonly string[])[], links: readonly (readonly [string, string, string?])[]): Make => () =>

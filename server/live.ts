@@ -8,7 +8,7 @@ import { checkMoves, noMoves } from '../src/renderer/src/live/moving'
 import { checkChange, withRepairs } from '../src/renderer/src/live/check'
 import { liveVersion, type FromServer, type Participant, type Presence, type ToServer } from '../src/renderer/src/live/messages'
 import type { DrawingInfo } from '../src/shared/sharing'
-import { checkMarkings } from './classification'
+import { acceptedIn, checkMarkings } from './classification'
 import type { Drawings, Gone, Snapshot, Stored } from './drawings'
 import type { People, Person } from './people'
 import { Problem } from './problem'
@@ -256,7 +256,8 @@ export class Live {
   constructor(
     private readonly drawings: Drawings,
     private readonly people: People,
-    private readonly accepted: readonly string[]
+    private readonly accepted: readonly string[],
+    private readonly kept: readonly string[] = []
   ) {
     this.timer.unref()
   }
@@ -336,7 +337,7 @@ export class Live {
     for (;;) {
       let opening = this.rooms.get(id)
       if (!opening) {
-        opening = this.drawings.loadLive(id).then((stored) => new Room(id, this.drawings, this.accepted, stored))
+        opening = this.drawings.loadLive(id).then((stored) => new Room(id, this.drawings, acceptedIn(stored.document, this.accepted, this.kept), stored))
         this.rooms.set(id, opening)
         opening.catch(() => this.rooms.delete(id))
       }

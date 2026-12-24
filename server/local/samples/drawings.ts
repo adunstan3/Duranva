@@ -1,5 +1,5 @@
 import type { Point } from '../../../src/renderer/src/scene/model'
-import { bars, blocks, board, coverage, exercise, floor, flow, guide, ideas, messages, network, pattern, photo, plan, profile, rack, risks, screen, slides, spectrum, table, tree, type Make } from './kinds'
+import { bars, blocks, board, classified, coverage, exercise, floor, flow, guide, ideas, messages, network, pattern, photo, plan, profile, rack, risks, screen, slides, spectrum, table, tree, type Make } from './kinds'
 
 /** Someone's first name in small letters, as in the list of made-up people. */
 type Who = 'alice' | 'bob' | 'carol' | 'dave' | 'erin' | 'frank'
@@ -21,6 +21,8 @@ export interface SampleFolder {
   readonly owner: Who
   readonly members: Partial<Record<Who, Role>>
   readonly drawings: readonly Sample[]
+  /** These have the same owner and members. */
+  readonly folders?: readonly Pick<SampleFolder, 'name' | 'drawings'>[]
 }
 
 const points = (...all: readonly (readonly [number, number])[]): Point[] => all.map(([x, y]) => ({ x, y }))
@@ -36,13 +38,45 @@ export const folders: readonly SampleFolder[] = [
       { name: 'Harbor Watch - System overview', by: 'alice', make: blocks('Harbor Watch system overview', [['North radar', 'South radar', 'Camera mast'], ['Track server', 'Video server'], ['Harbor office', 'Operator console', 'Archive']], [['North radar', 'Track server', 'Tracks'], ['South radar', 'Track server', 'Tracks'], ['Camera mast', 'Video server', 'Video'], ['Track server', 'Operator console'], ['Track server', 'Harbor office'], ['Video server', 'Operator console'], ['Video server', 'Archive']]), comments: [['frank', '@bob Can the harbor office see the cameras as well?'], ['bob', 'Not yet. It would need a faster link to the office.']] },
       { name: 'Harbor Watch - Radar coverage', by: 'bob', make: coverage('Harbor radar coverage', [{ name: 'North radar', at: [300, 240], range: 260, kind: 'rings' }, { name: 'South radar', at: [820, 480], range: 230, kind: 'rings' }, { name: 'Channel radar', at: [610, 180], range: 210, kind: 'beam', towards: 135, symbol: 'radio/tracking-radar' }], [['coast', 120, 640, 'West shore'], ['lake', 700, 640, 'Marina'], ['cliff', 1080, 160]], [['North radar', 'South radar', 'radio', 'Backup link']]), comments: [['carol', 'There is a gap behind the crane on the east side. @alice can we move the south radar 40 m?']] },
       { name: 'Harbor Watch - Radio links', by: 'bob', make: network('Harbor radio links', [['North mast', 'radio/base-station', 0, 0], ['South mast', 'radio/base-station', 4, 0], ['Repeater', 'radio/repeater', 2, 0], ['Patrol boat', 'icon/speedboat', 1, 2], ['Pilot boat', 'icon/ship', 3, 2], ['Office', 'icon/building', 2, 3]], [['North mast', 'Repeater', 'radio', '162 MHz'], ['Repeater', 'South mast', 'radio', '162 MHz'], ['Repeater', 'Office', 'wired', 'Fiber'], ['Patrol boat', 'North mast', 'radio'], ['Pilot boat', 'South mast', 'radio']]) },
-      { name: 'Harbor Watch - Mast height check', by: 'carol', make: profile('Can the two masts see each other?', [12, 14, 20, 34, 41, 30, 18, 15, 22, 16, 10], ['North mast', 45], ['South mast', 42], '6.2 km') },
-      { name: 'Harbor Watch - Installation plan', by: 'frank', make: plan('Installation plan', ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6', 'Week 7'], [['Pour foundations', 0, 2, 'Carol'], ['Raise masts', 2, 1, 'Carol'], ['Pull cables', 2, 2, 'Dave'], ['Mount radars', 3, 2, 'Bob'], ['Set up servers', 3, 2, 'Erin'], ['Test at sea', 5, 1, 'Dave'], ['Train operators', 6, 1, 'Alice']], [['Masts up', 3], ['Handover', 7]]) },
-      { name: 'Harbor Watch - Equipment cabinet', by: 'alice', with: { erin: 'editor' }, make: rack('Equipment cabinet, north mast', [['Patch panel', 1], ['Network switch', 1], ['Radar processor', 4], ['Track server', 2], ['Video server', 2], ['Spare', 2], ['Battery backup', 4]], ['Leave the door clear by 90 cm.', 'The battery backup lasts 40 minutes.', 'Label both ends of every cable.', 'Spare space is for a second video server.']) },
       { name: 'Harbor Watch - Alarm steps', by: 'alice', make: flow('What happens when a boat enters the closed area', ['Boat enters the area', 'Radar starts a track', 'On the list?|Point a camera at it', 'Mark as known', 'Close the alarm']) },
-      { name: 'Harbor Watch - Risks', by: 'frank', make: risks('Risks for the harbor project', [['Late mast delivery', 3, 4], ['Storm during installation', 4, 3], ['Permit takes longer', 2, 5], ['Reflections from cranes', 4, 4], ['Salt damages connectors', 3, 2]]) },
-      { name: 'Harbor Watch - Customer update', by: 'frank', make: slides([{ title: 'Harbor Watch', points: ['Update for the harbor office', 'Week 4 of 7'], symbol: 'icon/ship' }, { title: 'Where we are', points: ['Both masts are up', 'The north radar is running', 'The south radar arrives on Tuesday'], symbol: 'radio/search-radar' }, { title: 'What we need from you', points: ['Access to the pier next week', 'A list of the boats that may enter', 'Two operators for the training'], symbol: 'icon/users' }]) },
-      { name: 'Harbor Watch - Pier from the air', by: 'carol', make: photo('Where the cables go on the pier', 3, [['North mast', 210, 180], ['Cable trench', 480, 330], ['Office', 740, 260]]) }
+      { name: 'Harbor Watch - Risks', by: 'frank', make: classified('CUI', risks('Risks for the harbor project', [['Late mast delivery', 3, 4], ['Storm during installation', 4, 3], ['Permit takes longer', 2, 5], ['Reflections from cranes', 4, 4], ['Salt damages connectors', 3, 2]])) },
+      { name: 'Harbor Watch - Customer update', by: 'frank', make: slides([{ title: 'Harbor Watch', points: ['Update for the harbor office', 'Week 4 of 7'], symbol: 'icon/ship' }, { title: 'Where we are', points: ['Both masts are up', 'The north radar is running', 'The south radar arrives on Tuesday'], symbol: 'radio/search-radar' }, { title: 'What we need from you', points: ['Access to the pier next week', 'A list of the boats that may enter', 'Two operators for the training'], symbol: 'icon/users' }]) }
+    ],
+    folders: [
+      {
+        name: 'Installation',
+        drawings: [
+          { name: 'Harbor Watch - Mast height check', by: 'carol', make: profile('Can the two masts see each other?', [12, 14, 20, 34, 41, 30, 18, 15, 22, 16, 10], ['North mast', 45], ['South mast', 42], '6.2 km') },
+          { name: 'Harbor Watch - Installation plan', by: 'frank', make: plan('Installation plan', ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6', 'Week 7'], [['Pour foundations', 0, 2, 'Carol'], ['Raise masts', 2, 1, 'Carol'], ['Pull cables', 2, 2, 'Dave'], ['Mount radars', 3, 2, 'Bob'], ['Set up servers', 3, 2, 'Erin'], ['Test at sea', 5, 1, 'Dave'], ['Train operators', 6, 1, 'Alice']], [['Masts up', 3], ['Handover', 7]]) },
+          { name: 'Harbor Watch - Equipment cabinet', by: 'alice', with: { erin: 'editor' }, make: rack('Equipment cabinet, north mast', [['Patch panel', 1], ['Network switch', 1], ['Radar processor', 4], ['Track server', 2], ['Video server', 2], ['Spare', 2], ['Battery backup', 4]], ['Leave the door clear by 90 cm.', 'The battery backup lasts 40 minutes.', 'Label both ends of every cable.', 'Spare space is for a second video server.']) },
+          { name: 'Harbor Watch - Pier from the air', by: 'carol', make: photo('Where the cables go on the pier', 3, [['North mast', 210, 180], ['Cable trench', 480, 330], ['Office', 740, 260]]) }
+        ]
+      }
+    ]
+  },
+  {
+    name: 'Classification Examples',
+    owner: 'alice',
+    members: { bob: 'editor', carol: 'editor', dave: 'viewer', erin: 'editor', frank: 'editor' },
+    drawings: [
+      {
+        name: 'Example - Secret briefing with lower pages', by: 'alice',
+        make: classified('SECRET', slides([
+          { title: 'Made-up briefing', points: ['Nothing in here is real or classified', 'It shows how a secret drawing can have pages with a lower classification'], symbol: 'icon/lock' },
+          { title: 'The place', points: ['An invented island', 'Everyone may know where it is'], symbol: 'icon/map-2' },
+          { title: 'The equipment', points: ['Two invented radars', 'Only for people who work on it'], symbol: 'radio/search-radar' },
+          { title: 'The plan', points: ['An invented date', 'This page is as high as the drawing'], symbol: 'icon/clock' }
+        ]), { 'Made-up briefing': 'UNCLASSIFIED', 'The place': 'UNCLASSIFIED', 'The equipment': 'CUI', 'The plan': 'SECRET' }),
+        comments: [['bob', 'Can the first page go on the website?'], ['alice', '@bob Yes, export that page alone. It has its own classification.']]
+      },
+      {
+        name: 'Example - Work board with four classifications', by: 'erin',
+        make: classified('SECRET//REL TO USA, FVEY', board('Made-up work board, nothing here is really classified', { 'For everyone': ['Order new chairs', 'Repair the gate'], 'For the project': ['Number of spare parts', 'Names of the suppliers'], 'For a few': ['Invented range of the radar'], 'For partners': ['Invented meeting with partners', 'Invented list of guests'] }),
+          { 'For everyone': 'UNCLASSIFIED', 'For the project': 'CUI', 'For a few': 'SECRET', 'For partners': 'SECRET//REL TO USA, FVEY' })
+      },
+      { name: 'Example - Secret coverage', by: 'bob', make: classified('SECRET', coverage('Made-up coverage of an invented island', [{ name: 'Radar one', at: [320, 280], range: 260, kind: 'rings' }, { name: 'Radar two', at: [820, 460], range: 220, kind: 'rings' }], [['mountains', 560, 120, 'Invented hills']])) },
+      { name: 'Example - CUI parts list', by: 'carol', make: classified('CUI', table('Made-up parts list', [['Part', 'Number', 'Supplier'], ['Radar', '2', 'Invented Inc.'], ['Mast', '2', 'Example Ltd.'], ['Cable', '400 m', 'Sample Co.']], 'Nothing here is real. The drawing shows what CUI looks like.')) },
+      { name: 'Example - Unclassified overview', by: 'frank', make: blocks('Unclassified, for everyone', [['Radar'], ['Tracks'], ['Screen']], [['Radar', 'Tracks'], ['Tracks', 'Screen']]) }
     ]
   },
   {
@@ -51,7 +85,7 @@ export const folders: readonly SampleFolder[] = [
     members: { alice: 'editor', erin: 'editor', dave: 'editor' },
     drawings: [
       { name: 'Skylark - Link overview', by: 'bob', make: network('How the drone stays in touch', [['Drone', 'icon/drone', 2, 0], ['Tracking antenna', 'antenna/parabolic-dish', 1, 1], ['Backup antenna', 'antenna/patch', 3, 1], ['Ground station', 'radio/satellite-terminal', 1, 2], ['Pilot', 'icon/user', 0, 3], ['Laptop', 'icon/device-laptop', 2, 3]], [['Drone', 'Tracking antenna', 'radio', '5.8 GHz'], ['Drone', 'Backup antenna', 'radio', '900 MHz'], ['Tracking antenna', 'Ground station', 'wired'], ['Backup antenna', 'Ground station', 'wired'], ['Ground station', 'Laptop', 'wired'], ['Pilot', 'Ground station', 'radio']]), comments: [['erin', '@bob The software switches to 900 MHz after two seconds without a signal. Is that fast enough?'], ['bob', 'Yes, as long as it keeps the last heading.']] },
-      { name: 'Skylark - Radio block diagram', by: 'bob', make: blocks('Radio in the drone', [['Camera', 'Autopilot'], ['Encoder', 'Modem', 'Flight log'], ['Amplifier', 'Filter', 'Antenna']], [['Camera', 'Encoder', 'Video'], ['Encoder', 'Modem'], ['Autopilot', 'Modem', 'Position'], ['Autopilot', 'Flight log'], ['Modem', 'Amplifier'], ['Amplifier', 'Filter'], ['Filter', 'Antenna']]) },
+      { name: 'Skylark - Radio block diagram', by: 'bob', make: classified('CUI', blocks('Radio in the drone', [['Camera', 'Autopilot'], ['Encoder', 'Modem', 'Flight log'], ['Amplifier', 'Filter', 'Antenna']], [['Camera', 'Encoder', 'Video'], ['Encoder', 'Modem'], ['Autopilot', 'Modem', 'Position'], ['Autopilot', 'Flight log'], ['Modem', 'Amplifier'], ['Amplifier', 'Filter'], ['Filter', 'Antenna']])) },
       { name: 'Skylark - Losing the link', by: 'erin', make: flow('What the drone does without a signal', ['Signal lost', 'Wait two seconds', 'Signal back?|Switch to 900 MHz', 'Go on with the flight', 'Write it in the log']) },
       { name: 'Skylark - Start-up messages', by: 'erin', make: messages('Starting up', ['Pilot app', 'Ground station', 'Drone'], [[0, 1, 'Connect'], [1, 0, 'Ready'], [1, 2, 'Hello'], [2, 1, 'Position and battery'], [1, 0, 'Drone found'], [0, 1, 'Start motors'], [1, 2, 'Start motors'], [2, 1, 'Motors running']]) },
       { name: 'Skylark - Pilot screen', by: 'erin', make: screen('Skylark Pilot', ['Fly', 'Map', 'Camera', 'Log', 'Settings'], ['Live video', 'Map with route', 'Signal strength', 'Battery and speed'], 'Return home'), comments: [['dave', 'With gloves on, the Return home button is too small.'], ['erin', 'Good point. I will double it. @dave can you try it on Friday?']] },
@@ -70,7 +104,7 @@ export const folders: readonly SampleFolder[] = [
       { name: 'Mesa Relay - Site layout', by: 'dave', make: floor('Relay site on the mesa', [['Equipment shelter', 0, 0, 5, 4], ['Generator', 6, 0, 3, 3], ['Mast', 0, 5, 4, 4], ['Parking', 5, 5, 6, 4]], [['radio/repeater', 1.2, 2.2, 'Repeater'], ['icon/battery-3', 3.4, 2.2, 'Batteries'], ['radio/generator', 7.5, 1.7], ['icon/tower', 2, 7, 'Mast 30 m'], ['icon/truck', 8, 7]]) },
       { name: 'Mesa Relay - Coverage of the valley', by: 'bob', make: coverage('Coverage of the valley', [{ name: 'Mesa relay', at: [560, 360], range: 340, symbol: 'radio/repeater' }, { name: 'Canyon fill-in', at: [980, 600], range: 150, symbol: 'antenna/sector', kind: 'beam', towards: 300 }], [['mountains', 160, 160, 'West ridge'], ['desert', 300, 660], ['cliff', 1060, 380], ['mountains', 960, 120]], [['Mesa relay', 'Canyon fill-in', 'radio']]) },
       { name: 'Mesa Relay - Path to town', by: 'bob', make: profile('Path from the mesa to town', [180, 170, 120, 90, 140, 175, 110, 60, 45, 40], ['Mesa relay', 30], ['Town hall', 20], '24 km'), comments: [['dave', 'The ridge at 13 km has trees that are not in the map. Add 8 m to be safe.']] },
-      { name: 'Mesa Relay - Power for three days', by: 'carol', make: blocks('Power without the grid', [['Solar panels', 'Generator'], ['Charger', 'Batteries'], ['Repeater', 'Heater', 'Alarm']], [['Solar panels', 'Charger', 'By day'], ['Generator', 'Charger', 'Backup'], ['Charger', 'Batteries'], ['Batteries', 'Repeater'], ['Batteries', 'Heater'], ['Batteries', 'Alarm']]) },
+      { name: 'Mesa Relay - Power for three days', by: 'carol', make: classified('CUI', blocks('Power without the grid', [['Solar panels', 'Generator'], ['Charger', 'Batteries'], ['Repeater', 'Heater', 'Alarm']], [['Solar panels', 'Charger', 'By day'], ['Generator', 'Charger', 'Backup'], ['Charger', 'Batteries'], ['Batteries', 'Repeater'], ['Batteries', 'Heater'], ['Batteries', 'Alarm']])) },
       { name: 'Mesa Relay - Batteries', by: 'carol', make: table('How long the batteries last', [['Load', 'Watts', 'Hours a day', 'Wh a day'], ['Repeater', '45', '24', '1080'], ['Heater', '120', '3', '360'], ['Alarm', '4', '24', '96'], ['Lights', '18', '1', '18'], ['Total', '', '', '1554']], 'Four batteries of 1200 Wh last just over three days without sun.') },
       { name: 'Mesa Relay - Cabinet', by: 'dave', make: rack('Cabinet in the shelter', [['Duplexer', 2], ['Repeater', 3], ['Spare repeater', 3], ['Router', 1], ['Spare', 3], ['Power supply', 2]], ['Both repeaters use the same antenna.', 'Switch over by hand until the new relay arrives.', 'Check the fan filter twice a year.']) },
       { name: 'Mesa Relay - Trip to the site', by: 'dave', make: guide('Trip to the mesa', 'The road is only open from May to October. Always go with two cars.', ['Tell Frank when you leave and when you expect to be back.', 'Take four liters of water for each person.', 'Pick up the gate key at the ranch.', 'Drive slowly after the second bridge.', 'Switch off the alarm within a minute.', 'Write in the log book what you did.'], ['icon/car-suv', 'icon/key', 'icon/sun']) },
@@ -149,7 +183,7 @@ export const folders: readonly SampleFolder[] = [
       { name: 'Offers this year', by: 'frank', make: board('Offers this year', { 'First talk': ['Ferry company: radar on two ships', 'Ski resort: mountain radio'], 'Offer sent': ['Airport: bird radar', 'County: relay number two'], 'Won': ['Harbor Watch', 'Mesa Relay'], 'Lost': ['Mine: tunnel radio'] }) },
       { name: 'From first call to contract', by: 'frank', make: flow('From first call to contract', ['Someone calls', 'Can we help?|Suggest another company', 'Visit the place', 'Write the offer', 'Offer accepted?|Ask why, and learn', 'Start the project']) },
       { name: 'Bird radar for the airport', by: 'alice', make: coverage('Bird radar for the airport', [{ name: 'Radar', at: [560, 380], range: 330, kind: 'rings' }, { name: 'Camera', at: [240, 200], range: 200, kind: 'beam', towards: 130, symbol: 'icon/camera' }], [['lake', 1000, 620, 'Ducks'], ['forest', 180, 640], ['swamp', 980, 120, 'Herons']]), comments: [['frank', '@alice They asked if it also sees drones. What can I tell them?'], ['alice', 'Larger ones, up to about 3 km.']] },
-      { name: 'Prices of the bird radar', by: 'frank', make: table('Offer for the airport', [['Item', 'Number', 'Price', 'Total'], ['Radar', '1', '$84,000', '$84,000'], ['Camera', '2', '$6,500', '$13,000'], ['Installation', '10 days', '$1,200', '$12,000'], ['Training', '2 days', '$1,000', '$2,000'], ['Total', '', '', '$111,000']], 'Valid for 60 days. Yearly service is not included.') },
+      { name: 'Prices of the bird radar', by: 'frank', make: classified('CUI', table('Offer for the airport', [['Item', 'Number', 'Price', 'Total'], ['Radar', '1', '$84,000', '$84,000'], ['Camera', '2', '$6,500', '$13,000'], ['Installation', '10 days', '$1,200', '$12,000'], ['Training', '2 days', '$1,000', '$2,000'], ['Total', '', '', '$111,000']], 'Valid for 60 days. Yearly service is not included.')) },
       { name: 'Trade show stand', by: 'frank', make: floor('Stand at the trade show', [['Demo area', 0, 0, 6, 4], ['Talks', 6, 0, 4, 4], ['Storage', 0, 4, 3, 2], ['Counter', 3, 4, 7, 2]], [['radio/search-radar', 1.5, 2.2, 'Radar model'], ['icon/drone', 4, 2.2, 'Drone'], ['icon/device-desktop', 8, 1.6], ['icon/users-group', 8, 3], ['icon/user', 6.5, 5.2]]) },
       { name: 'Sales by quarter', by: 'frank', make: bars('Sales by quarter', 'Thousands of dollars', [['Q1', 140], ['Q2', 210], ['Q3', 185], ['Q4', 260]], ['Goal', 200]) },
       { name: 'What customers ask', by: 'frank', make: ideas('What do customers ask most?', { 'Before they buy': ['How far does it reach?', 'Do we need a permit?', 'Can we try it first?'], 'After they buy': ['Who do we call at night?', 'Can we add a second one?', 'How do we clean it?'] }) }

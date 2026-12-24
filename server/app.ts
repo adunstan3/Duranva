@@ -15,6 +15,11 @@ export interface Options {
   readonly people: People
   /** The classifications that may be on this server, in capitals. */
   readonly accepted: readonly string[]
+  /**
+   * Others that the samples of a demo use, from lowest to highest. Nobody can bring them in, but a
+   * drawing that already has one can be worked on. Only the local server gives this.
+   */
+  readonly kept?: readonly string[]
   /** The folder with the built website, if this serves one. */
   readonly website?: string
 }
@@ -89,11 +94,11 @@ function isFromHere({ headers: { origin, host } }: IncomingMessage): boolean {
 }
 
 /** The server without a way to sign in, which the caller has to bring. */
-export function createApp({ database, people, accepted, website }: Options): FastifyInstance {
+export function createApp({ database, people, accepted, kept, website }: Options): FastifyInstance {
   const app = fastify({ bodyLimit: maximumUpload })
   const drawings = new Drawings(database, people, accepted)
   const comments = new Comments(database, drawings)
-  const live = new Live(drawings, people, accepted)
+  const live = new Live(drawings, people, accepted, kept)
 
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, body, done) => done(null, body))
   app.setErrorHandler((error: Error & { statusCode?: number }, _request, reply) => {

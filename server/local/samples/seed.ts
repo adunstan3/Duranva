@@ -1,13 +1,17 @@
 import { encodeDrawing } from '../../../src/renderer/src/document/drva'
+import { markings } from '../../../src/renderer/src/scene/settings'
 import type { Comments } from '../../comments'
 import type { Database } from '../../database'
 import type { Drawings } from '../../drawings'
 import type { Person } from '../../people'
 import { madeUpPeople } from '../madeUpPeople'
-import { folders, loose, type Sample } from './drawings'
+import { folders, loose, type Sample, type SampleFolder } from './drawings'
 
 const personOf = (id: string): Person => madeUpPeople.find((each) => each.id === id)!
 const hour = 3_600_000
+
+/** From lowest to highest. */
+export const sampleMarkings: readonly string[] = markings.map(({ text }) => text)
 
 /** Fills an empty server with the work of a small made-up company, for demos. */
 export async function addSamples(database: Database, drawings: Drawings, comments: Comments): Promise<void> {
@@ -50,12 +54,14 @@ export async function addSamples(database: Database, drawings: Drawings, comment
   }
 
   for (const sample of loose) await add(sample, null, [])
-  for (const { name, owner, members, drawings: inside } of folders) {
-    const folder = await drawings.createFolder(personOf(owner), name)
+  const addFolder = async ({ name, owner, members, drawings: inside, folders: deeper = [] }: SampleFolder, parent: string | null): Promise<void> => {
+    const folder = await drawings.createFolder(personOf(owner), name, parent)
     for (const [member, role] of Object.entries(members)) await drawings.share(personOf(owner), 'folder', folder.id, member, role)
     const team = Object.keys(members).filter((member) => members[member as keyof typeof members] !== 'viewer')
     for (const sample of inside) await add(sample, folder.id, team)
+    for (const each of deeper) await addFolder({ ...each, owner, members: {} }, folder.id)
   }
+  for (const each of folders) await addFolder(each, null)
 
   // Something to go back to, and something to bring back.
   const alice = personOf('alice')
