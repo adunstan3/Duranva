@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { DrawingInfo, FolderInfo, Member, Role, SharedKind, VersionInfo } from '../src/shared/sharing'
+import type { DrawingInfo, EditRequest, FolderInfo, Member, Role, SharedKind, VersionInfo } from '../src/shared/sharing'
 import { detectType, isAssetId } from '../src/renderer/src/document/assets'
 import { encodeDrawing } from '../src/renderer/src/document/drva'
 import { documentOf, picturesOf, sceneOfDocument, type LiveDocument } from '../src/renderer/src/live/change'
@@ -474,6 +474,48 @@ export class Drawings {
       [id]
     )
     if (rows.length === 0) throw new Problem(409, `A ${kind} needs an owner. Make someone else the owner first.`)
+  }
+
+  // Asking for more
+
+  /** Shows the owners that someone who can only look would like to edit. Once, however often they ask. */
+  askToEdit(person: Person, id: string): Promise<void> {
+    return this.database.transaction(async (change) => {
+      const { rank } = await this.drawing(change, person, id, 'viewer')
+      if (rank >= rankOf('editor')) return
+      await change.query('INSERT INTO edit_requests VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, person.id])
+      await logActivity(change, person.id, 'ask to edit', id)
+    })
+  }
+
+  /** What this person can allow. It ends by itself once the other can edit, or can no longer see the drawing. */
+  async editRequests(person: Person): Promise<EditRequest[]> {
+    const { rows } = await this.database.query<{ drawing: string; name: string; person_id: string; person_name: string; time: Date }>(
+      `SELECT d.id AS drawing, d.name, p.id AS person_id, p.name AS person_name, r.time
+       FROM edit_requests r
+       JOIN drawings d ON d.id = r.drawing_id AND d.deleted_at IS NULL
+       JOIN people p ON p.id = r.person_id
+       JOIN access owner ON owner.drawing_id = d.id AND owner.person_id = $1 AND owner.rank = 3
+       JOIN access theirs ON theirs.drawing_id = d.id AND theirs.person_id = p.id AND theirs.rank = 1
+       ORDER BY r.time DESC`,
+      [person.id]
+    )
+    return rows.map(({ drawing, name, person_id, person_name, time }) => ({ drawing, name, person: { id: person_id, name: person_name }, time: time.toISOString() }))
+  }
+
+  /** Either way, it's no longer shown to anyone. */
+  answerRequest(person: Person, id: string, otherId: string, isAllowed: boolean): Promise<void> {
+    return this.database.transaction(async (change) => {
+      await this.drawing(change, person, id, 'owner')
+      const { rows } = await change.query('DELETE FROM edit_requests WHERE drawing_id = $1 AND person_id = $2 RETURNING person_id', [id, otherId])
+      if (rows.length === 0) throw notFound()
+      if (!isAllowed) return
+      // Someone who can no longer see it doesn't get it back this way.
+      const { rows: theirs } = await change.query('SELECT 1 FROM access WHERE drawing_id = $1 AND person_id = $2', [id, otherId])
+      if (theirs.length === 0) throw notFound()
+      await change.query('INSERT INTO drawing_members VALUES ($1, $2, 2) ON CONFLICT (drawing_id, person_id) DO UPDATE SET rank = greatest(drawing_members.rank, 2)', [id, otherId])
+      await logActivity(change, person.id, 'share', id, `${otherId} as editor`)
+    })
   }
 
   // Permissions

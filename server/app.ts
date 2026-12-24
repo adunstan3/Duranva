@@ -207,6 +207,15 @@ export function createApp({ database, people, accepted, website }: Options): Fas
         await live.tellComments(params.id)
         return reply.code(204).send()
       })
+      api.post<WithId>('/drawings/:id/requests', async ({ person, params }, reply) => {
+        await drawings.askToEdit(person, params.id)
+        return reply.code(204).send()
+      })
+      api.put<WithMember>('/drawings/:id/requests/:person', async (request, reply) => {
+        await drawings.answerRequest(request.person, request.params.id, request.params.person, fieldsOf(request).isAllowed === true)
+        return reply.code(204).send()
+      })
+      api.get('/requests', ({ person }) => drawings.editRequests(person))
       api.get('/mentions', ({ person }) => comments.mentions(person))
       api.post('/mentions/seen', async (request, reply) => {
         const { thread } = fieldsOf(request)

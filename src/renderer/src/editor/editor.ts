@@ -119,6 +119,8 @@ export interface EditorState {
   /** What was copied from something with a higher classification, until the user has chosen what to do. */
   readonly heldPaste: HeldPaste | null
   readonly limits: Limits
+  /** Someone tried to change a drawing that's only for looking at, and hasn't closed the message yet. */
+  readonly isEditBlocked: boolean
   /** The classification that a change was refused for. */
   readonly refused: Marking | null
   readonly canUndo: boolean
@@ -186,6 +188,7 @@ export class Editor {
     heldChange: null,
     heldPaste: null,
     limits: noLimits,
+    isEditBlocked: false,
     refused: null,
     canUndo: false,
     canRedo: false
@@ -219,9 +222,11 @@ export class Editor {
     }
     // Whatever asks for it, a drawing that's only for looking at doesn't change.
     if (this.state.limits.isReadOnly) {
-      const { tool, dialog, selection, scene } = this.state
+      const { tool, dialog, selection, scene, preview, editing, cropping } = this.state
+      const isTrying = !!editing || !!cropping || Object.keys(preview).length > 0 || !['hand', 'select'].includes(tool)
       this.state = {
         ...this.state,
+        isEditBlocked: this.state.isEditBlocked || isTrying,
         preview: {},
         editing: null,
         cropping: null,
@@ -245,7 +250,7 @@ export class Editor {
   /** Replaces the drawing and forgets the history of the previous one. */
   load(scene: Scene, limits = noLimits, history: History = new LocalHistory()): void {
     this.history = history
-    this.set({ scene, limits, selection: [], tool: 'select', preview: {}, editing: null, dialog: null })
+    this.set({ scene, limits, isEditBlocked: false, selection: [], tool: 'select', preview: {}, editing: null, dialog: null })
     this.zoomToFit()
   }
 
@@ -263,7 +268,11 @@ export class Editor {
   }
 
   setLimits(limits: Limits): void {
-    this.set({ limits })
+    this.set({ limits, ...(limits.isReadOnly ? {} : { isEditBlocked: false }) })
+  }
+
+  closeBlockedMessage(): void {
+    this.set({ isEditBlocked: false })
   }
 
   /**
@@ -279,7 +288,7 @@ export class Editor {
     }
     const { limits } = this.state
     if (limits.isReadOnly) {
-      this.set({ preview: {} })
+      this.set({ preview: {}, isEditBlocked: true })
       return false
     }
     operations = [...operations, ...this.raiseForAdded(operations)]
@@ -966,7 +975,8 @@ export class Editor {
    */
   paste(elements: readonly SceneElement[], offset: Point, marking: Marking | null = null): void {
     const { scene, limits } = this.state
-    if (limits.isReadOnly || elements.length === 0) return
+    if (elements.length === 0) return
+    if (limits.isReadOnly) return this.set({ isEditBlocked: true })
     if (marking && limits.accepted && !isAccepted(marking, limits.accepted)) {
       this.openDialog('refused')
       this.set({ refused: marking })

@@ -89,6 +89,13 @@ const schema = `
     rank smallint NOT NULL CHECK (rank BETWEEN 1 AND 3),
     PRIMARY KEY (drawing_id, person_id)
   );
+  -- Who can only look at a drawing and asked its owners for more.
+  CREATE TABLE IF NOT EXISTS edit_requests (
+    drawing_id uuid NOT NULL REFERENCES drawings ON DELETE CASCADE,
+    person_id text NOT NULL REFERENCES people,
+    time timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (drawing_id, person_id)
+  );
   -- In the order in which people first opened a drawing. Decides their colour.
   CREATE TABLE IF NOT EXISTS drawing_colours (
     drawing_id uuid NOT NULL REFERENCES drawings ON DELETE CASCADE,

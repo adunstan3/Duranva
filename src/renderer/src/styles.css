@@ -3529,6 +3529,30 @@ input.document-name {
   overflow-y: auto;
 }
 
+.mentions .requests {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mentions .requests li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mentions .requests li span {
+  flex: 1;
+  font-size: 14px;
+  opacity: 1;
+}
+
+.mentions .requests li button {
+  width: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--fieldLine);
+}
+
 .mentions .see-all {
   margin-bottom: 8px;
 }
@@ -3745,4 +3769,10 @@ input.document-name {
   .code-bracket {
     color: #a8b7c0;
   }
+}
+
+.mentions .requests:has(+ ul:empty) {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
