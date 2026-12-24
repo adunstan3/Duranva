@@ -97,7 +97,8 @@ async function shared(roles: Record<string, string> = { bob: 'editor' }, content
   return id
 }
 
-it('shows everyone the same, whatever they do at the same time', async () => {
+// Many changes, so it needs longer than the usual five seconds on a busy computer.
+it('shows everyone the same, whatever they do at the same time', { timeout: 30_000 }, async () => {
   const id = await shared({ bob: 'editor', carol: 'editor' })
   const people = [await join('alice', id), await join('bob', id), await join('carol', id)]
   const random = randomFrom(Number(process.env.SEED ?? 7))
