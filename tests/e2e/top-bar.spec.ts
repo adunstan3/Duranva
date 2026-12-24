@@ -180,10 +180,19 @@ test('the details line up, and text settings show once there is text', async ({ 
   await expect(fill).toBeVisible()
   // Too much for one row beside the open layers.
   await lined(2)
+  /** The space beside the longest row, on both sides. */
+  const spare = () =>
+    details.evaluate((bar) => {
+      const boxes = [...bar.querySelectorAll('.field, .colour, button, .divider')].map((e) => e.getBoundingClientRect()).filter(({ width }) => width > 0)
+      const { left, right } = bar.getBoundingClientRect()
+      return [Math.min(...boxes.map((box) => box.left)) - left, right - Math.max(...boxes.map((box) => box.right))]
+    })
+  for (const side of await spare()) expect(side).toBeLessThan(20)
   await page.screenshot({ path: testInfo.outputPath('both.png') })
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1000, 600))
   await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(1000)
   await page.screenshot({ path: testInfo.outputPath('narrow.png') })
+  for (const side of await spare()) expect(side).toBeLessThan(20)
   const [pill, canvas] = [(await details.boundingBox())!, (await page.locator('.canvas').boundingBox())!]
   expect(pill.x).toBeGreaterThanOrEqual(canvas.x)
   expect(pill.x + pill.width).toBeLessThanOrEqual(canvas.x + canvas.width)
