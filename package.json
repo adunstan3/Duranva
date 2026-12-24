@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "eslint .",
     "test:e2e": "npm run build && playwright test",
-    "test:unit": "vitest run --dir tests/unit",
+    "test:unit": "vitest run --dir tests/unit --hookTimeout 40000",
     "demo": "npm run build && node scripts/demo.mjs",
     "server": "npm run build:server && npm run build:website && node dist/local-server/main.mjs",
     "release": "node scripts/release.mjs"

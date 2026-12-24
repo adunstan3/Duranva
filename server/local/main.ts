@@ -1,10 +1,13 @@
 import { join } from 'node:path'
 import { isNearby } from '../../src/shared/network'
 import { createApp } from '../app'
+import { Comments } from '../comments'
 import { openDatabase } from '../database'
+import { Drawings } from '../drawings'
 import { Problem } from '../problem'
 import { addMadeUpSignIn, MadeUpPeople } from './madeUpPeople'
 import { addModels } from './models'
+import { addSamples } from './samples/seed'
 
 const port = Number(process.env.DURANVA_SERVER_PORT ?? 4780)
 /** What else this computer is called, if others on the network may join. */
@@ -12,6 +15,10 @@ const names = (process.env.DURANVA_SERVER_NAMES ?? '').split(',').filter(Boolean
 const accepted = process.env.DURANVA_SERVER_ACCEPTED?.split(',') ?? ['UNCLASSIFIED', 'CUI']
 const people = new MadeUpPeople()
 const database = await openDatabase(process.env.DURANVA_SERVER_DATA)
+if (process.env.DURANVA_SERVER_SAMPLES) {
+  const drawings = new Drawings(database, people, accepted)
+  await addSamples(database, drawings, new Comments(database, drawings))
+}
 const app = createApp({ database, people, accepted, website: join(import.meta.dirname, '../website') })
 // Stops another website from pretending to be this address, because nobody has to give a password here.
 app.addHook('onRequest', async ({ hostname, ip }) => {

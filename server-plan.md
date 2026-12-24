@@ -179,11 +179,11 @@ Automatic tests stay headless, as they are now.
 
 ### The demo in the installed app
 
-Testers can start a demo from the home screen, or join one on their network. It's the local server with made-up people, running inside the installed app, and it only takes UNCLASSIFIED drawings. Everything in it is deleted when it ends. Others can only join if whoever starts it allows that, because anyone on the network can then be any of the made-up people, and nothing is encrypted.
+Testers can start a demo from the home screen, or join one on their network. It's the local server with made-up people, running inside the installed app, and it only takes UNCLASSIFIED drawings. It starts with about 100 made-up drawings from a company of six, in shared project folders. Everything in it is deleted when it ends. Others can only join if whoever starts it allows that, because anyone on the network can then be any of the made-up people, and nothing is encrypted.
 
 It has to go before the final version. These belong to it and nothing else:
 
-- `src/main/demo.ts`, `src/shared/network.ts`, `src/web/insecure.ts`, `src/renderer/src/panels/Demo.tsx` and `server/local/models.ts`
+- `src/main/demo.ts`, `src/shared/network.ts`, `src/web/insecure.ts`, `src/renderer/src/panels/Demo.tsx`, `server/local/models.ts` and `server/local/samples/`, with `DURANVA_SERVER_SAMPLES` in `server/local/main.ts`
 - `demo` in `src/shared/api.ts`, `src/preload/index.ts` and `src/web/api.ts`, and where `src/main/index.ts`, `src/web/main.ts` and `HomeScreen.tsx` use it
 - The `dist` lines in `electron-builder.yml` and the two extra builds in `scripts/release.mjs`
 - `DURANVA_SERVER_NAMES`, `_HOST`, `_ACCEPTED` and `_MODELS` in `server/local/main.ts`
