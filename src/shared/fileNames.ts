@@ -15,6 +15,9 @@ export function fileMark(marking: string | undefined): string | null {
   return mark && !unnamed.includes(mark.toUpperCase()) ? mark : null
 }
 
+/** The classification in a file name, if it has one of the usual ones above CUI, also with something added. */
+export const markInName = (name: string): string | null => /\(((?:TOP SECRET|SECRET|CONFIDENTIAL)\b[^)]*)\)/.exec(name)?.[1] ?? null
+
 /**
  * Puts a classification at the end of a file name, in place of another one. Without one, only the
  * classification that the drawing had before is taken out, never a warning that somebody wrote.

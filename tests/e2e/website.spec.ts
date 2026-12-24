@@ -85,7 +85,7 @@ test('the website keeps what it could not send, and warns before closing', async
   expect(asked).toBe(true)
   await page.getByRole('button', { name: 'Sign in as Alice Archer' }).click()
   await goHome(page)
-  await page.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /^Untitled/ }).click()
+  await page.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /^Untitled/ }).dblclick()
   await expect(shapes(page)).toHaveCount(1)
   await share(page, 'Saved after all')
   await closeDialog(page)

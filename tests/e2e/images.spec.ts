@@ -79,7 +79,7 @@ test('crops an image, and keeps it after a crash', async ({ app, page, launch },
   await expect(page.getByRole('status')).toHaveText('Saved')
   await kill(app)
   const next = await firstPage(await launch())
-  await next.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /Untitled/ }).click()
+  await next.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /Untitled/ }).dblclick()
   await expect.poll(() => next.locator('.canvas image').getAttribute('href')).toContain('blob:')
   await next.getByRole('button', { name: 'Layers', exact: true }).click()
   await next.locator('.layer-name', { hasText: 'Mast' }).click()

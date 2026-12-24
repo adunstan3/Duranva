@@ -87,7 +87,9 @@ export const countIn = async (path: string) =>
 export const status = (page: Page) => page.locator('.bar-end [role=status]')
 export const goHome = (page: Page) => page.getByRole('button', { name: 'Your files' }).click()
 export const sharedIn = (page: Page) => page.getByRole('region', { name: 'Shared drawings' })
-export const openShared = (page: Page, name: string) => sharedIn(page).getByRole('button', { name: new RegExp(`^${name}`) }).click()
+/** Its row in the file browser, wherever it's listed first. */
+export const fileRow = (page: Page, name: string) => page.locator('button.file').filter({ hasText: new RegExp(`^${name}`) }).first()
+export const openShared = (page: Page, name: string) => fileRow(page, name).dblclick()
 export const refresh = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
 export async function share(page: Page, name: string): Promise<void> {

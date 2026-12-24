@@ -1168,13 +1168,147 @@ input.document-name {
 
 .home {
   overflow: auto;
-  padding: 48px max(32px, calc(50% - 420px));
   background: var(--workspace);
 }
 
-.home h2 {
-  margin-top: 36px;
+.files-bar,
+.home-files {
+  padding: 0 max(32px, calc(50% - 640px));
+}
+
+.home-files {
+  padding-bottom: 64px;
+}
+
+.files-bar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  padding-block: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.files-bar > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.files-bar > div + div {
+  margin-top: 6px;
+}
+
+.files-bar button,
+.files-bar input,
+.files-bar select {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--fieldLine);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.files-bar > div:first-child button,
+.files-bar > div:first-child input {
+  height: 36px;
+}
+
+.files-bar button:hover {
+  background: var(--workspace);
+}
+
+.files-bar button.primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
+.files-bar button.primary:hover {
+  background: var(--primaryHover);
+}
+
+.files-bar input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.files-bar p {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+}
+
+.files-bar .import .popover {
+  top: 42px;
+}
+
+.files-bar .popover button {
+  height: auto;
+  min-height: 32px;
+}
+
+.selected-file {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.selected-file b {
+  overflow: hidden;
+  margin-right: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selected-file .close {
+  width: 32px;
+  padding: 0;
+  border: 0;
   font-size: 18px;
+}
+
+.take-out {
+  display: grid;
+  flex: 1;
+  height: 32px;
+  border: 1.5px dashed var(--fieldLine);
+  border-radius: 6px;
+  place-items: center;
+}
+
+.take-out.over {
+  border-color: var(--selection);
+  background: color-mix(in srgb, var(--selection) 15%, var(--panel));
+}
+
+.home h2,
+.home .shared-heading {
+  margin-top: 24px;
+}
+
+.home h2 {
+  font-size: 18px;
+}
+
+.home h3 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 16px 0 6px;
+  font-size: 14px;
+}
+
+.home h3 small {
+  margin-left: 4px;
+  font-weight: normal;
+  opacity: 0.75;
 }
 
 .home p {
@@ -1183,47 +1317,175 @@ input.document-name {
 }
 
 .home ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home p + ul {
+  margin-top: 8px;
+}
+
+.home .shared-heading h2 {
+  margin: 0;
+}
+
+.home h2 + ul {
+  margin-top: 10px;
+}
+
+.file-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  margin-bottom: 3px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.file-row:hover {
+  border-color: var(--fieldLine);
+  background: color-mix(in srgb, var(--selection) 6%, var(--panel));
+}
+
+/* Only a hint, because the classification is written there too. */
+.file-row.above-cui {
+  border-color: color-mix(in srgb, #b3261e 42%, var(--line));
+}
+
+.file-row.selected {
+  border-color: var(--selection);
+  background: color-mix(in srgb, var(--selection) 16%, var(--panel));
+}
+
+.file-row.above-cui.selected {
+  border-color: color-mix(in srgb, #b3261e 70%, var(--selection));
+}
+
+.file-row.dragged {
+  opacity: 0.45;
+}
+
+.file-row.drop-inside {
+  border-color: var(--selection);
+  box-shadow: 0 0 0 1px var(--selection);
+}
+
+.file-row.drop-above::after,
+.file-row.drop-below::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--selection);
+  content: '';
+  pointer-events: none;
+}
+
+.file-row.drop-above::after {
+  top: -4px;
+}
+
+.file-row.drop-below::after {
+  bottom: -4px;
+}
+
+.file-row .file {
+  display: grid;
+  flex: 1;
+  /* The same widths in every folder, so that they line up at the right. */
+  grid-template-columns: 18px minmax(0, 1fr) 210px 170px 170px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  text-align: left;
+}
+
+.file-row svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  opacity: 0.65;
+}
+
+.file-row .name,
+.file-row .cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-row .name small {
+  margin-left: 10px;
+  opacity: 0.7;
+}
+
+.file-row .cell {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.file-row .cell:last-child {
+  text-align: right;
+}
+
+.file-row input {
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--fieldLine);
+  border-radius: 4px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+}
+
+.home .toggle {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.shared-folder .inside {
+  margin-left: 28px;
+}
+
+.shared-folder .inside > p {
+  margin: 4px 0 10px;
+}
+
+.home .deleted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 0;
+}
+
+.home .deleted button {
+  padding: 2px 10px;
+  border: 1px solid var(--fieldLine);
+}
+
+.move-list {
+  display: grid;
+  gap: 6px;
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.home li {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.home li button,
-.home-actions button {
-  padding: 12px 16px;
-  background: var(--panel);
-}
-
-.home li button:hover,
-.home-actions button:hover {
-  box-shadow: 0 0 0 2px var(--selection);
-}
-
-.home .file {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 1fr auto;
-  gap: 2px 16px;
-  min-width: 0;
+.dialog-body .move-list button {
+  width: 100%;
   text-align: left;
-}
-
-.home .file span {
-  font-size: 12px;
-  opacity: 0.75;
-}
-
-.home .path {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .shared-heading {
@@ -1239,47 +1501,8 @@ input.document-name {
   margin: 0;
 }
 
-.shared-folder .shared-heading {
-  margin-top: 12px;
-}
-
-.shared-heading .group-name {
-  width: 100%;
-  padding: 8px;
-  border: 0;
-  font-weight: inherit;
-  text-align: left;
-}
-
-.shared-heading .group-name small {
-  margin-left: 4px;
-  font-weight: normal;
-  opacity: 0.75;
-}
-
-.shared-tools {
-  display: flex;
-  gap: 8px;
-  margin: 12px 0 20px;
-}
-
-.shared-tools input {
-  flex: 1;
-}
-
-.shared-tools input,
-.shared-tools select {
-  padding: 8px 10px;
-  border: 1px solid var(--fieldLine);
-  border-radius: 6px;
-  background: var(--panel);
-  color: inherit;
-  font: inherit;
-}
-
 .shared-heading button,
-.sign-in button,
-.home .new-folder {
+.sign-in button {
   padding: 6px 12px;
   border: 1px solid var(--fieldLine);
 }
@@ -1296,26 +1519,8 @@ input.document-name {
   margin: 0;
 }
 
-.home form.new-folder {
-  display: flex;
-  gap: 8px;
-  padding: 0;
-  border: 0;
-}
-
-.home .new-folder {
-  margin-top: 12px;
-}
-
-.home li select,
-.new-folder input {
-  max-width: 160px;
-  padding: 6px 8px;
-  border: 1px solid var(--fieldLine);
-  border-radius: 6px;
-  background: var(--panel);
-  color: inherit;
-  font: inherit;
+.dialog .new-folder input {
+  width: 100%;
 }
 
 .home details {
@@ -1411,31 +1616,10 @@ input.document-name {
   font-weight: 700;
 }
 
-.home-actions {
-  display: flex;
-  gap: 12px;
-}
-
-.home-actions > button,
-.home-actions > div > button {
-  height: auto;
-  padding: 16px 28px;
-  font-size: 16px;
-}
-
-.home-actions .import .popover {
-  top: 64px;
-}
-
 .version .primary,
-.import-guide .primary,
-.home-actions .primary {
+.import-guide .primary {
   background: var(--primary);
   color: var(--primaryText);
-}
-
-.home-actions .primary:hover {
-  background: var(--primaryHover);
 }
 
 .notice {

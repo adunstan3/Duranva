@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { draw, shapes } from './canvas'
 import { chooseFile, expect, kill } from './fixtures'
-import { closeDialog, countIn, goHome, invite, openShared, refresh, share, sharedIn, status, test } from './server'
+import { closeDialog, countIn, fileRow, goHome, invite, openShared, refresh, share, sharedIn, status, test } from './server'
 
 /** Both have the same drawing open, with one rectangle in it. */
 async function together(enter: (person: string) => Promise<{ app: ElectronApplication; page: Page }>, role = 'editor') {
@@ -212,7 +212,7 @@ test('someone who may only look cannot change anything, but can save a copy', as
 
   const { page } = bob
   await refresh(page)
-  await expect(sharedIn(page)).toContainText('You can only look')
+  await expect(sharedIn(page)).toContainText('View only')
   await openShared(page, 'Look only')
   await expect(status(page)).toHaveText('View only')
   await expect(page.getByRole('toolbar', { name: 'Tools' })).toHaveCount(0)
@@ -267,9 +267,10 @@ test('keeps classifications that are not allowed off the server', async ({ enter
 test('team folders share everything in them, and deleted drawings come back', async ({ enter }) => {
   const [alice, bob] = await Promise.all([enter('Alice Archer'), enter('Bob Baker')])
   const { page } = alice
-  await page.getByRole('button', { name: 'New team folder' }).click()
+  await page.getByRole('button', { name: 'New folder' }).click()
   await page.getByRole('textbox', { name: 'Folder name' }).fill('Antennas')
   await page.keyboard.press('Enter')
+  await fileRow(page, 'Antennas').click()
   await page.getByRole('button', { name: 'People' }).click()
   await invite(page, 'Bob Baker', 'editor')
   await closeDialog(page)
@@ -280,12 +281,13 @@ test('team folders share everything in them, and deleted drawings come back', as
   await goHome(page)
   await refresh(bob.page)
   await expect(bob.page.getByRole('region', { name: 'Folder Antennas' })).toContainText('Nothing in this folder yet')
-  await page.getByRole('combobox', { name: 'Folder of Mast' }).selectOption('Antennas')
+  await page.locator('.file-row', { hasText: 'Mast' }).dragTo(fileRow(page, 'Antennas'))
   await expect(page.getByRole('region', { name: 'Folder Antennas' })).toContainText('Mast')
   await refresh(bob.page)
   await expect(bob.page.getByRole('region', { name: 'Folder Antennas' })).toContainText('Mast')
 
-  await page.getByRole('button', { name: 'Delete Mast' }).click()
+  await fileRow(page, 'Mast').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
   await expect(page.getByRole('region', { name: 'Folder Antennas' })).not.toContainText('Mast')
   await refresh(bob.page)
   await expect(bob.page.getByRole('region', { name: 'Folder Antennas' })).not.toContainText('Mast')
@@ -345,7 +347,7 @@ test('keeps unsent changes as a draft if the app stops', async ({ enter, server 
   await kill(app)
   await server.start()
   const again = await enter('Alice Archer')
-  await again.page.getByRole('button', { name: /^Untitled/ }).click()
+  await again.page.getByRole('button', { name: /^Untitled/ }).dblclick()
   await expect(shapes(again.page)).toHaveCount(1)
 })
 
