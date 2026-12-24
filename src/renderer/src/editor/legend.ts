@@ -2,8 +2,9 @@ import { solveArrow } from '../arrows/solve'
 import { linkStyles } from '../arrows/links'
 import { symbolArt, symbolName } from '../library/library'
 import { createElement } from '../scene/defaults'
-import { centreOf, type Point } from '../scene/geometry'
-import type { SceneElement } from '../scene/model'
+import { boundsOf, centreOf, unionBounds, type Point } from '../scene/geometry'
+import { applyOperations, type ElementId, type Operation, type Scene, type SceneElement } from '../scene/model'
+import { ancestorsOf, drawablesIn, isHidden, removeOperations, withDescendants } from '../scene/tree'
 import { layoutText } from '../text/layout'
 import { lineSpacing, textWidth } from '../text/measure'
 import { matchStyle } from './copiedStyle'
@@ -160,4 +161,45 @@ export function buildLegend(elements: readonly SceneElement[], corner: Point, ol
   const turns = old?.rotation ? rotatePatches(parts, centreOf(old.background), old.rotation) : {}
   const group = createElement('group', { x: 0, y: 0, width: 0, height: 0 }, legendName)
   return [group, ...parts.map((e) => ({ ...e, ...turns[e.id], parent: group.id }))]
+}
+
+export const isLegend = (scene: Scene, id: ElementId) => scene.elements[id]?.kind === 'group' && scene.elements[id].name === legendName
+export const sectionAround = (scene: Scene, id: ElementId): ElementId | null => ancestorsOf(scene, id).find((each) => scene.elements[each]!.kind === 'section') ?? null
+
+/**
+ * Adds a legend, or replaces an older one. In a section it explains only what's in there, and
+ * outside of sections the whole drawing. Null if there's nothing to explain.
+ */
+export function legendOperations(scene: Scene, section: ElementId | null, old: ElementId | null): { id: ElementId; elements: SceneElement[]; operations: Operation[] } | null {
+  const inside = section ? withDescendants(scene, [section]) : scene.order
+  const seen = inside.filter((id) => !isHidden(scene, id))
+  // Not what's in a legend, because those are only samples.
+  const inLegends = new Set(withDescendants(scene, scene.order.filter((id) => isLegend(scene, id))))
+  const used = seen.filter((id) => !inLegends.has(id)).map((id) => scene.elements[id]!)
+  const page = section && scene.elements[section]!
+  const around = page || unionBounds(seen.map((id) => scene.elements[id]!).filter((e) => e.kind !== 'group').map(boundsOf))
+  if (!around) return null
+  const oldParts = old ? drawablesIn(scene, [old]) : []
+  const corner = unionBounds(oldParts.map(boundsOf)) ?? (page ? { x: page.x + 24, y: page.y + 40 } : { x: around.x + around.width + 40, y: around.y })
+  const elements = buildLegend(used, corner, oldParts)
+  if (!elements) return null
+  const removed = old ? removeOperations(scene, [old]) : []
+  const count = applyOperations(scene, removed).scene.order.length
+  const adds = elements.map((element, i): Operation => ({ type: 'add', element: element.parent === null ? { ...element, parent: section } : element, index: count + i }))
+  return { id: elements[0]!.id, elements, operations: [...removed, ...adds] }
+}
+
+/** Legends that went into a section, or out of one, explain something else from then on. Says which one each became. */
+export function movedLegends(before: Scene, scene: Scene): { operations: Operation[]; became: Map<ElementId, ElementId> } {
+  const operations: Operation[] = []
+  const became = new Map<ElementId, ElementId>()
+  for (const id of scene.order.filter((each) => isLegend(before, each) && isLegend(scene, each))) {
+    const section = sectionAround(scene, id)
+    const next = section === sectionAround(before, id) ? null : legendOperations(scene, section, id)
+    if (!next) continue
+    operations.push(...next.operations)
+    became.set(id, next.id)
+    scene = applyOperations(scene, next.operations).scene
+  }
+  return { operations, became }
 }
