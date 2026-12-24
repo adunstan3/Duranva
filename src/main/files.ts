@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, open, readdir, readFile, rename, rm, stat } from 'node:fs/promises'
+import { constants, copyFile, mkdir, open, readdir, readFile, rename, rm, stat, utimes } from 'node:fs/promises'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { app, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { channels, type DraftInfo, type FileInfo, type OpenResult, type SaveRequest, type SaveResult } from '../shared/api'
-import { markedName } from '../shared/fileNames'
+import { copyName, markedName } from '../shared/fileNames'
 
 const extension = '.drva'
 const filters = [{ name: 'Duranva drawing', extensions: ['drva'] }]
@@ -195,6 +195,28 @@ export function registerFileHandlers(getWindow: () => BrowserWindow): void {
       known.set(next, modified)
       await writeRecent([next, ...(await readRecent()).filter((other) => other !== path && other !== next)])
       return { status: 'saved', file: { ...(await describe(next)), modified } }
+    } catch (error) {
+      return { status: 'failed', message: explain(error) }
+    }
+  })
+
+  ipcMain.handle(channels.duplicateFile, async (_event, path: string): Promise<SaveResult> => {
+    if (!known.has(path)) return { status: 'failed', message: 'Choose this file with Open first.' }
+    try {
+      for (let number = 1; ; number++) {
+        const copy = join(dirname(path), copyName(basename(path, extension), number) + extension)
+        // Never replaces a file, even one that appears at this moment.
+        const isDone = await copyFile(path, copy, constants.COPYFILE_EXCL).then(() => true, (error: NodeJS.ErrnoException) => {
+          if (error.code === 'EEXIST') return false
+          throw error
+        })
+        if (!isDone) continue
+        // Windows gives a copy the time of the original.
+        await utimes(copy, new Date(), new Date())
+        const file = await describe(copy)
+        await remember(file)
+        return { status: 'saved', file }
+      }
     } catch (error) {
       return { status: 'failed', message: explain(error) }
     }

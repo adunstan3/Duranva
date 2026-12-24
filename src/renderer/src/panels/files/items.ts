@@ -6,6 +6,8 @@ export interface Action {
   readonly label: string
   readonly title?: string
   readonly run: () => void
+  /** Does it to several at once. The same function for everything that can go together. */
+  readonly runAll?: (items: readonly FileItem[]) => void
 }
 
 /** A row in the file browser. */
@@ -13,7 +15,14 @@ export interface FileItem {
   /** Unlike an ID, never the same for a drawing and something else. */
   readonly key: string
   readonly name: string
-  readonly open: () => void
+  /** Not there for what was deleted. */
+  readonly open?: () => void
+  /** What it is, if it's on the server. */
+  readonly shared?: Shared
+  /** Of a file on this computer. */
+  readonly path?: string
+  /** The ID of a draft. */
+  readonly draft?: string
   /** Everything else that can be done with it. */
   readonly actions: readonly Action[]
   /** Not there if this person can't. */
@@ -26,9 +35,10 @@ export const keyOfFolder = (id: string) => `folder ${id}`
 
 /** What all rows share. */
 export interface Files {
-  readonly selected: string | null
+  readonly selected: readonly string[]
   readonly renaming: string | null
-  select(key: string | null): void
+  /** Alone, or with Ctrl to add it or take it out, or with Shift everything from the last one to this. */
+  select(key: string, keys?: { readonly ctrlKey: boolean; readonly shiftKey: boolean }): void
   startRenaming(key: string | null): void
   openMenu(item: FileItem, position: { x: number; y: number }): void
 }
@@ -95,11 +105,38 @@ export const inOwnOrder = (drawings: readonly DrawingInfo[]): DrawingInfo[] => d
 /** Folders go by name, and new ones to the end, until someone gives them an order. */
 export const foldersInOwnOrder = (folders: readonly FolderInfo[]): FolderInfo[] => folders.toSorted(byName).sort((a, b) => (a.place ?? Infinity) - (b.place ?? Infinity) || 0)
 
-/** The same IDs with one of them beside another, also if it wasn't there before. */
-export function placedBeside(ids: readonly string[], moved: string, target: string, side: 'above' | 'below'): string[] {
-  const others = ids.filter((id) => id !== moved)
-  others.splice(others.indexOf(target) + (side === 'below' ? 1 : 0), 0, moved)
+/** The same IDs with some of them beside another one, also if they weren't there before. */
+export function placedBeside(ids: readonly string[], moved: readonly string[], target: string, side: 'above' | 'below'): string[] {
+  const others = ids.filter((id) => !moved.includes(id))
+  others.splice(others.indexOf(target) + (side === 'below' ? 1 : 0), 0, ...moved)
   return others
+}
+
+/** What's selected after a click on one of these, which are in the order of the screen. */
+export function selectionAfter(all: readonly string[], selected: readonly string[], anchor: string | null, key: string, { ctrlKey, shiftKey }: { readonly ctrlKey: boolean; readonly shiftKey: boolean }): string[] {
+  const [from, to] = [anchor === null ? -1 : all.indexOf(anchor), all.indexOf(key)]
+  if (shiftKey && from >= 0 && to >= 0) {
+    const range = all.slice(Math.min(from, to), Math.max(from, to) + 1)
+    return ctrlKey ? [...new Set([...selected, ...range])] : range
+  }
+  if (ctrlKey) return selected.includes(key) ? selected.filter((each) => each !== key) : [...selected, key]
+  return [key]
+}
+
+/** What can be done with all of these at once. */
+export const commonActions = (items: readonly FileItem[]): Action[] =>
+  (items[0]?.actions ?? [])
+    .filter(({ runAll }) => runAll && items.every(({ actions }) => actions.some((action) => action.runAll === runAll)))
+    .map((action) => ({ ...action, run: () => action.runAll!(items) }))
+
+const folderAround = ({ kind, info }: Shared) => (kind === 'drawing' ? info.folder : info.parent)
+/** Without what's in a folder that is among them, because that goes along. */
+export const outermost = (some: readonly Shared[], folders: readonly FolderInfo[]): Shared[] =>
+  some.filter((each) => !foldersAround(folders, folderAround(each)).some(({ id }) => some.some(({ info }) => info.id === id)))
+/** In an order in which folders are empty by the time that they're deleted. */
+export const innermostFirst = (some: readonly Shared[], folders: readonly FolderInfo[]): Shared[] => {
+  const depth = (each: Shared) => (each.kind === 'drawing' ? Infinity : foldersAround(folders, each.info.id).length)
+  return some.toSorted((a, b) => (depth(a) === depth(b) ? 0 : depth(b) - depth(a)))
 }
 
 /** A folder and everything around it, from the inside out. */
@@ -117,9 +154,13 @@ export function foldersAround(folders: readonly FolderInfo[], id: string | null)
 const allInside = (folder: string, folders: readonly FolderInfo[], drawings: readonly DrawingInfo[]) =>
   drawings.filter((drawing) => foldersAround(folders, drawing.folder).some(({ id }) => id === folder))
 
+/** The highest one. Null if there are none. */
+export const highestText = (markings: readonly string[], custom: readonly CustomMarking[]): string | null =>
+  markings.reduce<string | null>((top, marking) => (marking && isHigher(asMarking(marking), top === null ? null : asMarking(top), custom) ? marking : top), null)
+
 /** The highest classification in a folder, however deep. Null if there are no drawings. */
 export const markingInside = (folder: string, folders: readonly FolderInfo[], drawings: readonly DrawingInfo[], custom: readonly CustomMarking[]): string | null =>
-  allInside(folder, folders, drawings).reduce<string | null>((top, { marking }) => (marking && isHigher(asMarking(marking), top === null ? null : asMarking(top), custom) ? marking : top), null)
+  highestText(allInside(folder, folders, drawings).map(({ marking }) => marking), custom)
 
 /** When something in a folder was last changed. */
 export const changedInside = (folder: string, folders: readonly FolderInfo[], drawings: readonly DrawingInfo[]): number | null =>

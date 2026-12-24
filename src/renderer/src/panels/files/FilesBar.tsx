@@ -1,5 +1,5 @@
 import { useState, type DragEvent, type ReactNode } from 'react'
-import { useFiles, type FileItem } from './items'
+import { commonActions, useFiles, type Action, type FileItem } from './items'
 
 export const tabs = { home: 'Home', shared: 'Shared with me', local: 'Local files', deleted: 'Deleted' } as const
 export type Tab = keyof typeof tabs
@@ -15,7 +15,7 @@ interface Props {
   shown: readonly Tab[]
   tab: Tab
   onTab: (tab: Tab) => void
-  selected: FileItem | null
+  selected: readonly FileItem[]
   /** Something is being dragged that could come out of its folder. */
   onTakeOut?: () => void
 }
@@ -29,9 +29,9 @@ export function FilesBar({ children, person, search, onSearch, shown, tab, onTab
         <input type="search" aria-label="Find a file" placeholder="Find by name, folder or person" value={search} onChange={(event) => onSearch(event.target.value)} onKeyDown={(event) => event.key === 'Escape' && onSearch('')} />
         {person}
       </div>
-      {selected && (
+      {selected.length > 0 && (
         <div>
-          <Selected item={selected} />
+          <Selected items={selected} />
         </div>
       )}
       {shown.length > 1 && (
@@ -53,11 +53,12 @@ export function FilesBar({ children, person, search, onSearch, shown, tab, onTab
   )
 }
 
-function Selected({ item }: { item: FileItem }) {
+function Selected({ items }: { items: readonly FileItem[] }) {
   const { startRenaming } = useFiles()
   return (
-    <div className="selected-file" role="group" aria-label={`Selected: ${item.name}`}>
-      {allActions(item, startRenaming).map(({ label, title, run }) => (
+    <div className="selected-file" role="group" aria-label="Selected">
+      <span role="status">{items.length} selected</span>
+      {actionsOf(items, startRenaming).map(({ label, title, run }) => (
         <button key={label} type="button" title={title} onClick={run}>
           {label}
         </button>
@@ -67,11 +68,12 @@ function Selected({ item }: { item: FileItem }) {
 }
 
 /** The same ones as in the menu of the right mouse button. */
-export const allActions = (item: FileItem, startRenaming: (key: string) => void) => [
-  { label: 'Open', title: undefined, run: item.open },
-  ...(item.rename ? [{ label: 'Rename', title: undefined, run: () => startRenaming(item.key) }] : []),
-  ...item.actions
-]
+export function actionsOf(items: readonly FileItem[], startRenaming: (key: string) => void): readonly Action[] {
+  const [item] = items
+  if (!item) return []
+  if (items.length > 1) return commonActions(items)
+  return [...(item.open ? [{ label: 'Open', run: item.open }] : []), ...(item.rename ? [{ label: 'Rename', run: () => startRenaming(item.key) }] : []), ...item.actions]
+}
 
 function TakeOut({ onDrop }: { onDrop: () => void }) {
   const [isOver, setOver] = useState(false)

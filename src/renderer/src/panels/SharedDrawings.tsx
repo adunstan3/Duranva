@@ -28,8 +28,9 @@ interface Props {
   /** Only what belongs to others. */
   isFromOthers: boolean
   itemOf: (shared: Shared) => FileItem
-  dragged: Shared | null
-  onDrag: (dragged: Shared | null) => void
+  /** Empty if nothing is. */
+  dragged: readonly Shared[]
+  onDrag: (dragged: readonly Shared[]) => void
   onDrop: (drop: Drop) => void
   /** Which folders were opened or closed by hand. */
   groups: Groups
@@ -69,18 +70,18 @@ export function SignedIn() {
 }
 
 /** What was deleted in the last 30 days. */
-export function DeletedDrawings({ shared: { drawings, run, isLoaded } }: { shared: SharedFiles }) {
-  const deleted = drawings.filter(({ deletedAt }) => deletedAt)
+export function DeletedDrawings({ shared, order, onOrder, itemOf }: Pick<Props, 'shared' | 'order' | 'onOrder'> & { itemOf: (drawing: DrawingInfo) => FileItem }) {
+  const { classifications } = usePreferences()
+  const deleted = shared.drawings.filter(({ deletedAt }) => deletedAt)
+  if (deleted.length === 0) return shared.isLoaded && <p>Nothing here. Drawings you delete can be brought back for 30 days.</p>
   return (
     <section aria-label="Deleted drawings">
-      <p>{isLoaded && deleted.length === 0 ? 'Nothing here. Drawings you delete can be brought back for 30 days.' : 'These can be brought back for 30 days.'}</p>
+      <p>These can be brought back for 30 days. Select one to restore it.</p>
+      <ColumnHeadings order={order} onOrder={onOrder} />
       <ul>
-        {deleted.map(({ id, name }) => (
-          <li key={id} className="deleted">
-            <b>{name}</b>
-            <button type="button" aria-label={`Restore ${name}`} onClick={() => void run(() => window.duranva.server.restoreDrawing(id))}>
-              Restore
-            </button>
+        {(order ? sortBy(deleted, order, sortableDrawing, classifications) : deleted).map((drawing) => (
+          <li key={drawing.id}>
+            <DrawingRow drawing={drawing} item={itemOf(drawing)} />
           </li>
         ))}
       </ul>
@@ -106,20 +107,22 @@ function Lists({ shared, order, onOrder, isFromOthers, itemOf, dragged, onDrag, 
   const isLong = present.length > fewDrawings
 
   /** What moves a row, and shows what would happen when something is dropped on it. `sideOf` says where that would go, if anywhere. */
+  const isDragged = (id: string) => dragged.some(({ info }) => info.id === id)
+  const areAll = (kind: Shared['kind']) => dragged.length > 0 && dragged.every((each) => each.kind === kind)
   const dragOf = (from: Shared, sideOf?: (part: number) => Side | null, drop?: (side: Side) => void, onHold?: () => void) => {
     const { id } = from.info
     const at = (event: DragEvent) => {
-      if (!dragged || dragged.info.id === id) return null
+      if (dragged.length === 0 || isDragged(id)) return null
       const { top, height } = event.currentTarget.getBoundingClientRect()
       return sideOf?.((event.clientY - top) / height) ?? null
     }
     return {
       draggable: true,
-      className: over?.id === id && dragged ? `drop-${over.side}` : dragged?.info.id === id ? 'dragged' : '',
+      className: over?.id === id && dragged.length > 0 ? `drop-${over.side}` : isDragged(id) ? 'dragged' : '',
       onDragStart: (event: DragEvent) => {
         event.dataTransfer.effectAllowed = 'move'
         event.dataTransfer.setData('text/plain', from.info.name)
-        onDrag(from)
+        onDrag([from])
       },
       onDragOver: (event: DragEvent) => {
         const side = at(event)
@@ -141,7 +144,7 @@ function Lists({ shared, order, onOrder, isFromOthers, itemOf, dragged, onDrag, 
       },
       onDragEnd: () => {
         setOver(null)
-        onDrag(null)
+        onDrag([])
       }
     }
   }
@@ -157,7 +160,7 @@ function Lists({ shared, order, onOrder, isFromOthers, itemOf, dragged, onDrag, 
           const beside = (side: Side) => side !== 'inside' && onDrop({ folder, beside: { id: drawing.id, side, all } })
           return (
             <li key={drawing.id}>
-              <DrawingRow drawing={drawing} item={itemOf(from)} drag={dragOf(from, (part) => (dragged?.kind !== 'drawing' ? null : part < 0.5 ? 'above' : 'below'), beside)} />
+              <DrawingRow drawing={drawing} item={itemOf(from)} drag={dragOf(from, (part) => (!areAll('drawing') ? null : part < 0.5 ? 'above' : 'below'), beside)} />
             </li>
           )
         })}
@@ -177,8 +180,8 @@ function Lists({ shared, order, onOrder, isFromOthers, itemOf, dragged, onDrag, 
       const within = folders.filter((each) => each.parent === id)
       const isOpen = groups.isOpen(id, !isLong)
       const from: Shared = { kind: 'folder', info: folder }
-      const isInDragged = dragged?.kind === 'folder' && foldersAround(folders, id).some((each) => each.id === dragged.info.id)
-      const sideOf = (part: number): Side | null => (isInDragged ? null : dragged?.kind === 'folder' && part < 0.25 ? 'above' : dragged?.kind === 'folder' && part > 0.75 ? 'below' : 'inside')
+      const isInDragged = foldersAround(folders, id).some((each) => isDragged(each.id))
+      const sideOf = (part: number): Side | null => (isInDragged ? null : areAll('folder') && part < 0.25 ? 'above' : areAll('folder') && part > 0.75 ? 'below' : 'inside')
       const drop = (side: Side) => onDrop(side === 'inside' ? { folder: id } : { folder: parent, beside: { id, side, all } })
       const count = [inside.length > 0 && `${inside.length}`, within.length > 0 && (within.length === 1 ? '1 folder' : `${within.length} folders`)].filter(Boolean).join(' + ') || '0'
       return (

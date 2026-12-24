@@ -18,6 +18,13 @@ export function fileMark(marking: string | undefined): string | null {
 /** The classification in a file name, if it has one of the usual ones above CUI, also with something added. */
 export const markInName = (name: string): string | null => /\(((?:TOP SECRET|SECRET|CONFIDENTIAL)\b[^)]*)\)/.exec(name)?.[1] ?? null
 
+/** The name for a copy, with a number from the second one on. A classification stays at the end. */
+export function copyName(name: string, number: number): string {
+  const mark = markInName(name)
+  const plain = mark ? name.replace(` (${mark})`, '') : name
+  return `${plain} copy${number > 1 ? ` ${number}` : ''}${mark ? ` (${mark})` : ''}`
+}
+
 /**
  * Puts a classification at the end of a file name, in place of another one. Without one, only the
  * classification that the drawing had before is taken out, never a warning that somebody wrote.

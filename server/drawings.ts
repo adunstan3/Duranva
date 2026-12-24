@@ -431,9 +431,16 @@ export class Drawings {
   removeFolder(person: Person, id: string): Promise<void> {
     return this.database.transaction(async (change) => {
       await this.folder(change, person, id, 'owner')
-      const { rows } = await change.query('SELECT 1 FROM drawings WHERE folder_id = $1 LIMIT 1', [id])
-      if (rows.length > 0) throw new Problem(409, 'Move the drawings out of this folder first, also the deleted ones.')
+      const { rows } = await change.query('SELECT 1 FROM drawings WHERE folder_id = $1 AND deleted_at IS NULL LIMIT 1', [id])
+      if (rows.length > 0) throw new Problem(409, 'Move the drawings out of this folder first.')
       if ((await change.query('SELECT 1 FROM folders WHERE parent_id = $1 LIMIT 1', [id])).rows.length > 0) throw new Problem(409, 'Move the folders out of this folder first.')
+      // Those who could bring back a deleted drawing still can. It just has no folder to go back to.
+      await change.query(
+        `INSERT INTO drawing_members SELECT d.id, m.person_id, 3 FROM drawings d JOIN folder_access m ON m.folder_id = d.folder_id WHERE d.folder_id = $1 AND m.rank = 3
+         ON CONFLICT (drawing_id, person_id) DO UPDATE SET rank = 3`,
+        [id]
+      )
+      await change.query('UPDATE drawings SET folder_id = NULL WHERE folder_id = $1', [id])
       await change.query('DELETE FROM folders WHERE id = $1', [id])
       await logActivity(change, person.id, 'delete folder', id)
     })

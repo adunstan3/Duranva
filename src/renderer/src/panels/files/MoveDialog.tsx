@@ -3,20 +3,22 @@ import { Dialog } from '../Dialog'
 import { foldersAround, pathOf, type Shared } from './items'
 
 /** The same as dragging, for whoever would rather not, or for a folder that's far away. */
-export function MoveDialog({ item, folders, onMove, onClose }: { item: Shared; folders: readonly FolderInfo[]; onMove: (folder: string | null) => void; onClose: () => void }) {
-  const now = item.kind === 'drawing' ? item.info.folder : item.info.parent
+export function MoveDialog({ items, folders, onMove, onClose }: { items: readonly Shared[]; folders: readonly FolderInfo[]; onMove: (folder: string | null) => void; onClose: () => void }) {
+  const around = new Set(items.map(({ kind, info }) => (kind === 'drawing' ? info.folder : info.parent)))
+  const isInFolder = folders.some(({ id }) => around.has(id))
+  // Not where all of them are already, and no folder into itself.
   const places = folders
-    .filter(({ id, role }) => id !== now && role !== 'viewer' && !(item.kind === 'folder' && foldersAround(folders, id).some((each) => each.id === item.info.id)))
+    .filter(({ id, role }) => !(around.size === 1 && around.has(id)) && role !== 'viewer' && !foldersAround(folders, id).some((each) => items.some(({ info }) => info.id === each.id)))
     .map(({ id }) => ({ id, path: pathOf(folders, id) }))
     .toSorted((a, b) => a.path.localeCompare(b.path))
   return (
-    <Dialog title={`Move “${item.info.name}”`} onClose={onClose}>
+    <Dialog title={items.length === 1 ? `Move “${items[0]!.info.name}”` : `Move ${items.length} items`} onClose={onClose}>
       <p>The people of the folder you choose can open it too.</p>
       <ul className="move-list">
-        {now && (
+        {isInFolder && (
           <li>
             <button type="button" onClick={() => onMove(null)}>
-              Out of its folder
+              {items.length === 1 ? 'Out of its folder' : 'Out of their folders'}
             </button>
           </li>
         )}
@@ -28,7 +30,7 @@ export function MoveDialog({ item, folders, onMove, onClose }: { item: Shared; f
           </li>
         ))}
       </ul>
-      {places.length === 0 && !now && <p>There is no folder yet that you can move it to.</p>}
+      {places.length === 0 && !isInFolder && <p>There is no folder yet that you can move it to.</p>}
     </Dialog>
   )
 }

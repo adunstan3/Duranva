@@ -36,7 +36,7 @@ export interface SaveRequest {
   readonly overwriteChanges?: boolean
 }
 
-export type ExportType = 'png' | 'pdf' | 'svg' | 'pptx' | 'tex' | 'drvapack' | 'zip'
+export type ExportType = 'drva' | 'png' | 'pdf' | 'svg' | 'pptx' | 'tex' | 'drvapack' | 'zip'
 
 export interface ExportFile {
   /** Without its extension. */
@@ -108,6 +108,8 @@ export interface DuranvaApi {
   saveFile(request: SaveRequest): Promise<SaveResult>
   /** Gives a file another name in the same folder. */
   renameFile(path: string, name: string): Promise<SaveResult>
+  /** Makes a copy next to a file that the user has used before. */
+  duplicateFile(path: string): Promise<SaveResult>
   forgetRecent(path: string): Promise<void>
   readDraft(id: string): Promise<Uint8Array | null>
   writeDraft(id: string, data: Uint8Array): Promise<void>
@@ -195,6 +197,7 @@ export const channels = {
   saveFile: 'files:save',
   findSubject: 'images:find-subject',
   renameFile: 'files:rename',
+  duplicateFile: 'files:duplicate',
   forgetRecent: 'files:forget-recent',
   readDraft: 'drafts:read',
   writeDraft: 'drafts:write',

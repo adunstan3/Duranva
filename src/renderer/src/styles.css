@@ -1331,6 +1331,12 @@ input.document-name {
   min-width: 0;
 }
 
+.selected-file > span {
+  margin-right: 4px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
 .take-out {
   display: grid;
   flex: 1;
@@ -1381,6 +1387,11 @@ input.document-name {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--panel);
+}
+
+.file-row,
+.column-headings {
+  user-select: none;
 }
 
 .file-row:hover {
@@ -1499,18 +1510,6 @@ input.document-name {
 
 .shared-folder .inside > p {
   margin: 4px 0 10px;
-}
-
-.home .deleted {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 3px 0;
-}
-
-.home .deleted button {
-  padding: 2px 10px;
-  border: 1px solid var(--fieldLine);
 }
 
 .move-list {

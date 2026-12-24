@@ -83,6 +83,7 @@ export function createWebApi(): DuranvaApi {
       return { status: 'saved', file: { path: name, name, modified: Date.now() } }
     },
     renameFile: notHere,
+    duplicateFile: notHere,
     forgetRecent: nothing,
     readDraft: async (id) => (await readStored('drafts', id))?.data ?? null,
     writeDraft: (id, data) => store('drafts', id, data),

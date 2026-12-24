@@ -346,3 +346,19 @@ it('lets someone who can only look ask for more', async () => {
   expect(await answer(alice, 'carol', true)).toBe(404)
   expect((await carol.send('GET', `/drawings/${id}`)).status).toBe(404)
 })
+
+it('deletes a folder without losing the deleted drawings that were in it', async () => {
+  const [alice, bob, carol] = [server.as('alice'), server.as('bob'), server.as('carol')]
+  const { id: folder } = (await alice.send('POST', '/folders', { name: 'Short project' })).body
+  await alice.send('PUT', `/folders/${folder}/members/bob`, { role: 'owner' })
+  await alice.send('PUT', `/folders/${folder}/members/carol`, { role: 'editor' })
+  const { id } = (await alice.upload('Draft plan', drawing(), folder)).body
+  expect((await alice.send('DELETE', `/folders/${folder}`)).status).toBe(409)
+  await alice.send('DELETE', `/drawings/${id}`)
+  expect((await alice.send('DELETE', `/folders/${folder}`)).status).toBe(204)
+  // Both owners could bring it back before. The editor couldn't, and gets nothing now.
+  expect((await carol.send('POST', `/drawings/${id}/restore`)).status).toBe(404)
+  expect((await bob.send('POST', `/drawings/${id}/restore`)).status).toBe(204)
+  expect((await alice.send('GET', `/drawings/${id}`)).body).toMatchObject({ role: 'owner', folder: null })
+  expect((await carol.send('GET', `/drawings/${id}`)).status).toBe(404)
+})

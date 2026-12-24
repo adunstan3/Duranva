@@ -4,7 +4,7 @@ import { useServer } from '../document/server'
 
 const roleNames: Record<Role, string> = { viewer: 'Can look', editor: 'Can edit', owner: 'Owner' }
 
-const RoleSelect = ({ label, role, onChange }: { label: string; role: Role; onChange: (role: Role) => void }) => (
+export const RoleSelect = ({ label, role, onChange }: { label: string; role: Role; onChange: (role: Role) => void }) => (
   <select aria-label={label} value={role} onChange={(event) => onChange(event.target.value as Role)}>
     {roles.map((each) => (
       <option key={each} value={each}>
@@ -14,23 +14,9 @@ const RoleSelect = ({ label, role, onChange }: { label: string; role: Role; onCh
   </select>
 )
 
-/** Who a drawing or folder is shared with. Owners can change that. */
-export function Members({ kind, id, isOwner, onLeave }: { kind: SharedKind; id: string; isOwner: boolean; onLeave: () => void }) {
-  const server = useServer()
-  const [members, setMembers] = useState<readonly Member[] | null>(null)
-  const [text, setText] = useState('')
+/** Those whose name or email has this text in it. */
+export function usePeople(text: string): readonly Person[] {
   const [found, setFound] = useState<readonly Person[]>([])
-  const [role, setRole] = useState<Role>('editor')
-  const [problem, setProblem] = useState<string | null>(null)
-  const me = server.status === 'signed-in' ? server.person.id : null
-
-  const load = useCallback(async () => {
-    const answer = await window.duranva.server.listMembers(kind, id)
-    if (answer.ok) setMembers(answer.value)
-    else setProblem(answer.message)
-  }, [kind, id])
-  useEffect(() => void load(), [load])
-
   useEffect(() => {
     let isCurrent = true
     const search = async () => {
@@ -43,6 +29,25 @@ export function Members({ kind, id, isOwner, onLeave }: { kind: SharedKind; id: 
       clearTimeout(timer)
     }
   }, [text])
+  return found
+}
+
+/** Who a drawing or folder is shared with. Owners can change that. */
+export function Members({ kind, id, isOwner, onLeave }: { kind: SharedKind; id: string; isOwner: boolean; onLeave: () => void }) {
+  const server = useServer()
+  const [members, setMembers] = useState<readonly Member[] | null>(null)
+  const [text, setText] = useState('')
+  const found = usePeople(text)
+  const [role, setRole] = useState<Role>('editor')
+  const [problem, setProblem] = useState<string | null>(null)
+  const me = server.status === 'signed-in' ? server.person.id : null
+
+  const load = useCallback(async () => {
+    const answer = await window.duranva.server.listMembers(kind, id)
+    if (answer.ok) setMembers(answer.value)
+    else setProblem(answer.message)
+  }, [kind, id])
+  useEffect(() => void load(), [load])
 
   const change = async (request: Promise<Answer<null>>) => {
     const answer = await request
