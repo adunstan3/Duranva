@@ -12,6 +12,7 @@ import { connectAgents } from './agents/protocol'
 import { connectClipboard } from './editor/clipboard'
 import { Editor } from './editor/editor'
 import { usePreferences } from './editor/preferences'
+import { addTikz } from './tikz/add'
 import { EditorContext, useEditor } from './editor/useEditor'
 import { AgentsDialog } from './panels/AgentsDialog'
 import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
@@ -64,6 +65,14 @@ async function openRequestedFile(): Promise<void> {
   const path = await window.duranva.takeRequestedFile()
   if (path) await session.open(path)
 }
+/** Code that can't be turned into shapes is still text. */
+function pasteCode(code: string): void {
+  try {
+    addTikz(editor, session, code)
+  } catch {
+    editor.addText(code)
+  }
+}
 watchConnection()
 connectAgents(editor, session)
 void refreshServer()
@@ -92,7 +101,7 @@ function Workspace() {
   const [panel, setPanel] = useState<Panel | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
 
-  useEffect(() => connectClipboard(editor, session.report), [])
+  useEffect(() => connectClipboard(editor, session.report, pasteCode), [])
   useEffect(() => {
     window.addEventListener('keydown', onFileShortcut, true)
     return () => window.removeEventListener('keydown', onFileShortcut, true)

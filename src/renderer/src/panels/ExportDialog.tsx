@@ -5,9 +5,12 @@ import { locationName } from '../document/session'
 import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 import { renderPptx } from '../export/pptx'
+import { symbolParts } from '../tikz/symbols'
+import { writeTikz } from '../tikz/write'
 import { rasteriser, renderPages, renderPng, renderSvg } from '../export/render'
 import { pagesIn } from '../scene/masters'
 import { pageTargets, pictureTarget, type ExportTarget } from '../export/targets'
+import { TikzDialog } from './TikzDialog'
 
 type Source = 'selection' | 'pages' | 'canvas'
 
@@ -15,7 +18,8 @@ const formats: { value: ExportType; label: string; hint: string }[] = [
   { value: 'png', label: 'PNG', hint: 'A picture for documents, slides and email' },
   { value: 'pdf', label: 'PDF', hint: 'Sharp at any size, with every section in one file' },
   { value: 'svg', label: 'SVG', hint: 'Can be edited in other drawing programs' },
-  { value: 'pptx', label: 'PowerPoint', hint: 'A slide for each section, with shapes and text you can edit' }
+  { value: 'pptx', label: 'PowerPoint', hint: 'A slide for each section, with shapes and text you can edit' },
+  { value: 'tex', label: 'TikZ', hint: 'Code for LaTeX documents, to copy, view or save' }
 ]
 const scales = [1, 2, 3, 4]
 
@@ -34,6 +38,10 @@ export function ExportDialog() {
   const [transparent, setTransparent] = useState(false)
   const hasNotes = Object.values(scene.elements).some((e) => e.kind === 'note')
   // Someone who picked only notes surely wants to see them.
+  const [isWhole, setWhole] = useState(false)
+  const [fitsWidth, setFitsWidth] = useState(true)
+  /** What the code viewer shows. */
+  const [code, setCode] = useState<string | null>(null)
   const [notes, setNotes] = useState(() => selection.length > 0 && selection.every((id) => scene.elements[id]?.kind === 'note'))
   // On every time the window opens, so that leaving them out is always a choice.
   const [banners, setBanners] = useState(true)
@@ -94,8 +102,26 @@ export function ExportDialog() {
     }
   }
 
+  const hasPictures = targets.some(({ elements }) => elements.some((e) => e.kind === 'image'))
+  const tikz = () => writeTikz(targets, { isWhole, fitsWidth }, symbolParts)
+  const copyCode = () =>
+    run(async () => {
+      await navigator.clipboard.writeText(await tikz())
+      return { status: 'done' }
+    }, 'The TikZ code is on the clipboard.')
+  const viewCode = () =>
+    run(async () => {
+      setCode(await tikz())
+      return { status: 'shown' }
+    }, '')
+  const saveCode = (text: string) => {
+    const name = targets.length === 1 ? nameOf(first!) : markedName(documentName, mark)
+    return window.duranva.exportFiles('tex', [{ name, data: new TextEncoder().encode(text) }], mark)
+  }
+
   const save = () =>
     run(async () => {
+      if (format === 'tex') return saveCode(await tikz())
       if (format === 'pdf') {
         const name = targets.length === 1 ? nameOf(first!) : markedName(documentName, mark)
         return window.duranva.exportPdf(name, await renderPages(targets, 'pdf'), mark)
@@ -129,6 +155,7 @@ export function ExportDialog() {
   )
 
   return (
+    <>
     <dialog ref={root} className="export-dialog" aria-labelledby="export-title" onClose={close}>
       <h2 id="export-title">Export or print</h2>
       <div className="export-preview">
@@ -173,6 +200,25 @@ export function ExportDialog() {
             Transparent background
           </label>
         )}
+        {format === 'tex' && (
+          <fieldset>
+            <legend>TikZ</legend>
+            <label>
+              <input type="checkbox" checked={isWhole} onChange={(event) => setWhole(event.target.checked)} />
+              <span>
+                A complete document
+                <small>Otherwise it&apos;s a part to paste into yours</small>
+              </span>
+            </label>
+            {!isWhole && (
+              <label>
+                <input type="checkbox" checked={fitsWidth} onChange={(event) => setFitsWidth(event.target.checked)} />
+                As wide as the text around it
+              </label>
+            )}
+            {hasPictures && <small>Pictures can&apos;t go in code, so there&apos;s an empty frame for each one.</small>}
+          </fieldset>
+        )}
         {scene.settings.marking && (
           <label>
             <input type="checkbox" checked={banners} onChange={(event) => setBanners(event.target.checked)} />
@@ -191,13 +237,26 @@ export function ExportDialog() {
         <button type="button" onClick={close}>
           Cancel
         </button>
-        <button type="button" disabled={busy || !first} onClick={() => void print()}>
-          Print
-        </button>
+        {format === 'tex' ? (
+          <>
+            <button type="button" disabled={busy || !first} onClick={() => void copyCode()}>
+              Copy code
+            </button>
+            <button type="button" disabled={busy || !first} onClick={() => void viewCode()}>
+              View code
+            </button>
+          </>
+        ) : (
+          <button type="button" disabled={busy || !first} onClick={() => void print()}>
+            Print
+          </button>
+        )}
         <button type="button" className="primary" disabled={busy || !first} onClick={() => void save()}>
-          {busy ? 'Working…' : 'Export'}
+          {busy ? 'Working…' : format === 'tex' ? 'Save to file' : 'Export'}
         </button>
       </footer>
     </dialog>
+    {code !== null && <TikzDialog code={code} onClose={() => setCode(null)} onSave={saveCode} onAdded={close} />}
+    </>
   )
 }

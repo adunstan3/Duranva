@@ -5,7 +5,7 @@ import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { channels, type ExportFile, type ExportResult, type ExportType } from '../shared/api'
 import { explain, markedPath, startingFolder, writeSafely } from './files'
 
-const typeNames: Record<ExportType, string> = { png: 'PNG image', pdf: 'PDF document', svg: 'SVG drawing', pptx: 'PowerPoint presentation', drvapack: 'Duranva library pack', zip: 'Feedback report' }
+const typeNames: Record<ExportType, string> = { png: 'PNG image', pdf: 'PDF document', svg: 'SVG drawing', pptx: 'PowerPoint presentation', tex: 'LaTeX file', drvapack: 'Duranva library pack', zip: 'Feedback report' }
 
 /** Removes characters that Windows doesn't allow in file names. */
 const safeName = (name: string) =>

@@ -4,10 +4,12 @@ import type { Editor } from '../editor/editor'
 import { importImages } from '../images/importImages'
 import type { Point } from '../scene/model'
 import { importPresentation } from './pptx'
+import { addTikz } from '../tikz/add'
 
-export const importTypes = '.pptx,.zip,.svg,.png,.jpg,.jpeg,.gif,.webp,.bmp'
+export const importTypes = '.pptx,.tex,.tikz,.zip,.svg,.png,.jpg,.jpeg,.gif,.webp,.bmp'
 
 const imageName = /\.(svg|png|jpe?g|gif|webp|bmp)$/i
+const codeName = /\.(tex|tikz)$/i
 /** Guards against files made to unpack to an enormous size. */
 const maximumUnpacked = 2 ** 30
 
@@ -26,7 +28,7 @@ function unpack(bytes: Uint8Array): Record<string, Uint8Array<ArrayBuffer>> {
 async function expand(file: File): Promise<File[]> {
   if (!/\.zip$/i.test(file.name)) return [file]
   return Object.entries(unpack(new Uint8Array(await file.arrayBuffer())))
-    .filter(([name]) => (/\.pptx$/i.test(name) || imageName.test(name)) && !name.startsWith('__MACOSX/'))
+    .filter(([name]) => (/\.pptx$/i.test(name) || imageName.test(name) || codeName.test(name)) && !name.startsWith('__MACOSX/'))
     .map(([name, bytes]) => new File([bytes], name.split('/').at(-1)!))
 }
 
@@ -47,6 +49,7 @@ export async function importFiles(session: DocumentSession, editor: Editor, file
     await attempt(file.name, async () => {
       for (const item of await expand(file)) {
         if (imageName.test(item.name)) images.push(item)
+        else if (codeName.test(item.name)) await attempt(item.name, async () => addTikz(editor, session, await item.text(), at))
         else {
           await attempt(item.name, async () => {
             const parts = unpack(new Uint8Array(await item.arrayBuffer()))
@@ -67,6 +70,7 @@ export async function importFiles(session: DocumentSession, editor: Editor, file
   }
   if (images.length > 0) await importImages(editor, images, at)
   if (failed.length > 0) {
-    throw new Error(`Couldn't read ${failed.join(', ')}. In Canva, choose Share, Download, then PPTX or SVG.`)
+    const isCode = failed.every((name) => codeName.test(name))
+    throw new Error(`Couldn't read ${failed.join(', ')}. ${isCode ? 'There was no TikZ picture in it that can be shown as shapes.' : 'In Canva, choose Share, Download, then PPTX or SVG.'}`)
   }
 }
