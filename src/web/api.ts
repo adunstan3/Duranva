@@ -2,6 +2,7 @@ import type { DuranvaApi, LibraryFile } from '../shared/api'
 import { maskSize } from '../shared/mask'
 import { ServerClient } from '../shared/serverClient'
 import { serverMethods, type ServerApi } from '../shared/sharing'
+import { addCopied, rememberCopies } from './copied'
 import { chooseDrawing, download, downloadAll, printPage } from './files'
 import { listStored, readStored, removeStored, store } from './store'
 
@@ -39,12 +40,14 @@ async function paste(): Promise<void> {
       else data.items.add(new File([blob], `Pasted.${type.split('/')[1]}`, { type }))
     }
   }
+  await addCopied(data)
   const target = document.activeElement ?? document.body
   target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
 }
 
 /** What the interface gets from Windows in the desktop app, as far as a browser can do it. */
 export function createWebApi(): DuranvaApi {
+  rememberCopies()
   let onLive: (key: string, message: object) => void = () => {}
   const client = new ServerClient(location.origin, (url, init) => fetch(url, { ...init, credentials: 'omit' }), (key, message) => onLive(key, message), {
     // Until this tab is closed, so that loading the page again doesn't sign anyone out.
