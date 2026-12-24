@@ -11,10 +11,12 @@ interface Props {
   icon?: keyof typeof icons
   /** Where it is, if the list doesn't show that. */
   place?: string
+  /** Not there for files on this computer. */
+  owner?: string
   marking?: string | null
   /** Who changed it last. */
   person?: string
-  changed?: number | string
+  changed?: number | string | null
   /** Behind the name. */
   note?: string
   title?: string
@@ -23,8 +25,8 @@ interface Props {
   drag?: HTMLAttributes<HTMLDivElement> & { readonly draggable?: boolean }
 }
 
-/** One line for a file or folder. A click selects it, and a double click opens it. */
-export function FileRow({ item, icon = 'drawing', place, marking = null, person, changed, note, title, start, drag }: Props) {
+/** One line for a file or folder. A click selects it, and the home screen opens it with a double click. */
+export function FileRow({ item, icon = 'drawing', place, owner, marking = null, person, changed, note, title, start, drag }: Props) {
   const { selected, renaming, select, startRenaming, openMenu } = useFiles()
   const { key, name } = item
   const isRenaming = renaming === key
@@ -59,10 +61,11 @@ export function FileRow({ item, icon = 'drawing', place, marking = null, person,
           {note && <small>{note}</small>}
         </span>
       )}
-      <span className="cell">{place}</span>
+      {place !== undefined && <span className="cell">{place}</span>}
+      {owner !== undefined && <span className="cell">{owner}</span>}
       <span className="cell">{marking}</span>
-      <span className="cell" title={changed === undefined ? undefined : formatMoment(changed)}>
-        {[person, changed !== undefined && formatDay(changed)].filter(Boolean).join(' · ')}
+      <span className="cell" title={changed ? formatMoment(changed) : undefined}>
+        {[person, changed && formatDay(changed)].filter(Boolean).join(' · ')}
       </span>
     </>
   )
@@ -70,7 +73,7 @@ export function FileRow({ item, icon = 'drawing', place, marking = null, person,
     <div
       {...handlers}
       draggable={drag?.draggable && !isRenaming}
-      className={`file-row ${className}${selected === key ? ' selected' : ''}${isAboveCui(marking) ? ' above-cui' : ''}`}
+      className={`file-row ${place === undefined ? '' : 'with-place '}${owner === undefined ? '' : 'with-owner '}${className}${selected === key ? ' selected' : ''}${isAboveCui(marking) ? ' above-cui' : ''}`}
       onContextMenu={(event) => {
         event.preventDefault()
         select(key)
@@ -87,7 +90,7 @@ export function FileRow({ item, icon = 'drawing', place, marking = null, person,
           aria-pressed={selected === key}
           title={title}
           onClick={() => select(key)}
-          onDoubleClick={item.open}
+          data-key={key}
           onKeyDown={(event) => {
             if (event.key === 'F2' && item.rename) startRenaming(key)
             if (event.key !== 'Enter') return

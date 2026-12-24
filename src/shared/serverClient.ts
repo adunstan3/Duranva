@@ -145,8 +145,16 @@ export class ServerClient implements ServerApi {
     socket?.close()
   }
 
-  async readPicture(id: string, picture: string): Promise<Answer<Uint8Array>> {
-    const answer = await this.request('GET', `${drawing(id)}/pictures/${encodeURIComponent(picture)}`)
+  readPicture(id: string, picture: string) {
+    return this.readFile(`${drawing(id)}/pictures/${encodeURIComponent(picture)}`)
+  }
+
+  downloadDrawing(id: string) {
+    return this.readFile(`${drawing(id)}/content`)
+  }
+
+  private async readFile(path: string): Promise<Answer<Uint8Array>> {
+    const answer = await this.request('GET', path)
     if (!answer.ok) return answer
     try {
       return { ok: true, value: new Uint8Array(await answer.value.arrayBuffer()) }

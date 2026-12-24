@@ -54,6 +54,7 @@ interface DrawingRow {
   deleted_at: Date | null
   rank: number
   place: number | null
+  owners: string[] | null
 }
 
 const infoOf = (row: DrawingRow): DrawingInfo => ({
@@ -66,13 +67,19 @@ const infoOf = (row: DrawingRow): DrawingInfo => ({
   changedBy: row.changed_by,
   deletedAt: row.deleted_at?.toISOString() ?? null,
   role: roleOf(row.rank),
-  place: row.place
+  place: row.place,
+  owners: row.owners ?? []
 })
 
 const isPicture = (id: string, content: Uint8Array) => isAssetId(id) && createHash('sha256').update(content).digest('hex') === id && detectType(content) !== null
 
-const drawingColumns = 'd.id, d.name, d.folder_id, d.marking, d.revision, d.changed_at, p.name AS changed_by, d.deleted_at, a.rank, o.place'
-const drawingTables = 'drawings d JOIN access a ON a.drawing_id = d.id JOIN people p ON p.id = d.changed_by LEFT JOIN places o ON o.item_id = d.id AND o.person_id = a.person_id'
+const drawingColumns = 'd.id, d.name, d.folder_id, d.marking, d.revision, d.changed_at, p.name AS changed_by, d.deleted_at, a.rank, o.place, w.names AS owners'
+/** The names of the owners of everything, from a view with who may do what. */
+const ownersIn = (view: 'access' | 'folder_access', id: 'drawing_id' | 'folder_id') =>
+  `(SELECT v.${id}, array_agg(q.name ORDER BY q.name) AS names FROM ${view} v JOIN people q ON q.id = v.person_id WHERE v.rank = 3 GROUP BY v.${id})`
+const drawingTables = `drawings d JOIN access a ON a.drawing_id = d.id JOIN people p ON p.id = d.changed_by
+  LEFT JOIN places o ON o.item_id = d.id AND o.person_id = a.person_id
+  LEFT JOIN ${ownersIn('access', 'drawing_id')} w ON w.drawing_id = d.id`
 
 /** Everything people can do with shared drawings and folders. Each action checks that they may. */
 export class Drawings {
@@ -355,16 +362,17 @@ export class Drawings {
 
   async listFolders(person: Person): Promise<FolderInfo[]> {
     // Someone can have access to a folder without seeing the one around it, whose ID then stays out.
-    const { rows } = await this.database.query<{ id: string; name: string; rank: number; parent: string | null; place: number | null }>(
-      `SELECT f.id, f.name, m.rank, outside.folder_id AS parent, o.place
+    const { rows } = await this.database.query<{ id: string; name: string; rank: number; parent: string | null; place: number | null; owners: string[] | null }>(
+      `SELECT f.id, f.name, m.rank, outside.folder_id AS parent, o.place, w.names AS owners
        FROM folders f
        JOIN folder_access m ON m.folder_id = f.id
        LEFT JOIN folder_access outside ON outside.folder_id = f.parent_id AND outside.person_id = m.person_id
        LEFT JOIN places o ON o.item_id = f.id AND o.person_id = m.person_id
+       LEFT JOIN ${ownersIn('folder_access', 'folder_id')} w ON w.folder_id = f.id
        WHERE m.person_id = $1 ORDER BY lower(f.name), f.id`,
       [person.id]
     )
-    return rows.map(({ id, name, rank, parent, place }) => ({ id, name, role: roleOf(rank), parent, place }))
+    return rows.map(({ id, name, rank, parent, place, owners }) => ({ id, name, role: roleOf(rank), parent, place, owners: owners ?? [] }))
   }
 
   createFolder(person: Person, name: string, parent: string | null = null): Promise<FolderInfo> {
@@ -375,7 +383,8 @@ export class Drawings {
       // One inside another belongs to that folder, like a drawing.
       if (!parent) await change.query('INSERT INTO folder_members VALUES ($1, $2, 3)', [id, person.id])
       await logActivity(change, person.id, 'create folder', id, parent)
-      return { id, name, role: roleOf(rank), parent, place: null }
+      const owners = await change.query<{ name: string }>('SELECT p.name FROM folder_access m JOIN people p ON p.id = m.person_id WHERE m.folder_id = $1 AND m.rank = 3 ORDER BY p.name', [id])
+      return { id, name, role: roleOf(rank), parent, place: null, owners: owners.rows.map(({ name }) => name) }
     })
   }
 

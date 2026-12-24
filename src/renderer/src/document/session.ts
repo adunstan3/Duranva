@@ -185,6 +185,16 @@ export class DocumentSession {
     })
   }
 
+  /** Saves a copy of a shared drawing to a file, without opening it. */
+  async download({ id, name, marking }: Pick<DrawingInfo, 'id' | 'name' | 'marking'>): Promise<void> {
+    const answer = await this.api.server.downloadDrawing(id)
+    if (!answer.ok) return this.report(new Error(answer.message))
+    const mark = fileMark(marking)
+    const result = await this.write({ path: null, suggestedName: markedName(name.replace(/[\\/:*?"<>|]/g, '-'), mark), mark, data: answer.value })
+    if (result.status === 'saved') this.tell(this.api.isWebsite ? `A copy was downloaded as “${result.file.name}”.` : `A copy is now in the file “${result.file.name}”.`)
+    else if (result.status === 'failed') this.report(new Error(result.message))
+  }
+
   /** Renames the file, keeping its classification in the name. A draft has no file yet, so that asks where to save it. */
   async rename(name: string): Promise<void> {
     if (!name) return

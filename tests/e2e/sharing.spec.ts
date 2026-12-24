@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { draw, shapes } from './canvas'
 import { chooseFile, expect, kill } from './fixtures'
-import { closeDialog, countIn, fileRow, goHome, invite, openShared, refresh, share, sharedIn, status, test } from './server'
+import { closeDialog, countIn, fileRow, goHome, invite, openShared, openTab, refresh, share, sharedIn, status, test } from './server'
 
 /** Both have the same drawing open, with one rectangle in it. */
 async function together(enter: (person: string) => Promise<{ app: ElectronApplication; page: Page }>, role = 'editor') {
@@ -337,8 +337,9 @@ test('team folders share everything in them, and deleted drawings come back', as
   await expect(page.getByRole('region', { name: 'Folder Antennas' })).not.toContainText('Mast')
   await refresh(bob.page)
   await expect(bob.page.getByRole('region', { name: 'Folder Antennas' })).not.toContainText('Mast')
-  await page.getByText('Deleted (1)').click()
+  await openTab(page, 'Deleted')
   await page.getByRole('button', { name: 'Restore Mast' }).click()
+  await openTab(page, 'Home')
   await expect(page.getByRole('region', { name: 'Folder Antennas' })).toContainText('Mast')
 })
 
@@ -374,7 +375,9 @@ test('keeps changes while the server is away', async ({ enter, server, folder })
   expect(await countIn(copy)).toBe(3)
   await goHome(page)
   await expect(page.getByText("The server can't be reached. Everything on this computer still works.")).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Recent files' })).toContainText('rescued')
+  await openTab(page, 'Local files')
+  await expect(page.getByRole('region', { name: 'Local files' })).toContainText('rescued')
+  await openTab(page, 'Home')
   await server.start()
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('button', { name: 'Sign in as Alice Archer' })).toBeVisible()

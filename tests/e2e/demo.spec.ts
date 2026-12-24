@@ -118,9 +118,8 @@ test('a demo comes with the work of a small company, which is easy to find your 
   await demoOf(page).getByRole('button', { name: 'Start a demo' }).click()
   await signIn(page, 'Bob Baker')
   const shared = sharedIn(page)
-  const lately = shared.getByRole('region', { name: 'Changed lately' })
-  await expect(lately.getByRole('listitem')).toHaveCount(5)
-  await expect(lately).toContainText('Start here')
+  await expect(shared).toContainText('Start here')
+  await page.screenshot({ path: testInfo.outputPath('home.png') })
 
   // Folders are closed at first, and stay how they were left.
   const folderOf = shared.getByRole('region', { name: 'Folder Harbor Watch' })

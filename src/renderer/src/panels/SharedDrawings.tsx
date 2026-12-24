@@ -1,16 +1,16 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
-import type { DrawingInfo } from '../../../shared/sharing'
+import type { DrawingInfo, FolderInfo } from '../../../shared/sharing'
 import { refreshServer, useServer } from '../document/server'
 import { usePreferences } from '../editor/preferences'
 import { FileRow } from './files/FileRow'
-import { foldersAround, markingInside, pathOf, sortDrawings, sortFolders, type FileItem, type Order, type Shared } from './files/items'
+import { ColumnHeadings } from './files/ColumnHeadings'
+import { changedInside, foldersAround, foldersInOwnOrder, inOwnOrder, markingInside, ownerOf, sortableDrawing, sortBy, type FileItem, type Order, type Shared } from './files/items'
 import type { SharedFiles } from './files/useShared'
 import { Mentions } from './Mentions'
 import { SignIn } from './SignIn'
 
-/** With more drawings than this, folders start closed, and the latest drawings come first. */
+/** With more drawings than this, folders start closed. */
 export const fewDrawings = 15
-const latestShown = 5
 /** How long to hold something over a closed folder before it opens. */
 const openingTime = 700
 
@@ -23,7 +23,10 @@ export interface Drop {
 
 interface Props {
   shared: SharedFiles
-  order: Order
+  order: Order | null
+  onOrder: (order: Order | null) => void
+  /** Only what belongs to others. */
+  isFromOthers: boolean
   itemOf: (shared: Shared) => FileItem
   dragged: Shared | null
   onDrag: (dragged: Shared | null) => void
@@ -32,46 +35,74 @@ interface Props {
   groups: Groups
 }
 
-/** The part of the home screen for drawings on the server. Not there if the app has no server. */
+/** The drawings and folders on the server, or the way to sign in. Not there if the app has no server. */
 export function SharedDrawings(props: Props) {
   const server = useServer()
   if (server.status === 'none') return null
   return (
     <section aria-label="Shared drawings">
-      <div className="shared-heading">
-        <h2>Shared drawings</h2>
-        {server.status === 'signed-in' && (
-          <>
-            <Mentions key={server.person.id} />
-            <span>{server.person.name}</span>
-            <button type="button" onClick={() => void window.duranva.server.signOut().then(refreshServer)}>
-              Sign out
+      {server.status === 'signed-in' ? (
+        <Lists {...props} />
+      ) : (
+        <>
+          <h2>Shared drawings</h2>
+          <SignIn />
+        </>
+      )}
+    </section>
+  )
+}
+
+/** Who is signed in, and what's new for them. */
+export function SignedIn() {
+  const server = useServer()
+  if (server.status !== 'signed-in') return null
+  return (
+    <div className="signed-in">
+      <Mentions key={server.person.id} />
+      <span>{server.person.name}</span>
+      <button type="button" onClick={() => void window.duranva.server.signOut().then(refreshServer)}>
+        Sign out
+      </button>
+    </div>
+  )
+}
+
+/** What was deleted in the last 30 days. */
+export function DeletedDrawings({ shared: { drawings, run, isLoaded } }: { shared: SharedFiles }) {
+  const deleted = drawings.filter(({ deletedAt }) => deletedAt)
+  return (
+    <section aria-label="Deleted drawings">
+      <p>{isLoaded && deleted.length === 0 ? 'Nothing here. Drawings you delete can be brought back for 30 days.' : 'These can be brought back for 30 days.'}</p>
+      <ul>
+        {deleted.map(({ id, name }) => (
+          <li key={id} className="deleted">
+            <b>{name}</b>
+            <button type="button" aria-label={`Restore ${name}`} onClick={() => void run(() => window.duranva.server.restoreDrawing(id))}>
+              Restore
             </button>
-          </>
-        )}
-      </div>
-      {server.status === 'signed-in' ? <Lists {...props} /> : <SignIn />}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
 
 export function DrawingRow({ drawing, item, place, drag }: { drawing: DrawingInfo; item: FileItem; place?: string; drag?: Parameters<typeof FileRow>[0]['drag'] }) {
-  return <FileRow item={item} marking={drawing.marking} person={drawing.changedBy} changed={drawing.changedAt} place={place} note={drawing.role === 'viewer' ? 'View only' : undefined} drag={drag} />
+  return <FileRow item={item} owner={ownerOf(drawing)} marking={drawing.marking} person={drawing.changedBy} changed={drawing.changedAt} place={place} note={drawing.role === 'viewer' ? 'View only' : undefined} drag={drag} />
 }
 
-function Lists({ shared, order, itemOf, dragged, onDrag, onDrop, groups }: Props) {
-  const { drawings, folders, run } = shared
+function Lists({ shared, order, onOrder, isFromOthers, itemOf, dragged, onDrag, onDrop, groups }: Props) {
+  const { drawings, folders } = shared
   const { classifications } = usePreferences()
   const [over, setOver] = useState<{ id: string; side: Side } | null>(null)
   const hovering = useRef<{ id: string; since: number } | null>(null)
 
   const present = drawings.filter(({ deletedAt }) => !deletedAt)
-  const deleted = drawings.filter(({ deletedAt }) => deletedAt)
   const known = new Set(folders.map(({ id }) => id))
   // Someone can have access to a drawing without being in its folder.
   const loose = present.filter(({ folder }) => !folder || !known.has(folder))
-  const own = loose.filter(({ role }) => role === 'owner')
-  const fromOthers = loose.filter(({ role }) => role !== 'owner')
+  const isShown = ({ role }: { role: string }) => !isFromOthers || role !== 'owner'
   const isLong = present.length > fewDrawings
 
   /** What moves a row, and shows what would happen when something is dropped on it. `sideOf` says where that would go, if anywhere. */
@@ -116,11 +147,12 @@ function Lists({ shared, order, itemOf, dragged, onDrag, onDrop, groups }: Props
   }
 
   const rows = (some: readonly DrawingInfo[], folder: string | null) => {
-    const sorted = sortDrawings(some, order)
+    const sorted = order ? sortBy(some, order, sortableDrawing, classifications) : inOwnOrder(some)
+    // Also those that aren't shown, so that they keep their places.
     const all = sorted.map(({ id }) => id)
     return (
       <ul>
-        {sorted.map((drawing) => {
+        {sorted.filter((drawing) => folder !== null || isShown(drawing)).map((drawing) => {
           const from: Shared = { kind: 'drawing', info: drawing }
           const beside = (side: Side) => side !== 'inside' && onDrop({ folder, beside: { id: drawing.id, side, all } })
           return (
@@ -135,9 +167,11 @@ function Lists({ shared, order, itemOf, dragged, onDrag, onDrop, groups }: Props
 
   /** The folders in a folder, or those that aren't in any that this person can see. */
   const foldersIn = (parent: string | null): ReactNode => {
-    const sorted = sortFolders(folders.filter((folder) => (folder.parent && known.has(folder.parent) ? folder.parent : null) === parent), order)
+    const siblings = folders.filter((folder) => (folder.parent && known.has(folder.parent) ? folder.parent : null) === parent)
+    const sortable = (folder: FolderInfo) => ({ name: folder.name, owner: ownerOf(folder), marking: markingInside(folder.id, folders, present, classifications), changed: changedInside(folder.id, folders, present) })
+    const sorted = order ? sortBy(siblings, order, sortable, classifications) : foldersInOwnOrder(siblings)
     const all = sorted.map(({ id }) => id)
-    return sorted.map((folder) => {
+    return sorted.filter((folder) => parent !== null || isShown(folder)).map((folder) => {
       const { id, name } = folder
       const inside = present.filter((drawing) => drawing.folder === id)
       const within = folders.filter((each) => each.parent === id)
@@ -152,7 +186,9 @@ function Lists({ shared, order, itemOf, dragged, onDrag, onDrop, groups }: Props
           <FileRow
             item={itemOf(from)}
             icon="folder"
+            owner={ownerOf(folder)}
             marking={markingInside(id, folders, present, classifications)}
+            changed={changedInside(id, folders, present)}
             note={count}
             start={<Toggle name={name} isOpen={isOpen} onToggle={() => groups.toggle(id, !isLong)} />}
             drag={dragOf(from, sideOf, drop, () => !isOpen && groups.toggle(id, !isLong))}
@@ -168,58 +204,16 @@ function Lists({ shared, order, itemOf, dragged, onDrag, onDrop, groups }: Props
     })
   }
 
-  const group = (id: string, name: string, some: readonly DrawingInfo[]) => {
-    const isOpen = groups.isOpen(id, !isLong)
-    return (
-      some.length > 0 && (
-        <section aria-label={name}>
-          <h3>
-            <Toggle name={name} isOpen={isOpen} onToggle={() => groups.toggle(id, !isLong)} />
-            {name} <small>{some.length}</small>
-          </h3>
-          {isOpen && rows(some, null)}
-        </section>
-      )
-    )
-  }
-
+  const isEmpty = !loose.some(isShown) && !folders.some(isShown)
   return (
     <>
-      {shared.isLoaded && loose.length === 0 && folders.length === 0 && <p>Drawings you share, or that others share with you, will appear here.</p>}
-      {isLong && (
-        <section aria-label="Changed lately">
-          <h3>Changed lately</h3>
-          <ul>
-            {present.slice(0, latestShown).map((drawing) => (
-              <li key={drawing.id}>
-                <DrawingRow drawing={drawing} item={itemOf({ kind: 'drawing', info: drawing })} place={pathOf(folders, drawing.folder)} drag={dragOf({ kind: 'drawing', info: drawing })} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {folders.length > 0 && (
-        <section aria-label="Folders">
-          <h3>Folders</h3>
+      {shared.isLoaded && isEmpty && <p>{isFromOthers ? 'What others share with you will appear here.' : 'Drawings you share, or that others share with you, will appear here.'}</p>}
+      {!isEmpty && (
+        <>
+          <ColumnHeadings order={order} onOrder={onOrder} />
           {foldersIn(null)}
-        </section>
-      )}
-      {group('own', 'Your drawings', own)}
-      {group('others', 'Shared with you', fromOthers)}
-      {deleted.length > 0 && (
-        <details>
-          <summary>Deleted ({deleted.length})</summary>
-          <ul>
-            {deleted.map(({ id, name }) => (
-              <li key={id} className="deleted">
-                <b>{name}</b>
-                <button type="button" aria-label={`Restore ${name}`} onClick={() => void run(() => window.duranva.server.restoreDrawing(id))}>
-                  Restore
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
+          {rows(loose, null)}
+        </>
       )}
     </>
   )

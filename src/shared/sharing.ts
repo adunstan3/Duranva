@@ -29,6 +29,8 @@ export interface DrawingInfo {
   readonly role: Role
   /** Where the person who asked put it among the others. Null if they never did. */
   readonly place: number | null
+  /** The names of all owners, also through folders. */
+  readonly owners: readonly string[]
 }
 
 export interface FolderInfo {
@@ -39,6 +41,7 @@ export interface FolderInfo {
   /** The folder it's in, if the person who asked can see that one. */
   readonly parent: string | null
   readonly place: number | null
+  readonly owners: readonly string[]
 }
 
 /** How a drawing on the server was before. */
@@ -130,6 +133,8 @@ export interface ServerApi {
   createDrawing(name: string, data: Uint8Array, folder: string | null): Promise<Answer<DrawingInfo>>
   renameDrawing(id: string, name: string): Promise<Answer<DrawingInfo>>
   moveDrawing(id: string, folder: string | null): Promise<Answer<null>>
+  /** As a file, how it is now. */
+  downloadDrawing(id: string): Promise<Answer<Uint8Array>>
   removeDrawing(id: string): Promise<Answer<null>>
   restoreDrawing(id: string): Promise<Answer<null>>
 
@@ -183,7 +188,7 @@ export interface ServerApi {
 /** Everything the page may ask of the server, and nothing else. */
 export const serverMethods = [
   'getStatus', 'signIn', 'signOut', 'searchPeople',
-  'listDrawings', 'createDrawing', 'renameDrawing', 'moveDrawing', 'removeDrawing', 'restoreDrawing',
+  'listDrawings', 'createDrawing', 'renameDrawing', 'downloadDrawing', 'moveDrawing', 'removeDrawing', 'restoreDrawing',
   'connect', 'send', 'disconnect', 'readPicture', 'addPicture',
   'listVersions', 'readVersion', 'saveVersion', 'nameVersion', 'removeVersion',
   'listComments', 'addComment', 'replyToComment', 'resolveComment', 'removeComment', 'listPeople', 'listMentions', 'seeMentions',
