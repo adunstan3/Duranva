@@ -53,12 +53,12 @@ export const memes: readonly Meme[] = [
   {
     id: 'no-yes', name: 'No, yes', keywords: 'reject approve prefer dislike like two panels', width: 600, height: 600,
     art: twoRows(person(130, 110, red, 'cross', 'M-32 62L-66 118M32 62L78 78L88 20', shortHair) + lines('M88 20L80 2M88 20L90 0M88 20L100 3', 5).replace('<path', '<path transform="translate(130 110)"') + person(130, 410, red, 'happy', 'M-32 62L-66 118M32 62L70 92L92 44', shortHair) + lines('M222 454V430M222 454L208 448', 6)),
-    words: [[300, 40, 280, 220, 'Writing the documentation', 34], [300, 340, 280, 220, '“The code explains itself”', 34]]
+    words: [[300, 40, 280, 220, 'The old way', 34], [300, 340, 280, 220, 'The better way', 34]]
   },
   {
     id: 'two-buttons', name: 'Two buttons', keywords: 'hard choice decision sweating', width: 600, height: 640,
     art: plain(0, 0, 600, 640, '#DCEAF4') + block(50, 40, 500, 230, grey, 14) + `<ellipse cx="180" cy="216" rx="58" ry="24" fill="#8F2F22"/><ellipse cx="180" cy="204" rx="58" ry="24" fill="${red}"/><ellipse cx="420" cy="216" rx="58" ry="24" fill="#8F2F22"/><ellipse cx="420" cy="204" rx="58" ry="24" fill="${red}"/>` + person(300, 420, blue, 'shocked', 'M-32 62L-90 40L-104 -40M32 62L52 20L38 2', shortHair) + area('M352 372Q344 386 352 392Q360 386 352 372Z', blue) + area('M246 380Q238 394 246 400Q254 394 246 380Z', blue) + area('M362 410Q354 424 362 430Q370 424 362 410Z', blue),
-    words: [[75, 60, 210, 110, 'Fix the bug', 26], [315, 60, 210, 110, 'Call it a feature', 26], [100, 560, 400, 60, 'Me, an hour before the demo', 28]]
+    words: [[75, 60, 210, 110, 'One option', 26], [315, 60, 210, 110, 'The other option', 26], [150, 560, 300, 60, 'Me', 32]]
   },
   {
     id: 'looking-back', name: 'Looking back', keywords: 'distracted tempted new shiny three people', width: 800, height: 480,
