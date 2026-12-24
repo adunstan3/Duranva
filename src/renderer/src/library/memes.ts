@@ -81,12 +81,12 @@ export const memes: readonly Meme[] = [
   {
     id: 'convince-me', name: 'Convince me', keywords: 'change my mind table sign opinion debate', width: 760, height: 520,
     art: plain(0, 0, 760, 520, '#D5E8D0') + plain(0, 380, 760, 140, '#B9CDB2') + block(88, 200, 24, 180, '#A9774A') + ball(100, 140, 74, '#7FAE7B') + person(230, 170, blue, 'smug', 'M-32 62L-50 128M32 62L70 104L36 130', shortHair) + block(120, 300, 560, 26, '#A9774A', 4) + lines('M160 326V480M640 326V480', 9) + block(300, 310, 340, 150, '#FFFFFF', 4) + block(410, 262, 34, 38, '#FFFFFF', 4) + lines('M444 270Q462 272 444 290', 4),
-    words: [[312, 320, 316, 90, 'This meeting could have been an email', 26], [312, 408, 316, 44, 'Convince me I’m wrong', 22]]
+    words: [[312, 320, 316, 90, 'An opinion', 30], [312, 408, 316, 44, 'Convince me I’m wrong', 22]]
   },
   {
     id: 'all-fine', name: 'Everything is fine', keywords: 'this is fine fire burning room calm robot', width: 760, height: 480,
     art: plain(0, 0, 760, 480, '#F7C873') + plain(0, 390, 760, 90, '#C98A4B') + block(560, 50, 110, 90, '#DCEAF4') + [[60, 400, 1.7], [160, 400, 1.1], [600, 400, 1.3], [700, 400, 2]].map(([x, y, s]) => flame(x!, y!, s!)).join('') + block(290, 220, 120, 150, grey, 14) + block(280, 110, 140, 100, '#EDF2F5', 22) + lines('M350 110V84') + dot(350, 80, 8, red) + dot(322, 152, 8) + dot(378, 152, 8) + lines('M326 180Q350 196 374 180', 5) + lines('M410 260L456 290L470 264', 8) + block(440, 296, 170, 16, '#A9774A', 3) + lines('M525 312V420M490 420H560', 9) + block(462, 256, 34, 38, '#FFFFFF', 4) + lines('M496 264Q514 268 496 284', 4) + lines('M320 370V420M380 370V420', 9) + `<path d="M120 60Q170 20 230 48T360 40T480 56" fill="none" stroke="#8A8178" stroke-width="12"/>`,
-    words: [[110, 425, 540, 50, 'We’re still on schedule.', 32]]
+    words: [[110, 425, 540, 50, 'Everything is fine.', 32]]
   },
   {
     id: 'last-exit', name: 'Sudden exit', keywords: 'exit ramp highway car swerve left turn', width: 640, height: 640,
@@ -104,24 +104,9 @@ export const memes: readonly Meme[] = [
     words: [[180, 350, 190, 50, 'Me', 28], [400, 220, 170, 70, 'A rough guess', 24], [60, 470, 580, 70, 'Is this a firm deadline?', 34]]
   },
   {
-    id: 'expectation', name: 'Expectation, reality', keywords: 'plan versus result disappointment rocket', width: 760, height: 460,
-    art: plain(0, 0, 380, 460, '#CFE3F1') + plain(380, 0, 380, 460, '#E3DDD3') + area('M190 90C226 130 230 190 226 260H154C150 190 154 130 190 90Z', '#FFFFFF') + area('M154 210L122 270V296L156 262ZM226 210L258 270V296L224 262Z', red) + ball(190, 176, 18, blue) + area('M168 264H212L190 340Z', '#F0883E') + `<g transform="translate(570 270) rotate(68)">${area('M0 -90C36 -50 40 10 36 80H-36C-40 10 -36 -50 0 -90Z', '#EDEDED')}${area('M36 30L68 90V116L34 82Z', red)}${ball(0, -4, 18, grey)}${lines('M-20 40L0 56L-12 74', 4)}</g>` + `<path d="M470 190Q450 160 478 140T470 90M520 170Q500 140 528 120" fill="none" stroke="#8A8178" stroke-width="9"/>` + lines('M430 340H730', 5) + lines('M380 0V460'),
-    words: [[20, 20, 340, 50, 'Expectation', 32], [400, 20, 340, 50, 'Reality', 32], [20, 370, 340, 80, 'A two-week project', 26], [400, 370, 340, 80, 'Week 14', 26]]
-  },
-  {
-    id: 'same-thing', name: 'They’re the same', keywords: 'same picture compare difference identical', width: 700, height: 640,
-    art: plain(0, 0, 700, 640, '#EDEFF1') + `<g transform="rotate(-4 190 160)">${block(50, 50, 280, 220, '#FFFFFF')}</g><g transform="rotate(4 510 160)">${block(370, 50, 280, 220, '#FFFFFF')}</g>` + plain(0, 320, 700, 320, '#CFE3F1') + lines('M0 320H700') + person(350, 430, green, 'smug', 'M-32 62L-60 124M32 62L60 124', longHair),
-    words: [[70, 80, 240, 160, '“Nearly done”', 30], [390, 80, 240, 160, '“Not started”', 30], [90, 565, 520, 60, 'They’re the same thing.', 32]]
-  },
-  {
-    id: 'top-bottom', name: 'Top and bottom', keywords: 'classic caption reaction facepalm success', width: 600, height: 600,
-    art: Array.from({ length: 16 }, (_, i) => {
-      // Rays that meet the edges and the corners of the square.
-      const corners = ['300 0', '450 0', '600 0', '600 150', '600 300', '600 450', '600 600', '450 600', '300 600', '150 600', '0 600', '0 450', '0 300', '0 150', '0 0', '150 0', '300 0']
-      const corner = (n: number) => corners[n]!
-      return `<path d="M300 300L${corner(i)}L${corner(i + 1)}Z" fill="${i % 2 ? '#2F6E9E' : '#4C90C2'}" stroke="none"/>`
-    }).join('') + person(300, 260, yellow, 'happy', 'M-32 62L-86 46L-94 -24M32 62L86 46L94 -24', shortHair),
-    words: [[30, 20, 540, 100, 'IT WORKS ON MY COMPUTER', 38, '#FFFFFF'], [30, 480, 540, 100, 'SO WE’RE SHIPPING MY COMPUTER', 32, '#FFFFFF']]
+    id: 'same-thing', name: 'They’re the same', keywords: 'same picture compare difference identical corporate', width: 700, height: 730,
+    art: plain(0, 0, 700, 730, '#EDEFF1') + `<g transform="translate(0 90)"><g transform="rotate(-4 190 160)">${block(50, 50, 280, 220, '#FFFFFF')}</g><g transform="rotate(4 510 160)">${block(370, 50, 280, 220, '#FFFFFF')}</g>` + plain(0, 320, 700, 320, '#CFE3F1') + lines('M0 320H700') + person(350, 430, green, 'smug', 'M-32 62L-60 124M32 62L60 124', longHair) + '</g>',
+    words: [[30, 14, 640, 90, 'Corporate needs you to find the difference between these two pictures', 30], [70, 170, 240, 160, '“Nearly done”', 30], [390, 170, 240, 160, '“Not started”', 30], [90, 655, 520, 60, 'They’re the same thing.', 32]]
   },
   {
     id: 'dominoes', name: 'Small start, big end', keywords: 'domino effect consequence chain reaction', width: 800, height: 460,
@@ -162,9 +147,9 @@ export const memes: readonly Meme[] = [
     words: [[60, 20, 520, 70, 'TRADE OFFER', 46, '#FFFFFF'], [15, 140, 200, 60, 'I get:', 28, '#FFFFFF'], [425, 140, 200, 60, 'You get:', 28, '#FFFFFF'], [15, 210, 200, 180, 'Your help', 28, '#FFFFFF'], [425, 210, 200, 180, 'My thanks', 28, '#FFFFFF'], [60, 540, 520, 70, 'Do we have a deal?', 30, '#FFFFFF']]
   },
   {
-    id: 'bell-curve', name: 'Three opinions', keywords: 'bell curve beginner expert middle overthinking normal distribution', width: 800, height: 540,
-    art: plain(0, 0, 800, 540, '#FFFFFF') + area('M40 440C200 440 260 170 400 170C540 170 600 440 760 440Z', '#CFE3F1') + lines('M40 440H760') + `<path d="M230 440V340M570 440V340" fill="none" stroke-width="3" stroke-dasharray="8 8"/>` + `<g transform="translate(120 360)">${ball(0, 0, 40, skin)}${faces.happy}</g><g transform="translate(400 280)">${ball(0, 0, 44, skin)}${faces.cross}${lines('M-24 -8H-2M2 -8H24M-2 -8H2', 3)}${area('M30 -26Q22 -14 30 -8Q38 -14 30 -26Z', blue)}</g><g transform="translate(680 360)">${area('M-46 60Q-60 -56 0 -56Q60 -56 46 60Z', '#5A4B9A')}${ball(0, 0, 38, skin)}${faces.smug}</g>`,
-    words: [[20, 220, 210, 90, 'Just use a table', 26], [220, 30, 360, 120, 'No! You need three tools and a dashboard!', 26], [570, 220, 210, 90, 'Just use a table', 26], [40, 455, 180, 60, 'Beginner', 24], [310, 455, 180, 60, 'In between', 24], [580, 455, 180, 60, 'Expert', 24]]
+    id: 'bell-curve', name: 'Three opinions', keywords: 'bell curve beginner expert middle overthinking normal distribution', width: 800, height: 470,
+    art: plain(0, 0, 800, 470, '#FFFFFF') + area('M40 440C200 440 260 170 400 170C540 170 600 440 760 440Z', '#CFE3F1') + lines('M40 440H760') + `<path d="M230 440V340M570 440V340" fill="none" stroke-width="3" stroke-dasharray="8 8"/>` + `<g transform="translate(120 360)">${ball(0, 0, 40, skin)}${faces.happy}</g><g transform="translate(400 280)">${ball(0, 0, 44, skin)}${faces.cross}${lines('M-24 -8H-2M2 -8H24M-2 -8H2', 3)}${area('M30 -26Q22 -14 30 -8Q38 -14 30 -26Z', blue)}</g><g transform="translate(680 360)">${area('M-46 60Q-60 -56 0 -56Q60 -56 46 60Z', '#5A4B9A')}${ball(0, 0, 38, skin)}${faces.smug}</g>`,
+    words: [[20, 220, 210, 90, 'Just use a table', 26], [220, 30, 360, 120, 'No! You need three tools and a dashboard!', 26], [570, 220, 210, 90, 'Just use a table', 26]]
   },
   {
     id: 'balloon', name: 'Held back', keywords: 'running away balloon catch stopped goal reach pink', width: 640, height: 760,
@@ -174,7 +159,7 @@ export const memes: readonly Meme[] = [
   {
     id: 'next-door', name: 'Who is next?', keywords: 'doors grim reaper knocking one after another replaced', width: 800, height: 480,
     art: plain(0, 0, 800, 480, '#EFE6D2') + plain(0, 390, 800, 90, '#C9A27A') + lines('M0 390H800') + [30, 210, 390].map((x) => block(x, 110, 130, 280, '#5B4636') + area(`M${x} 110L${x + 44} 136V416L${x} 390Z`, '#B98258') + area(`M${x + 60} 390Q${x + 90} 366 ${x + 124} 390L${x + 140} 430Q${x + 100} 446 ${x + 66} 426Z`, '#B3423A')).join('') + block(620, 110, 140, 280, '#B98258') + dot(640, 260, 7, yellow) + `<g transform="translate(560 230)">${area('M-46 190Q-60 -50 0 -56Q60 -50 46 190Z', '#2B3640')}${ball(0, 0, 26, '#FFFFFF')}${dot(-9, -3, 6)}${dot(10, -3, 6)}${lines('M30 70L66 40', 12)}${lines('M-44 190V-80', 7)}${area('M-44 -80Q10 -120 60 -80Q10 -98 -44 -64Z', grey)}</g>`,
-    words: [[20, 30, 150, 70, 'Paper maps', 22], [200, 30, 150, 70, 'Fax machines', 22], [380, 30, 150, 70, 'Phone books', 22], [610, 30, 170, 70, 'My old laptop', 22], [470, 330, 180, 50, 'Time', 26, '#FFFFFF']]
+    words: [[20, 30, 150, 70, 'The first', 24], [200, 30, 150, 70, 'The second', 24], [380, 30, 150, 70, 'The third', 24], [610, 30, 170, 70, 'The next one', 24], [470, 330, 180, 50, 'This', 26, '#FFFFFF']]
   },
   {
     id: 'panic-calm', name: 'Panic, calm, panic', keywords: 'worry relief three rows stress', width: 600, height: 720,
