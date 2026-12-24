@@ -246,11 +246,6 @@ export const memes: readonly Meme[] = [
     words: [[20, 320, 740, 90, '“It’s only a small change”', 34]]
   },
   {
-    id: 'same-hero', name: 'You? You!', keywords: 'pointing at each other identical twins same hero', width: 800, height: 580,
-    art: plain(0, 0, 800, 500, '#E3C9B8') + plain(0, 390, 800, 110, '#A9A0B5') + block(40, 90, 210, 230, '#3F4A54', 10) + ball(110, 330, 44, '#2B3640') + ball(110, 330, 18, grey) + block(660, 250, 120, 140, '#D9A862') + lines('M660 250L780 390M780 250L660 390', 5) + [[280, 1], [540, -1]].map(([x, s]) => `<g transform="translate(${x} 180) scale(${s} 1)">${area('M-26 120H26L40 270H12L0 170L-14 270H-42Z', '#4F79A6')}${area('M-26 40H26Q40 42 42 62L32 130H-32L-42 62Q-40 42 -26 40Z', green)}${lines('M-32 62L-54 96L-24 116M32 62L104 58', 11)}${area('M100 48L132 54L102 66Z', skin)}${ball(0, 0, 36, green)}${area('M-6 -12Q10 -22 22 -8Q12 6 -4 2ZM-32 -8Q-20 -20 -12 -10Q-14 2 -26 2Z', '#FFFFFF')}${area('M-4 54L10 64L2 72L12 88L-8 74L2 66Z', yellow)}</g>`).join(''),
-    words: [[165, 15, 230, 60, 'My notes', 28], [425, 15, 230, 60, 'Your notes', 28], [60, 505, 680, 70, 'Both wrong in the same way', 32]]
-  },
-  {
     id: 'more-excited', name: 'More and more excited', keywords: 'amazed reaction four rows levels chair glowing eyes', width: 640, height: 880,
     art: plain(0, 0, 640, 880, '#FFFFFF') + [0, 1, 2, 3].map((i) => `${plain(340, i * 220, 300, 220, ['#C9D3DA', '#B7C3CC', '#A6B4BF', red][i]!)}<g transform="translate(${490 - i * 4} ${i * 220 + 100 + i * 4}) rotate(${i === 2 ? -14 : 0}) scale(${1.3 + i * 0.16})">${block(-66, -10, 132, 110, '#3F4A54', 22)}${area('M-26 40H26Q40 42 46 62L50 90H-50L-46 62Q-40 42 -26 40Z', i === 3 ? '#B3423A' : '#A8977C')}${ball(0, 0, 36, i === 3 ? '#F2A39A' : skin)}${area('M-37 -4Q-40 -42 0 -42Q40 -42 37 -4Q24 -26 0 -24Q-24 -26 -37 -4Z', '#8A8178')}${i === 3 ? ball(-13, -4, 9, '#FFFFFF') + ball(13, -4, 9, '#FFFFFF') + lines('M-34 -4H8M-8 -4H34M-13 -24V16M13 -24V16', 2) : dot(-13, -4, 3 + i) + dot(13, -4, 3 + i)}${i === 0 ? lines('M-8 16H10', 4) : `<ellipse cx="0" cy="18" rx="${5 + i * 2}" ry="${3 + i * 4}" fill="#8F2F22"/>`}</g>`).join('') + lines('M0 220H640M0 440H640M0 660H640M340 0V880'),
     words: [[20, 20, 300, 180, 'It works', 32], [20, 240, 300, 180, 'On the first try', 32], [20, 460, 300, 180, 'On every computer', 32], [20, 680, 300, 180, 'And I know why', 32]]
