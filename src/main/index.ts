@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron'
 import icon from '../../branding/duranva-app-icon.ico?asset'
 import { channels } from '../shared/api'
+import { registerAgentHandlers } from './agents'
 import { registerConnectionHandlers } from './connection'
 import { registerDemoHandlers } from './demo'
 import { registerExportHandlers } from './export'
@@ -165,6 +166,7 @@ else {
     registerSubjectHandlers()
     registerRecordingHandlers(() => window)
     registerUpdateHandlers(() => window)
+    registerAgentHandlers(() => window)
     createWindow()
   })
   app.on('window-all-closed', () => app.quit())

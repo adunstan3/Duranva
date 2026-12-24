@@ -69,7 +69,7 @@ const equationSize = 32
 
 export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
-export type Dialog = 'export' | 'cutout' | 'marking' | 'marking-change' | 'online' | 'paste' | 'refused' | 'share' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
+export type Dialog = 'agents' | 'export' | 'cutout' | 'marking' | 'marking-change' | 'online' | 'paste' | 'refused' | 'share' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
 
 export interface NewImage {
   readonly asset: string
@@ -615,7 +615,8 @@ export class Editor {
     )
   }
 
-  private nextName(kind: string, others: readonly SceneElement[] = []): string {
+  /** A name that isn't taken, such as Rectangle 3. */
+  nextName(kind: string, others: readonly SceneElement[] = []): string {
     const label = kind.charAt(0).toUpperCase() + kind.slice(1)
     const numbers = [...elementsInOrder(this.state.scene), ...others]
       .filter((e) => e.name.startsWith(`${label} `))
@@ -1149,6 +1150,26 @@ export class Editor {
   distributeSelection(direction: Direction): void {
     this.setPreview(distributePatches(unitsIn(this.state.scene, this.editableSelection()), direction))
     this.commitPreview()
+  }
+
+  /** Adds elements that were made elsewhere, such as by an AI agent, as one step. Returns whether they were added. */
+  addElements(elements: readonly SceneElement[]): boolean {
+    const { scene } = this.state
+    const placed = elements.filter((e) => !e.parent).map((e) => e.id)
+    return this.commit(elements.map((element, i) => ({ type: 'add', element, index: scene.order.length + i })), [], placed)
+  }
+
+  /** Changes elements as one step. Returns whether they were changed. */
+  changeElements(patches: Patches): boolean {
+    const before = this.state.scene
+    this.setPreview(patches)
+    this.commitPreview()
+    return this.state.scene !== before
+  }
+
+  /** Removes elements as one step, with everything in them. */
+  removeElements(ids: readonly ElementId[]): boolean {
+    return this.commit(removeOperations(this.state.scene, ids), [])
   }
 
   // Selection and tools

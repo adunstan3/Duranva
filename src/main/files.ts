@@ -37,7 +37,7 @@ export async function writeSafely(path: string, data: Uint8Array | string): Prom
   }
 }
 
-const describe = async (path: string): Promise<FileInfo> => ({
+export const describe = async (path: string): Promise<FileInfo> => ({
   path,
   name: basename(path, extname(path)),
   modified: (await stat(path)).mtimeMs

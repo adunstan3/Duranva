@@ -15,7 +15,7 @@ export function ToolsMenu() {
       </button>
       {open && (
         <div className="popover tools-menu" role="menu" aria-label="Tools">
-          {toolCommands.map((command) => (
+          {toolCommands.filter(({ label }) => label !== 'AI agents' || window.duranva.agents).map((command) => (
             <button
               key={command.label}
               type="button"
