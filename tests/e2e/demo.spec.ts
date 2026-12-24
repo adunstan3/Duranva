@@ -6,9 +6,11 @@ import { closeDialog, goHome, invite, openShared, refresh, share, sharedIn } fro
 
 // This computer stands in for the network, because Windows would ask about a real one.
 const test = base.extend({ startAtHome: true, environment: { DURANVA_DEMO_NETWORK: '127.0.0.1,tester.example' } })
+// Starting a demo makes about 100 drawings.
+test.setTimeout(120_000)
 const demoOf = (page: Page) => page.getByRole('region', { name: 'Demo for testers' })
 const signIn = async (page: Page, name: string) => {
-  await page.getByRole('button', { name: `Sign in as ${name}` }).click()
+  await page.getByRole('button', { name: `Sign in as ${name}` }).click({ timeout: 40_000 })
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
 }
 const shareWithBob = async (page: Page) => {
@@ -26,7 +28,7 @@ test('testers on two computers work together in a demo', async ({ launch, folder
   await expect(demoOf(host)).toContainText("isn't encrypted")
   await host.screenshot({ path: testInfo.outputPath('before.png') })
   await demoOf(host).getByRole('button', { name: 'Start a demo' }).click()
-  await expect(demoOf(host)).toContainText('Others on your network can join', { timeout: 20_000 })
+  await expect(demoOf(host)).toContainText('Others on your network can join', { timeout: 40_000 })
   const address = /http:\/\/127\.0\.0\.1:\d+/.exec((await demoOf(host).textContent())!)![0]
 
   // Only somewhere nearby, and only where there is a demo.
@@ -56,15 +58,13 @@ test('testers on two computers work together in a demo', async ({ launch, folder
   await demoOf(host).getByRole('button', { name: 'Stop the demo' }).click()
   await expect(demoOf(host).getByRole('button', { name: 'Start a demo' })).toBeVisible()
   await expect(sharedIn(host)).toHaveCount(0)
-  // It can start again, with nothing in it.
+  // It can start again, without what was made before.
   await demoOf(host).getByRole('button', { name: 'Start a demo' }).click()
   await signIn(host, 'Alice Archer')
   await expect(sharedIn(host)).not.toContainText('Radar plan')
 })
 
 test('a browser on another computer takes part, without encryption', async ({ launch, folder }) => {
-  // Removing a background takes a while on a slow computer.
-  test.setTimeout(60_000)
   const host = await firstPage(await launch(`--user-data-dir=${join(folder, 'host')}`))
   await demoOf(host).getByRole('checkbox', { name: 'Let others on my network' }).check()
   await demoOf(host).getByRole('button', { name: 'Start a demo' }).click()
@@ -104,11 +104,39 @@ test('a demo for one computer says so, and can start again for others', async ({
   const choice = (await demo.getByRole('checkbox', { name: 'Let others on my network' }).boundingBox())!
   expect(choice.y).toBeLessThan((await demo.getByRole('button', { name: 'Start a demo' }).boundingBox())!.y)
   await demo.getByRole('button', { name: 'Start a demo' }).click()
-  await expect(demo).toContainText('Only this computer can use this demo', { timeout: 20_000 })
+  await expect(demo).toContainText('Only this computer can use this demo', { timeout: 40_000 })
   await signIn(page, 'Alice Archer')
   await page.screenshot({ path: testInfo.outputPath('alone.png') })
   await demo.getByRole('button', { name: 'Start again so others can join' }).click()
-  await expect(demo).toContainText('Others on your network can join', { timeout: 20_000 })
+  await expect(demo).toContainText('Others on your network can join', { timeout: 40_000 })
   await expect(demo).not.toContainText('Only this computer')
   await signIn(page, 'Bob Baker')
+})
+
+test('a demo comes with the work of a small company, which is easy to find your way in', async ({ launch, folder }, testInfo) => {
+  const page = await firstPage(await launch(`--user-data-dir=${join(folder, 'host')}`))
+  await demoOf(page).getByRole('button', { name: 'Start a demo' }).click()
+  await signIn(page, 'Bob Baker')
+  const shared = sharedIn(page)
+  const lately = shared.getByRole('region', { name: 'Changed lately' })
+  await expect(lately.getByRole('listitem')).toHaveCount(5)
+  await expect(lately).toContainText('Start here')
+
+  // Folders are closed at first, and stay how they were left.
+  const folderOf = shared.getByRole('region', { name: 'Folder Harbor Watch' })
+  await expect(folderOf.getByRole('listitem')).toHaveCount(0)
+  await folderOf.getByRole('button', { name: /^Harbor Watch/ }).click()
+  await expect(folderOf.getByRole('listitem')).toHaveCount(10)
+  await expect(shared.getByRole('region', { name: 'Folder Sales and Briefings' })).toHaveCount(0)
+  await page.screenshot({ path: testInfo.outputPath('folders.png') })
+
+  await shared.getByRole('searchbox', { name: 'Find a shared drawing' }).fill('drone battery')
+  await expect(shared.getByRole('status')).toHaveText(/^Nothing found/)
+  await shared.getByRole('searchbox').fill('harbor coverage')
+  await expect(shared.getByRole('listitem')).toHaveCount(1)
+  await openShared(page, 'Harbor Watch - Radar coverage')
+  await expect(shapes(page).first()).toBeVisible()
+  await expect(page.locator('.canvas')).toContainText('North radar')
+  await goHome(page)
+  await expect(folderOf.getByRole('listitem')).toHaveCount(10)
 })

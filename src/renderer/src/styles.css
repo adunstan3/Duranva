@@ -1167,7 +1167,41 @@ input.document-name {
 }
 
 .shared-folder .shared-heading {
-  margin-top: 20px;
+  margin-top: 12px;
+}
+
+.shared-heading .group-name {
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.shared-heading .group-name small {
+  margin-left: 4px;
+  font-weight: normal;
+  opacity: 0.75;
+}
+
+.shared-tools {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 20px;
+}
+
+.shared-tools input {
+  flex: 1;
+}
+
+.shared-tools input,
+.shared-tools select {
+  padding: 8px 10px;
+  border: 1px solid var(--fieldLine);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
 }
 
 .shared-heading button,

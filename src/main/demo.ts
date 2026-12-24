@@ -10,7 +10,8 @@ import { connectTo } from './server'
  * has to go before the final version. The server plan lists everything that belongs to it.
  */
 
-const timeToStart = 30_000
+/** Making all the drawings takes a while on a slow computer. */
+const timeToStart = 90_000
 const timeToAnswer = 5000
 
 let state: DemoState = { status: 'off' }
@@ -35,6 +36,7 @@ function launch(names: readonly string[]): Promise<string> {
       ...process.env,
       DURANVA_SERVER_DATA: '',
       DURANVA_SERVER_ACCEPTED: 'UNCLASSIFIED',
+      DURANVA_SERVER_SAMPLES: '1',
       DURANVA_SERVER_MODELS: join(root, 'out/main/chunks'),
       DURANVA_SERVER_NAMES: names.join(','),
       DURANVA_SERVER_HOST: isShared && !pretended ? '0.0.0.0' : '127.0.0.1',

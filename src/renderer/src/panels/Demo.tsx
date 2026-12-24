@@ -41,7 +41,7 @@ export function Demo() {
       <h2>Demo for testers</h2>
       {state.status === 'off' && (
         <>
-          <p>Try working on a drawing together, with made-up people. Use only made-up drawings. Everything in the demo is deleted when it ends.</p>
+          <p>Try Duranva as part of a small made-up company, with project folders, about 100 drawings and people to share them with. Starting it can take half a minute. Use only made-up drawings. Everything in the demo is deleted when it ends.</p>
           <label>
             <input type="checkbox" checked={isShared} onChange={(event) => setShared(event.target.checked)} />
             Let others on my network join the demo I start
@@ -77,7 +77,7 @@ export function Demo() {
       )}
       {state.status === 'running' && (
         <>
-          <p>The demo is running on this computer. Choose who to be under Shared drawings, then open the website to be someone else at the same time.</p>
+          <p>The demo is running on this computer. Choose who to be under Shared drawings, and begin with the drawing “Start here”. Open the website to be someone else at the same time.</p>
           {state.invitations.length > 0 ? (
             <>
               <p>

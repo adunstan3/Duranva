@@ -4,7 +4,7 @@ import type { People, Person } from '../people'
 import { Problem } from '../problem'
 
 /** For tests and demos. Nothing outside this folder may import it, so that it can't end up on the real server. */
-export const madeUpPeople: readonly Person[] = ['Alice Archer', 'Bob Baker', 'Carol Carter', 'Dave Dixon'].map((name) => {
+export const madeUpPeople: readonly Person[] = ['Alice Archer', 'Bob Baker', 'Carol Carter', 'Dave Dixon', 'Erin Ellis', 'Frank Foster'].map((name) => {
   const id = name.split(' ')[0]!.toLowerCase()
   return { id, name, email: `${id}@example.com` }
 })

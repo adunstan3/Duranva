@@ -9,7 +9,7 @@ import process from 'node:process'
 
 const electron = createRequire(import.meta.url)('electron')
 const folder = mkdtempSync(join(tmpdir(), 'duranva-demo-'))
-const server = spawn(process.execPath, ['dist/local-server/main.mjs'], { env: { ...process.env, DURANVA_SERVER_PORT: '0', DURANVA_SERVER_DATA: '' }, stdio: ['ignore', 'pipe', 'inherit'] })
+const server = spawn(process.execPath, ['dist/local-server/main.mjs'], { env: { ...process.env, DURANVA_SERVER_PORT: '0', DURANVA_SERVER_DATA: '', DURANVA_SERVER_SAMPLES: '1' }, stdio: ['ignore', 'pipe', 'inherit'] })
 const address = await new Promise((resolve, reject) => {
   server.stdout.on('data', (text) => {
     const found = /http:\/\/[\d.:]+\d/.exec(String(text))
