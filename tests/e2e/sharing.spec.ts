@@ -47,6 +47,30 @@ test('two people work on a drawing at the same time', async ({ enter }, testInfo
   await expect(shapes(bob.page)).toHaveCount(1)
 })
 
+test("someone else's outline follows what is dragged", async ({ enter }, testInfo) => {
+  const { alice, bob } = await together(enter)
+  // Both have the same shape selected.
+  await shapes(bob.page).first().click()
+  const outline = alice.page.locator('[data-person=bob] .their-selection')
+  await expect(outline).toHaveCount(1)
+  const shape = shapes(alice.page).first()
+  const distance = async () => {
+    const [mine, theirs] = [(await shape.boundingBox())!, (await outline.boundingBox())!]
+    return Math.max(Math.abs(mine.x - theirs.x), Math.abs(mine.y - theirs.y))
+  }
+  const start = (await shape.boundingBox())!
+  const [x, y] = [start.x + start.width / 2, start.y + start.height / 2]
+  await alice.page.mouse.move(x, y)
+  await alice.page.mouse.down()
+  await alice.page.mouse.move(x + 120, y + 90, { steps: 6 })
+  expect((await shape.boundingBox())!.x).toBeGreaterThan(start.x + 100)
+  expect(await distance()).toBeLessThan(8)
+  await alice.page.screenshot({ path: testInfo.outputPath('dragging.png') })
+  await alice.page.mouse.up()
+  expect(await distance()).toBeLessThan(8)
+  await expect.poll(async () => (await bob.page.locator('[data-person=alice] .their-selection').count())).toBe(1)
+})
+
 test('what someone is doing survives what others do', async ({ enter }) => {
   const { alice, bob } = await together(enter)
   // Both type in the same shape.
