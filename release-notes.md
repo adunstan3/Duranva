@@ -1,9 +1,7 @@
-# 0.3.13
+# 0.3.14
 
-- The home screen has tabs: everything together, shared with you, local files and deleted drawings.
-- Click a column heading to sort by name, owner, classification or date. Click again to turn the order around.
-- A new column shows who owns each shared file and folder.
-- Folders show the highest classification of what's inside them.
-- Select several files with Shift or Ctrl to share, download, duplicate, move or delete them all at once.
-- Download or duplicate a shared drawing without opening it.
-- The bar at the top is smaller, with your name and notifications on the right.
+- Adding a legend moves the view to it if it would be out of sight.
+- The outline around what someone else has selected turns with the shape.
+- The joke templates have new words and a new order, and a few are gone.
+- Joke templates aren't selected when you add them. Click one to select it.
+- Folders on the home screen no longer show how many items are inside.
