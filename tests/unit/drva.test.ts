@@ -22,3 +22,12 @@ it('explains files it cannot read', () => {
   expect(() => decodeDrawing(file({ format: 'other', version: 1 }))).toThrow('damaged')
   expect(() => decodeDrawing(file({ format: 'duranva', version: 99 }))).toThrow('newer version')
 })
+
+it('gives everything in a drawing from before classifications the same as in a new one', () => {
+  const editor = new Editor()
+  editor.addShape('rectangle', { x: 0, y: 0, width: 10, height: 20 })
+  const { scene } = editor.getState()
+  const elements = scene.order.map((id) => ({ ...scene.elements[id], marking: undefined }))
+  const read = decodeDrawing(file({ format: 'duranva', version: 1, elements, settings: {} }))
+  expect(read.elements[scene.order[0]!]).toStrictEqual(scene.elements[scene.order[0]!])
+})

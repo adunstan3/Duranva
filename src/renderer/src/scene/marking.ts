@@ -94,7 +94,8 @@ export const sectionsAbove = (scene: Scene, marking: Marking, custom: readonly C
 
 /** The first classification that a change brings into a drawing, out of those that need attention. */
 export function markingAdded(before: Scene, after: Scene, needsAttention: (marking: Marking) => boolean): Marking | null {
-  const used = (scene: Scene) => [scene.settings.marking, ...Object.values(scene.elements).map((e) => e.marking)].filter((m) => m !== null)
+  // Shared drawings from before 0.3.10 can have elements without the property.
+  const used = (scene: Scene) => [scene.settings.marking, ...Object.values(scene.elements).map((e) => e.marking)].filter((m) => !!m)
   const known = used(before)
   return used(after).find((m) => needsAttention(m) && !known.some((other) => isSameText(m, other))) ?? null
 }
