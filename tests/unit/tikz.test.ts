@@ -167,3 +167,21 @@ it('writes documents that stand alone, with brackets that match', async () => {
   expect(readTikz(code).skipped).toEqual([])
   expect(readTikz(code).elements.filter((e) => e.kind === 'rectangle').map((e) => e.text)).toEqual(['A', 'B', '1', '2'])
 })
+
+it('writes signs, dashes and tight shapes in a way that LaTeX can typeset', async () => {
+  const words = 'a -- b --- √2 ∑ ✓ f₀ 10⁶ 2 − 1'
+  const box = { ...createElement('rectangle', { x: 0, y: 0, width: 400, height: 80 }, 'A'), text: words, strokeWidth: 2, strokeStyle: 'dashed' as const }
+  const tight = { ...createElement('diamond', { x: 500, y: 0, width: 100, height: 60 }, 'B'), text: 'Too\nmany\nlines', opacity: 0.5, strokeWidth: 2, strokeStyle: 'dotted' as const }
+  const code = await write(drawing(box, tight), true)
+  // Everything outside the usual fonts has a command.
+  expect([...code].filter((letter) => letter > '\u017f')).toEqual([])
+  expect(code).not.toContain('need XeLaTeX')
+  const { elements, skipped } = readTikz(code)
+  expect(skipped).toEqual([])
+  expect(elements[0]).toMatchObject({ text: words, strokeStyle: 'dashed' })
+  // A shape doesn't grow around words that don't fit. They're on top of it, and as faded.
+  expect(elements[1]).toMatchObject({ kind: 'diamond', text: '', strokeStyle: 'dotted' })
+  near([elements[1]!.width / cm, elements[1]!.height / cm], [100 / cm, 60 / cm])
+  expect(elements[2]).toMatchObject({ kind: 'text', text: 'Too\nmany\nlines', opacity: 0.5 })
+  expect(await write(drawing({ ...box, text: 'Київ' }))).toContain('% These letters need XeLaTeX or LuaLaTeX, and a font that has them: Київ')
+})
