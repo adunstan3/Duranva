@@ -4,6 +4,7 @@ import { decodeDrawing, encodeDrawing } from '../../src/renderer/src/document/dr
 import { Editor } from '../../src/renderer/src/editor/editor'
 import { dragCrop, dragEdge, fullImageBounds, slideImage } from '../../src/renderer/src/images/crop'
 import { flipPatch, flipTransform } from '../../src/renderer/src/images/flip'
+import { documentOf, picturesOf } from '../../src/renderer/src/live/change'
 import { createElement } from '../../src/renderer/src/scene/defaults'
 import { centreOf, rotatePoint } from '../../src/renderer/src/scene/geometry'
 import type { SceneElement } from '../../src/renderer/src/scene/model'
@@ -32,6 +33,19 @@ it('stores each picture once inside the drawing', async () => {
   expect(scene.order.map((id) => scene.elements[id]!.name)).toEqual(['Mast', 'Image 1'])
   expect(decodeDrawing(encodeDrawing(scene))).toEqual(scene)
   expect(getAsset(asset)!.bytes).toEqual(bytes('\x89PNG one'))
+})
+
+it('keeps what a picture was before its background went, in the file and on the server', async () => {
+  const [asset, uncut] = [(await addAsset(bytes('\x89PNG cut')))!, (await addAsset(bytes('\x89PNG whole')))!]
+  const editor = new Editor()
+  editor.addImages([{ asset: uncut, name: 'Mast', width: 100, height: 50 }])
+  const [id] = editor.getState().scene.order
+  editor.replaceImage(id!, asset, uncut)
+  const { scene } = editor.getState()
+  const found: string[] = []
+  expect(decodeDrawing(encodeDrawing(scene), { onPicture: (picture) => void found.push(picture) })).toEqual(scene)
+  expect(new Set(found)).toEqual(new Set([asset, uncut]))
+  expect(new Set(picturesOf(documentOf(scene)))).toEqual(new Set([asset, uncut]))
 })
 
 describe('cropping', () => {

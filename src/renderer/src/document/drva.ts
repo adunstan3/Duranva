@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Unzipped, type Zippable } from 'fflate'
-import { elementsInOrder, type Scene } from '../scene/model'
+import { elementsInOrder, picturesFor, type Scene } from '../scene/model'
 import { parseSettings } from '../scene/settings'
 import { parseVersions } from '../scene/versions'
 import { parseElements, sceneFromElements } from '../scene/validate'
@@ -18,8 +18,8 @@ export function encodeDrawing(scene: Scene, pictureOf: (id: string) => Asset | u
   const content = { format: 'duranva', version: formatVersion, settings: scene.settings, elements: elementsInOrder(scene) }
   const files: Zippable = { [entryName]: strToU8(JSON.stringify(content)) }
   const everything = [...content.elements, ...scene.settings.versions.flatMap((version) => version.elements)]
-  for (const id of new Set(everything.map((e) => e.asset))) {
-    const asset = id && pictureOf(id)
+  for (const id of new Set(everything.flatMap(picturesFor))) {
+    const asset = pictureOf(id)
     // Pictures are compressed already.
     if (asset) files[assetFileName(id, asset)] = [asset.bytes, { level: 0 }]
   }

@@ -69,7 +69,7 @@ const equationSize = 32
 
 export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
-export type Dialog = 'export' | 'marking' | 'marking-change' | 'online' | 'paste' | 'refused' | 'share' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
+export type Dialog = 'export' | 'cutout' | 'marking' | 'marking-change' | 'online' | 'paste' | 'refused' | 'share' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
 
 export interface NewImage {
   readonly asset: string
@@ -734,8 +734,9 @@ export class Editor {
     this.setTool('select')
   }
 
-  replaceImage(id: ElementId, asset: string): void {
-    this.setPreview({ [id]: { asset } })
+  /** Shows another picture in place of one, such as the same without its background. */
+  replaceImage(id: ElementId, asset: string, uncut: string | null): void {
+    this.setPreview({ [id]: { asset, uncut } })
     this.commitPreview()
   }
 

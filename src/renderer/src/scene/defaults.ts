@@ -100,6 +100,7 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     outline: '',
     equation: '',
     asset: null,
+    uncut: null,
     crop: { x: 0, y: 0, width: 1, height: 1 },
     flipX: false,
     flipY: false,

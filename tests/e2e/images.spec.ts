@@ -167,6 +167,35 @@ test('removes the background of an image', async ({ page }, testInfo) => {
   expect(side).toBeGreaterThan(0.9)
   await page.screenshot({ path: testInfo.outputPath('removed.png') })
 
+  // Paints a bit of sky back, and takes away a bit of the parcel.
+  const removed = (await image.getAttribute('href'))!
+  await page.getByRole('button', { name: 'Fix cutout' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Fix cutout' })
+  await expect(dialog.getByRole('button', { name: 'Done' })).toBeDisabled()
+  await expect(dialog.locator('.cutout')).toHaveAttribute('aria-busy', 'false')
+  const picture = (await dialog.locator('canvas').boundingBox())!
+  const paint = async (from: [number, number], to: [number, number]) => {
+    const [start, end] = [from, to].map(([x, y]) => [picture.x + x * picture.width, picture.y + y * picture.height] as const) as [[number, number], [number, number]]
+    await page.mouse.move(...start)
+    await page.mouse.down()
+    await page.mouse.move(...end, { steps: 5 })
+    await page.mouse.up()
+  }
+  await paint([0.03, 0.1], [0.1, 0.1])
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click()
+  await paint([0.45, 0.6], [0.55, 0.6])
+  await paint([0.7, 0.45], [0.7, 0.55])
+  await page.screenshot({ path: testInfo.outputPath('fixing.png') })
+  await dialog.getByRole('button', { name: 'Undo stroke' }).click()
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(image).not.toHaveAttribute('href', removed)
+  const [back, stillGone, gone, kept] = await opacityAt([[0.05, 0.1], [0.95, 0.95], [0.5, 0.6], [0.7, 0.5]])
+  expect([back! > 0.95, stillGone! < 0.05, gone! < 0.05, kept! > 0.9]).toEqual([true, true, true, true])
+  expect(await selection(page).boundingBox()).toEqual(box)
+  await page.keyboard.press('Control+z')
+  await expect(image).toHaveAttribute('href', removed)
+
   await page.keyboard.press('Control+z')
   await expect(image).toHaveAttribute('href', before)
 

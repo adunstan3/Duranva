@@ -25,6 +25,9 @@ export interface Attachment extends Point {
   readonly id: ElementId
 }
 
+/** The pictures that something needs, whether they show or not. */
+export const picturesFor = ({ asset, uncut }: Partial<Pick<SceneElement, 'asset' | 'uncut'>>): string[] => [asset, uncut].flatMap((id) => id ?? [])
+
 export const arrowHeads = ['none', 'triangle', 'open', 'circle', 'bar'] as const
 export type ArrowHead = (typeof arrowHeads)[number]
 export const arrowRoutes = ['straight', 'elbow', 'curved'] as const
@@ -109,6 +112,8 @@ export interface SceneElement extends ElementStyle {
   readonly hasTightBox: boolean
   /** The picture an image shows, stored alongside the drawing. */
   readonly asset: string | null
+  /** That picture before its background was removed, so that parts can be brought back. */
+  readonly uncut: string | null
   /**
    * The edge of a freeform, or of the part of an image that shows. An SVG path of M, L, C, Q and Z
    * commands, in fractions of the element's width and height. Empty means the whole box.
