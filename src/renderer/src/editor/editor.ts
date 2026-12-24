@@ -58,7 +58,7 @@ import { changeCells, tableHeight, writeInto, type CellPlace, type Cells } from 
 import { tidyPatches } from './tidy'
 import { countMatches, replaceMatches, type FindOptions } from './find'
 import { findMarks } from './findMarks'
-import { buildLegend, legendName } from './legend'
+import { isLegend, legendOperations, movedLegends, sectionAround } from './legend'
 import type { Connection } from '../arrows/connect'
 import { limitMove, settleOperations } from './bump'
 import { completePatches, solveArrow } from '../arrows/solve'
@@ -299,6 +299,12 @@ export class Editor {
       () => operations,
       (scene) => (isReplaced ? [] : settleOperations(before, scene)),
       (scene) => rehomeOperations(scene, placed),
+      (scene) => {
+        if (isReplaced) return []
+        const { operations, became } = movedLegends(before, scene)
+        selection = selection.map((id) => became.get(id) ?? id)
+        return operations
+      },
       (scene) => restructure(scene)
     ]
     let scene = before
@@ -1019,34 +1025,31 @@ export class Editor {
     this.insertCopies(own, isVisible ? offset : centred, false, raiseTo, isWarned)
   }
 
-  /** Adds a key to what's on the page, or replaces the one that's there. Returns whether there was anything to explain. */
+  /**
+   * Adds a key to the section that something is selected in, or else to the whole drawing. One that's
+   * there already is updated, and with nothing selected all of them are. Returns whether there was
+   * anything to explain.
+   */
   addLegend(): boolean {
-    const { scene, selection } = this.state
-    const page = selection
-      .flatMap((id) => [id, ...ancestorsOf(scene, id)])
-      .find((id) => scene.elements[id]!.kind === 'section')
-    const inside = page ? withDescendants(scene, [page]) : scene.order
-    const old = inside.find((id) => scene.elements[id]!.kind === 'group' && scene.elements[id]!.name === legendName)
-    const oldParts = new Set(old ? withDescendants(scene, [old]) : [])
-    const used = inside.filter((id) => !oldParts.has(id) && !isHidden(scene, id)).map((id) => scene.elements[id]!)
-
-    const visible = used.filter((e) => e.kind !== 'group')
-    const bounds = page ? scene.elements[page]! : unionBounds(visible.map(boundsOf))
-    if (!bounds) return false
-    const previous = old ? unionBounds(drawablesIn(scene, [old]).map(boundsOf)) : null
-    const corner = previous ?? { x: page ? bounds.x + 24 : bounds.x + bounds.width + 40, y: bounds.y + (page ? 40 : 0) }
-    const legend = buildLegend(used, corner, old ? drawablesIn(scene, [old]) : [])
-    if (!legend) return false
-    const removed = old ? removeOperations(scene, [old]) : []
-    const kept = applyOperations(scene, removed).scene
-    const adds = legend.map((element, i): Operation => ({
-      type: 'add',
-      element: element.parent === null ? { ...element, parent: page ?? null } : element,
-      index: kept.order.length + i
-    }))
-    const added = applyOperations(kept, adds).scene
-    this.commit([...removed, ...adds, ...restructure(added)], [legend[0]!.id])
-    if (this.state.scene.elements[legend[0]!.id]) this.glideIntoView(unionBounds(legend.filter((e) => e.kind !== 'group').map(boundsOf)))
+    const { selection } = this.state
+    let { scene } = this.state
+    const legends = scene.order.filter((id) => isLegend(scene, id))
+    const chosen = selection.flatMap((id) => [id, ...ancestorsOf(scene, id)])
+    const page = chosen.find((id) => scene.elements[id]!.kind === 'section') ?? null
+    const own = chosen.find((id) => isLegend(scene, id)) ?? legends.find((id) => sectionAround(scene, id) === page) ?? null
+    const wanted = selection.length === 0 && legends.length > 0 ? legends.map((old) => ({ section: sectionAround(scene, old), old })) : [{ section: page, old: own }]
+    const operations: Operation[] = []
+    const added = wanted.flatMap(({ section, old }) => {
+      const legend = legendOperations(scene, section, old)
+      if (!legend) return []
+      operations.push(...legend.operations)
+      scene = applyOperations(scene, legend.operations).scene
+      return [legend]
+    })
+    if (added.length === 0) return false
+    this.commit([...operations, ...restructure(scene)], added.map(({ id }) => id))
+    const [first] = added
+    if (added.length === 1 && this.state.scene.elements[first!.id]) this.glideIntoView(unionBounds(first!.elements.filter((e) => e.kind !== 'group').map(boundsOf)))
     return true
   }
 

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Editor } from '../../src/renderer/src/editor/editor'
 import { resizePatches, rotatePatches } from '../../src/renderer/src/editor/transform'
 import { boundsOf, centreOf, unionBounds, type Bounds, type Point } from '../../src/renderer/src/scene/geometry'
@@ -124,4 +124,72 @@ it('keeps its colours, title and rotation', () => {
   editor.addSymbol('antenna/loop', { x: 900, y: 900 })
   editor.addLegend()
   expect(part(editor, 'Loop')).toMatchObject({ textColor: '#D32F2F', rotation: 90 })
+})
+
+describe('in a section', () => {
+  const labels = (editor: Editor, legend: string) => elementsInOrder(editor.getState().scene).filter((e) => e.kind === 'text' && e.parent === legend).map((e) => e.text)
+  const legends = (editor: Editor) => elementsInOrder(editor.getState().scene).filter((e) => e.kind === 'group' && e.name === 'Legend')
+  /** A yagi in a section, and a loop outside of it. */
+  function drawing() {
+    const editor = new Editor()
+    editor.addShape('section', { x: 0, y: 0, width: 1000, height: 800 })
+    const section = editor.getState().selection[0]!
+    editor.addSymbol('antenna/yagi', { x: 700, y: 400 })
+    const yagi = editor.getState().selection[0]!
+    expect(editor.getState().scene.elements[yagi]!.parent).toBe(section)
+    editor.addSymbol('antenna/loop', { x: 2000, y: 400 })
+    return { editor, section, yagi, loop: editor.getState().selection[0]! }
+  }
+
+  it('explains only what is in there, and the whole drawing outside', () => {
+    const { editor, section, yagi, loop } = drawing()
+    editor.select([yagi])
+    editor.addLegend()
+    const [inside] = legends(editor)
+    expect(inside!.parent).toBe(section)
+    expect(labels(editor, inside!.id)).toEqual(['Legend', 'Yagi'])
+
+    // The one in the section is left alone, and what's in it isn't explained again.
+    editor.select([loop])
+    editor.addLegend()
+    expect(legends(editor).map((e) => [e.parent, ...labels(editor, e.id)])).toEqual([[section, 'Legend', 'Yagi'], [null, 'Legend', 'Loop', 'Yagi']])
+  })
+
+  it('updates each one for its own place when nothing is selected', () => {
+    const { editor, section, yagi, loop } = drawing()
+    for (const id of [yagi, loop]) {
+      editor.select([id])
+      editor.addLegend()
+    }
+    editor.addSymbol('antenna/parabolic-dish', { x: 700, y: 600 })
+    editor.select([])
+    editor.addLegend()
+    const all = legends(editor)
+    expect(all.map((e) => e.parent)).toEqual([section, null])
+    expect(all.map((e) => labels(editor, e.id).length)).toEqual([3, 4])
+    editor.undo()
+    expect(legends(editor).map((e) => labels(editor, e.id).length)).toEqual([2, 3])
+  })
+
+  it('changes along when it is moved in or out', () => {
+    const { editor, section } = drawing()
+    editor.addLegend()
+    const [outside] = legends(editor)
+    expect(labels(editor, outside!.id)).toEqual(['Legend', 'Loop', 'Yagi'])
+    const box = unionBounds(elementsInOrder(editor.getState().scene).filter((e) => e.parent === outside!.id).map(boundsOf))!
+    editor.moveSelection({ x: 100 - box.x, y: 100 - box.y })
+    const [inside] = legends(editor)
+    expect(inside!.parent).toBe(section)
+    expect(labels(editor, inside!.id)).toEqual(['Legend', 'Yagi'])
+    expect(editor.getState().selection).toEqual([inside!.id])
+    // One step to undo.
+    editor.undo()
+    expect(labels(editor, legends(editor)[0]!.id)).toEqual(['Legend', 'Loop', 'Yagi'])
+    expect(legends(editor)[0]!.parent).toBe(null)
+    editor.redo()
+    expect(labels(editor, legends(editor)[0]!.id)).toEqual(['Legend', 'Yagi'])
+    editor.select([legends(editor)[0]!.id])
+    editor.moveSelection({ x: 3000, y: 0 })
+    expect(labels(editor, legends(editor)[0]!.id)).toEqual(['Legend', 'Loop', 'Yagi'])
+  })
 })
