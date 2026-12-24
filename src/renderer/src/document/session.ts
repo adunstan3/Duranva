@@ -1,11 +1,13 @@
 import type { DuranvaApi, FileInfo, SaveRequest, SaveResult } from '../../../shared/api'
 import { fileMark, markedName } from '../../../shared/fileNames'
-import type { Answer, DrawingInfo } from '../../../shared/sharing'
-import type { Editor } from '../editor/editor'
+import type { DrawingInfo } from '../../../shared/sharing'
+import type { Editor, Limits } from '../editor/editor'
+import { LiveDrawing, type Link } from '../live/drawing'
+import type { FromServer } from '../live/messages'
 import { emptyScene, type Scene } from '../scene/model'
 import { defaultSettings } from '../scene/settings'
 import { refusalIn } from '../scene/marking'
-import { getServer } from './server'
+import { refreshServer } from './server'
 import { decodeDrawing, encodeDrawing, UnreadableFileError } from './drva'
 
 /** Where the open drawing is kept: in a file, on the server, or as a draft until the user picks one. */
@@ -15,7 +17,7 @@ type Location = { readonly file: FileInfo } | { readonly draftId: string } | { r
 export const locationName = (location: Location | null): string | null =>
   !location ? null : 'file' in location ? location.file.name : 'shared' in location ? location.shared.name : null
 
-export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'failed'
+export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'offline' | 'conflict' | 'failed'
 
 export interface SessionState {
   /** Null while the home screen is showing. */
@@ -24,12 +26,16 @@ export interface SessionState {
   readonly error: string | null
   /** Good news, shown for a few seconds. */
   readonly message: string | null
+  /** The connection to a shared drawing. */
+  readonly live: LiveDrawing | null
 }
 
 const autosaveDelay = 1500
 const messageTime = 6000
-/** Before trying again when the server can't be reached. */
-const retryDelay = 5000
+/** How long leaving a shared drawing can wait for the server. */
+const settleTime = 5000
+/** Between copies on this computer while the server can't be reached. */
+const rescueDelay = 1000
 
 const markOf = ({ settings }: Scene) => fileMark(settings.marking?.text)
 
@@ -37,10 +43,15 @@ const failed = (error: unknown) => ({ status: 'failed' as const, message: String
 
 /** Opens, saves and autosaves the drawing in the editor. */
 export class DocumentSession {
-  private state: SessionState = { location: null, status: 'saved', error: null, message: null }
+  private state: SessionState = { location: null, status: 'saved', error: null, message: null, live: null }
   private savedScene: Scene = emptyScene
   private lastSeen: Scene = emptyScene
   private timer: ReturnType<typeof setTimeout> | undefined
+  /** A copy on this computer of what the server doesn't have yet, in case the app stops. */
+  private rescue: { readonly id: string; readonly scene: Scene } | null = null
+  /** The shared drawing that's being opened, or that was opened last. */
+  private opening: LiveDrawing | null = null
+  private rescueTimer: ReturnType<typeof setTimeout> | undefined
   /** Saves run one at a time, in order. */
   private queue: Promise<unknown> = Promise.resolve()
   private readonly listeners = new Set<() => void>()
@@ -50,6 +61,9 @@ export class DocumentSession {
     private readonly api: DuranvaApi
   ) {
     editor.subscribe(() => this.onEdit())
+    api.onLive((key, message) => {
+      for (const live of new Set([this.live, this.opening])) live?.receive(key, message as FromServer)
+    })
   }
 
   readonly getState = (): SessionState => this.state
@@ -65,7 +79,8 @@ export class DocumentSession {
   }
 
   private get hasChanges(): boolean {
-    return this.state.location !== null && this.editor.getState().scene !== this.savedScene
+    const { location } = this.state
+    return location !== null && !('shared' in location) && this.editor.getState().scene !== this.savedScene
   }
 
   private onEdit(): void {
@@ -104,6 +119,7 @@ export class DocumentSession {
     clearTimeout(this.timer)
     return this.enqueue(async () => {
       const { location, status } = this.state
+      if (location && 'shared' in location) return this.settleShared()
       if (!location || !this.hasChanges) return true
       if (status === 'conflict' && !overwriteChanges) return false
       const { scene } = this.editor.getState()
@@ -117,26 +133,15 @@ export class DocumentSession {
           return this.markFailed(String(error))
         }
       }
-      if ('shared' in location) return this.saveShared(location.shared, scene, data, overwriteChanges, status === 'failed')
       const { path, name } = location.file
       return this.handleSave(await this.write({ path, suggestedName: name, data, overwriteChanges }), scene)
     })
   }
 
-  private async saveShared({ id, revision }: DrawingInfo, scene: Scene, data: Uint8Array, overwriteChanges: boolean, hadFailed: boolean): Promise<boolean> {
-    const answer = await this.api.server.saveDrawing(id, data, overwriteChanges ? null : revision).catch((error): Answer<DrawingInfo> => ({ ok: false, ...failed(error), status: 0 }))
-    if (answer.ok) {
-      // The reason it failed before is gone.
-      if (hadFailed) this.set({ error: null })
-      return this.markSaved(scene, { shared: answer.value })
-    }
-    if (answer.status === 409) {
-      this.set({ status: 'conflict' })
-      return false
-    }
-    this.markFailed(answer.message)
-    // It's often only a moment without a connection.
-    if (answer.status === 0) this.timer = setTimeout(() => void this.flush(), retryDelay)
+  /** Changes to a shared drawing are sent by themselves. This waits until they've arrived. */
+  private async settleShared(): Promise<boolean> {
+    if (!this.live || (await this.live.settle(settleTime))) return true
+    this.showLiveStatus(true)
     return false
   }
 
@@ -158,6 +163,12 @@ export class DocumentSession {
         return true
       }
       const saved = this.handleSave(result, scene)
+      if ('shared' in location && !saved) this.showLiveStatus()
+      if ('shared' in location && saved) {
+        this.closeLive()
+        this.set({ live: null, error: null })
+        this.editor.load(this.editor.getState().scene)
+      }
       if (saved && 'draftId' in location) await this.api.removeDraft(location.draftId, false)
       return saved
     })
@@ -170,11 +181,9 @@ export class DocumentSession {
     if (location && 'draftId' in location) return void (await this.saveAs(name.replace(/[\\/:*?"<>|]/g, '-')))
     if (!(await this.flush())) return
     if (location && 'shared' in location) {
+      // The new name arrives like everyone else's changes.
       const answer = await this.api.server.renameDrawing(location.shared.id, name)
-      if (!answer.ok) return this.set({ error: `This drawing couldn't be renamed. ${answer.message}` })
-      const { location: now } = this.state
-      // Saving can have gone on in the meantime.
-      if (now && 'shared' in now) this.set({ location: { shared: { ...now.shared, name: answer.value.name } } })
+      if (!answer.ok) this.set({ error: `This drawing couldn't be renamed. ${answer.message}` })
       return
     }
     await this.enqueue(async () => {
@@ -278,11 +287,94 @@ export class DocumentSession {
     else this.set({ error: "That draft couldn't be opened." })
   }
 
-  async openShared(id: string): Promise<void> {
-    if (!(await this.leave())) return
-    const answer = await this.api.server.readDrawing(id)
-    if (answer.ok) this.load(answer.value.data, { shared: answer.value.info })
-    else this.set({ error: `That drawing couldn't be opened. ${answer.message}` })
+  /** Returns why it couldn't be opened, if so. */
+  async openShared(id: string): Promise<string | null> {
+    if (!(await this.leave())) return this.state.error
+    const { server } = this.api
+    const link: Link = {
+      connect: (key, opening) => void server.connect(key, opening),
+      send: (key, message) => void server.send(key, message),
+      disconnect: (key) => void server.disconnect(key),
+      readPicture: server.readPicture,
+      addPicture: server.addPicture
+    }
+    const before = this.live
+    const live = new LiveDrawing(id, link, {
+      onScene: (scene) => this.editor.receive(scene),
+      onInfo: (shared) => {
+        this.set({ location: { shared } })
+        this.editor.setLimits(this.limitsOf(live))
+      },
+      onStatus: () => this.showLiveStatus(),
+      onRefused: (message) => this.set({ error: `Your last change was taken back. ${message}` }),
+      onEnded: (message) => void this.endShared(message)
+    })
+    this.opening = live
+    const problem = await live.open()
+    if (problem) {
+      this.opening = before
+      this.set({ error: `That drawing couldn't be opened. ${problem}` })
+      return problem
+    }
+    this.show({ shared: live.info }, live.scene, live)
+    return null
+  }
+
+  /** After signing in again. */
+  reconnect(): void {
+    this.live?.retryNow()
+  }
+
+  private get live(): LiveDrawing | null {
+    return this.state.live
+  }
+
+  private readonly limitsOf = ({ info, accepted }: LiveDrawing): Limits => ({ isReadOnly: info.role === 'viewer', accepted })
+
+  private showLiveStatus(isLeaving = false): void {
+    const { live } = this
+    if (!live) return
+    const isTrouble = !live.isStored && (live.isGivingTrouble || isLeaving)
+    const status = isTrouble ? 'failed' : live.isOffline ? 'offline' : live.isStored ? 'saved' : 'saving'
+    if (isTrouble) this.set({ status, error: `${live.problem ?? "The server doesn't answer."} Your changes will be sent once it does. Until then they're only on this computer.` })
+    // The reason it failed before is gone.
+    else if (status !== this.state.status) this.set({ status, ...(this.state.status === 'failed' ? { error: null } : {}) })
+    // The sign-in can have ended too.
+    if (live.isOffline) void refreshServer()
+    if (live.isStored) void this.forgetRescue()
+    else if (live.isOffline) this.rescueTimer ??= setTimeout(() => void this.keepRescue(), rescueDelay)
+  }
+
+  private async keepRescue(): Promise<void> {
+    this.rescueTimer = undefined
+    const { live } = this
+    if (!live || live.isStored || this.rescue?.scene === live.scene) return
+    this.rescue = { id: this.rescue?.id ?? crypto.randomUUID(), scene: live.scene }
+    await this.api.writeDraft(this.rescue.id, encodeDrawing(live.scene)).catch(this.report)
+  }
+
+  private async forgetRescue(): Promise<void> {
+    clearTimeout(this.rescueTimer)
+    this.rescueTimer = undefined
+    const { rescue } = this
+    this.rescue = null
+    if (rescue) await this.api.removeDraft(rescue.id, false).catch(this.report)
+  }
+
+  /** The drawing is gone for this person. What they hadn't sent yet becomes a drawing of their own. */
+  private async endShared(message: string): Promise<void> {
+    const { live } = this
+    if (!live) return
+    if (!live.hasUnsent) {
+      this.show(null, emptyScene)
+      return this.set({ error: message })
+    }
+    const { scene } = live
+    const draftId = this.rescue?.id ?? crypto.randomUUID()
+    this.rescue = null
+    await this.api.writeDraft(draftId, encodeDrawing(scene)).catch(this.report)
+    this.show({ draftId }, scene)
+    this.set({ error: `${message} Your latest changes couldn't be sent, so this is now a draft on this computer.` })
   }
 
   /** Puts a copy on the server and opens that. Returns why it couldn't, if so. */
@@ -294,9 +386,7 @@ export class DocumentSession {
     if (refusal) return refusal
     const data = encodeDrawing(scene)
     const answer = await this.api.server.createDrawing(name, data, folder)
-    if (!answer.ok) return answer.message
-    this.load(data, { shared: answer.value })
-    return null
+    return answer.ok ? this.openShared(answer.value.id) : answer.message
   }
 
   private load(data: Uint8Array, location: Location): void {
@@ -308,18 +398,21 @@ export class DocumentSession {
     }
   }
 
-  private show(location: Location | null, scene: Scene): void {
+  private show(location: Location | null, scene: Scene, live: LiveDrawing | null = null): void {
     clearTimeout(this.timer)
+    this.closeLive(live)
     this.savedScene = scene
     this.lastSeen = scene
-    this.set({ location, status: 'saved', error: null })
-    const server = getServer()
-    const isShared = location !== null && 'shared' in location
-    this.editor.load(scene, {
-      isReadOnly: isShared && location.shared.role === 'viewer',
-      // Without a list nothing new is allowed, because the server would refuse it anyway.
-      accepted: isShared ? (server.status === 'signed-in' ? server.accepted : []) : null
-    })
+    this.set({ location, status: 'saved', error: null, live })
+    if (live) this.editor.load(live.scene, this.limitsOf(live), live)
+    else this.editor.load(scene)
+  }
+
+  private closeLive(next: LiveDrawing | null = null): void {
+    this.live?.close()
+    this.opening = next
+    // Whatever it was for is stored elsewhere by now.
+    void this.forgetRescue()
   }
 
   /** Called as the window closes. Throws if the latest changes aren't safe. */

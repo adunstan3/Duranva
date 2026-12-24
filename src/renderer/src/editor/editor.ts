@@ -40,6 +40,8 @@ import {
 import { createMaster, pagesIn } from '../scene/masters'
 import { sceneOf, type Version } from '../scene/versions'
 import type { TypesetEquation } from '../equations/typeset'
+import { mergeText } from '../live/mergeText'
+import { LocalHistory, type History, type HistoryEntry } from './history'
 import { getPreferences } from './preferences'
 import { isOnline } from './connection'
 import { isAccepted, isHigher, isSensitive, markingAdded, sectionsAbove } from '../scene/marking'
@@ -135,11 +137,6 @@ interface HeldChange {
   readonly selection: readonly ElementId[]
 }
 
-interface HistoryEntry {
-  readonly undo: readonly Operation[]
-  readonly redo: readonly Operation[]
-}
-
 /** The longest side of a newly added symbol. */
 const symbolSize = 96
 
@@ -174,8 +171,9 @@ export class Editor {
     canUndo: false,
     canRedo: false
   }
-  private undoStack: HistoryEntry[] = []
-  private redoStack: HistoryEntry[] = []
+  private history: History = new LocalHistory()
+  /** How the element that's being typed in was at the start. */
+  private editedFrom: SceneElement | null = null
   private copiedStyle: SceneElement | null = null
   private readonly listeners = new Set<() => void>()
 
@@ -190,8 +188,8 @@ export class Editor {
     this.state = {
       ...this.state,
       ...changes,
-      canUndo: this.undoStack.length > 0,
-      canRedo: this.redoStack.length > 0
+      canUndo: this.history.canUndo,
+      canRedo: this.history.canRedo
     }
     // Whatever asks for it, a drawing that's only for looking at doesn't change.
     if (this.state.limits.isReadOnly) {
@@ -217,11 +215,27 @@ export class Editor {
   // Document
 
   /** Replaces the drawing and forgets the history of the previous one. */
-  load(scene: Scene, limits = noLimits): void {
-    this.undoStack = []
-    this.redoStack = []
+  load(scene: Scene, limits = noLimits, history: History = new LocalHistory()): void {
+    this.history = history
     this.set({ scene, limits, selection: [], tool: 'select', preview: {}, editing: null, dialog: null })
     this.zoomToFit()
+  }
+
+  /** Shows what others have changed, without getting in the way of what the user is doing. */
+  receive(scene: Scene): void {
+    const { preview, selection, pointedCell } = this.state
+    if (scene === this.state.scene) return
+    const isThere = (id: ElementId) => !!scene.elements[id]
+    this.set({
+      scene,
+      preview: Object.fromEntries(Object.entries(preview).filter(([id]) => isThere(id))),
+      selection: selection.every(isThere) ? selection : selection.filter(isThere),
+      pointedCell: pointedCell && isThere(pointedCell.id) ? pointedCell : null
+    })
+  }
+
+  setLimits(limits: Limits): void {
+    this.set({ limits })
   }
 
   /**
@@ -275,8 +289,7 @@ export class Editor {
   }
 
   private apply(scene: Scene, entry: HistoryEntry, selection: readonly ElementId[]): void {
-    this.undoStack.push(entry)
-    this.redoStack = []
+    this.history.record(this.state.scene, scene, entry)
     this.set({ scene, preview: {}, selection: selection.filter((id) => scene.elements[id]) })
   }
 
@@ -342,22 +355,17 @@ export class Editor {
   }
 
   undo(): void {
-    const entry = this.undoStack.pop()
-    if (!entry) return
-    this.redoStack.push(entry)
-    this.replay(entry.undo)
+    this.replay(this.state.limits.isReadOnly ? null : this.history.undo(this.state.scene))
   }
 
   redo(): void {
-    const entry = this.redoStack.pop()
-    if (!entry) return
-    this.undoStack.push(entry)
-    this.replay(entry.redo)
+    this.replay(this.state.limits.isReadOnly ? null : this.history.redo(this.state.scene))
   }
 
-  private replay(operations: readonly Operation[]): void {
-    const { scene } = applyOperations(this.state.scene, operations)
-    this.set({ scene, preview: {}, selection: this.state.selection.filter((id) => scene.elements[id]) })
+  private replay(scene: Scene | null): void {
+    if (scene) this.set({ scene, preview: {}, selection: this.state.selection.filter((id) => scene.elements[id]) })
+    // Whatever was left to undo can have been replaced by others.
+    else this.set({})
   }
 
   /** Shows a change, with everything that follows from it, such as arrows staying attached. */
@@ -546,12 +554,11 @@ export class Editor {
   /** Adds to the latest step, so that undoing it takes everything back at once. */
   private amend(more: (scene: Scene) => Operation[]): void {
     // There's nothing to add to.
-    if (this.state.limits.isReadOnly) return
-    const operations = more(this.state.scene)
-    const { scene, inverses } = applyOperations(this.state.scene, operations)
-    const step = this.undoStack.pop()
-    if (!step) return
-    this.undoStack.push({ undo: [...inverses, ...step.undo], redo: [...step.redo, ...operations] })
+    if (this.state.limits.isReadOnly || !this.history.canUndo) return
+    const before = this.state.scene
+    const operations = more(before)
+    const { scene, inverses } = applyOperations(before, operations)
+    this.history.amend(before, scene, { undo: inverses, redo: operations })
     this.set({ scene })
   }
 
@@ -636,6 +643,7 @@ export class Editor {
     const { scene } = this.state
     const element = scene.elements[id]
     if (!element || element.kind === 'group' || element.kind === 'section' || isLocked(scene, id)) return
+    this.editedFrom = element
     if (element.equation) return this.set({ dialog: 'equation', selection: [id], tool: 'select' })
     if (element.kind === 'table') return this.set({ editing: { element, isNew: false, cell }, selection: [id], tool: 'select' })
     // Pictures have no text, so opening one crops it.
@@ -737,15 +745,19 @@ export class Editor {
     const isEmptyBox = element.kind === 'text' && element.text.trim() === ''
     if (isNew) {
       if (!isEmptyBox) this.insert(element)
-    } else if (isEmptyBox) {
-      this.commit(removeOperations(scene, [element.id]), [])
-    } else if (scene.elements[element.id]) {
-      const before = scene.elements[element.id]!
-      const changes = Object.entries(element).filter(([key, value]) => before[key as keyof SceneElement] !== value)
-      if (changes.length === 0) return
-      this.setPreview({ [element.id]: Object.fromEntries(changes) })
-      this.commitPreview()
+      return
     }
+    const now = scene.elements[element.id]
+    // Someone else can have deleted it.
+    if (!now) return
+    // They can have changed it too, which stays. So does what they typed.
+    const from = this.editedFrom?.id === element.id ? this.editedFrom : now
+    const text = mergeText(from.text, element.text, now.text)
+    if (isEmptyBox && text.trim() === '') return void this.commit(removeOperations(scene, [element.id]), [])
+    const changes = Object.fromEntries(Object.entries(element).filter(([key, value]) => from[key as keyof SceneElement] !== value)) as ElementPatch
+    if (Object.keys(changes).length === 0) return
+    this.setPreview({ [element.id]: { ...changes, ...(changes.text === undefined ? {} : { text }) } })
+    this.commitPreview()
   }
 
   deleteSelection(): void {

@@ -1,6 +1,7 @@
 import type { Answer, DrawingInfo, FolderInfo, Member, Person, Role, ServerApi, ServerStatus, SharedKind } from './sharing'
 
 const longestWait = 30_000
+const longestSilence = 25_000
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
 
@@ -13,13 +14,16 @@ interface Request {
 /** Talks to the server. The desktop app uses this outside the page, so that the page never holds the sign-in. */
 export class ServerClient implements ServerApi {
   private token: string | null = null
+  private readonly sockets = new Map<string, WebSocket>()
 
   constructor(
     private readonly address: string | null,
-    private readonly fetch: Fetch
+    private readonly fetch: Fetch,
+    /** Hears what arrives on a connection, and when it's closed. */
+    private readonly onLive: (key: string, message: object) => void
   ) {}
 
-  private async send(method: string, path: string, { body, file, headers }: Request = {}): Promise<Answer<Response>> {
+  private async request(method: string, path: string, { body, file, headers }: Request = {}): Promise<Answer<Response>> {
     if (!this.address) return { ok: false, status: 0, message: "This copy of Duranva isn't connected to a server." }
     try {
       const type: Record<string, string> = file ? { 'content-type': 'application/octet-stream' } : body ? { 'content-type': 'application/json' } : {}
@@ -38,7 +42,7 @@ export class ServerClient implements ServerApi {
   }
 
   private async ask<T>(method: string, path: string, request?: Request): Promise<Answer<T>> {
-    const answer = await this.send(method, path, request)
+    const answer = await this.request(method, path, request)
     if (!answer.ok) return answer
     try {
       return { ok: true, value: (answer.value.status === 204 ? null : await answer.value.json()) as T }
@@ -68,6 +72,7 @@ export class ServerClient implements ServerApi {
 
   async signOut(): Promise<void> {
     this.token = null
+    for (const key of [...this.sockets.keys()]) await this.disconnect(key)
   }
 
   searchPeople(text: string) {
@@ -78,32 +83,60 @@ export class ServerClient implements ServerApi {
     return this.ask<DrawingInfo[]>('GET', '/api/drawings')
   }
 
-  async readDrawing(id: string): Promise<Answer<{ info: DrawingInfo; data: Uint8Array }>> {
-    const content = await this.send('GET', `${drawing(id)}/content`)
-    if (!content.ok) return content
-    const info = await this.ask<DrawingInfo>('GET', drawing(id))
-    if (!info.ok) return info
+  createDrawing(name: string, file: Uint8Array, folder: string | null) {
+    return this.ask<DrawingInfo>('POST', '/api/drawings', { file, headers: { 'duranva-name': encodeURIComponent(name), ...(folder ? { 'duranva-folder': folder } : {}) } })
+  }
+
+  async connect(key: string, opening: object): Promise<void> {
+    const { address, token } = this
+    if (!address) return this.onLive(key, { type: 'closed' })
+    const socket = new WebSocket(`${address.replace(/^http/, 'ws')}/api/live`)
+    let silence: ReturnType<typeof setTimeout> | undefined
+    const close = () => {
+      clearTimeout(silence)
+      if (!this.sockets.delete(key)) return
+      socket.close()
+      this.onLive(key, { type: 'closed' })
+    }
+    // The server says something every few seconds. A connection can be gone without anyone noticing.
+    const listen = () => {
+      clearTimeout(silence)
+      silence = setTimeout(close, longestSilence)
+    }
+    this.sockets.set(key, socket)
+    listen()
+    socket.addEventListener('open', () => socket.send(JSON.stringify({ ...opening, token: token ?? '' })))
+    socket.addEventListener('message', ({ data }) => {
+      listen()
+      if (this.sockets.has(key)) this.onLive(key, JSON.parse(String(data)) as object)
+    })
+    socket.addEventListener('close', close)
+    socket.addEventListener('error', close)
+  }
+
+  async send(key: string, message: object): Promise<void> {
+    const socket = this.sockets.get(key)
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message))
+  }
+
+  async disconnect(key: string): Promise<void> {
+    const socket = this.sockets.get(key)
+    this.sockets.delete(key)
+    socket?.close()
+  }
+
+  async readPicture(id: string, picture: string): Promise<Answer<Uint8Array>> {
+    const answer = await this.request('GET', `${drawing(id)}/pictures/${encodeURIComponent(picture)}`)
+    if (!answer.ok) return answer
     try {
-      const data = new Uint8Array(await content.value.arrayBuffer())
-      // Someone can have saved in between. This is the revision that was read.
-      const revision = Number(content.value.headers.get('etag')?.replaceAll('"', ''))
-      return { ok: true, value: { info: { ...info.value, revision }, data } }
+      return { ok: true, value: new Uint8Array(await answer.value.arrayBuffer()) }
     } catch {
       return { ok: false, status: 0, message: 'The connection to the server was lost.' }
     }
   }
 
-  createDrawing(name: string, file: Uint8Array, folder: string | null) {
-    return this.ask<DrawingInfo>('POST', '/api/drawings', { file, headers: { 'duranva-name': encodeURIComponent(name), ...(folder ? { 'duranva-folder': folder } : {}) } })
-  }
-
-  async saveDrawing(id: string, file: Uint8Array, revision: number | null): Promise<Answer<DrawingInfo>> {
-    if (revision === null) {
-      const now = await this.ask<DrawingInfo>('GET', drawing(id))
-      if (!now.ok) return now
-      revision = now.value.revision
-    }
-    return this.ask<DrawingInfo>('PUT', `${drawing(id)}/content`, { file, headers: { 'if-match': `"${revision}"` } })
+  addPicture(id: string, picture: string, file: Uint8Array) {
+    return this.ask<null>('PUT', `${drawing(id)}/pictures/${encodeURIComponent(picture)}`, { file })
   }
 
   renameDrawing(id: string, name: string) {

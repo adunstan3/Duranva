@@ -1,5 +1,5 @@
 import { decodeDrawing, UnreadableFileError } from '../src/renderer/src/document/drva'
-import { refusalIn } from '../src/renderer/src/scene/marking'
+import { keyOf, refusalIn } from '../src/renderer/src/scene/marking'
 import type { Scene } from '../src/renderer/src/scene/model'
 import { Problem } from './problem'
 
@@ -7,20 +7,21 @@ import { Problem } from './problem'
 const maximumSize = 128 * 1024 * 1024
 
 /**
- * Refuses a drawing if any part has a classification that isn't on the list. The app checks this
- * too, before it sends anything, but it can be out of date or altered. Returns the classification.
+ * Refuses what has a classification that isn't on the list, or none. The app checks this too, before
+ * it sends anything, but it can be out of date or altered.
  */
-export function checkDrawing(content: Uint8Array, accepted: readonly string[]): string {
-  const scene = read(content)
+export function checkMarkings(scene: Scene, accepted: readonly string[]): void {
   const refusal = refusalIn(scene, accepted)
   if (refusal) throw new Problem(422, refusal)
-  return scene.settings.marking!.text.trim().toUpperCase()
 }
 
-function read(content: Uint8Array): Scene {
+export const markingTextOf = ({ settings }: Pick<Scene, 'settings'>): string => keyOf(settings.marking?.text ?? '')
+
+/** Unpacks an uploaded drawing. */
+export function unpack(content: Uint8Array): { scene: Scene; pictures: Map<string, Uint8Array> } {
+  const pictures = new Map<string, Uint8Array>()
   try {
-    // Its pictures aren't kept in memory.
-    return decodeDrawing(content, { maximumSize, onPicture: () => {} })
+    return { scene: decodeDrawing(content, { maximumSize, onPicture: (id, bytes) => pictures.set(id, bytes) }), pictures }
   } catch (error) {
     throw new Problem(422, error instanceof UnreadableFileError ? error.message : "This isn't a Duranva drawing, or the file is damaged.")
   }

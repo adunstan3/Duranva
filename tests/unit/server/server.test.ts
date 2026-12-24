@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { decodeDrawing } from '../../../src/renderer/src/document/drva'
-import { drawing, marked, startServer } from './setup'
+import { drawing, marked, picture, startServer } from './setup'
 
 let server: Awaited<ReturnType<typeof startServer>>
 beforeAll(async () => void (server = await startServer()))
@@ -33,7 +34,8 @@ it('lets each role do what it may, and nothing more', async () => {
     [['GET', `${at}/content`], 200, 200],
     [['GET', `${at}/members`], 200, 200],
     [['PATCH', at, { name: 'Renamed' }], 403, 200],
-    [['PUT', `${at}/content`, content, { 'if-match': '"1"' }], 403, 200],
+    [['PUT', `${at}/pictures/${picture.id}`, picture.content], 403, 204],
+    [['GET', `${at}/pictures/${picture.id}`], 200, 200],
     [['PUT', `${at}/members/dave`, { role: 'viewer' }], 403, 403],
     [['DELETE', `${at}/members/alice`], 403, 403],
     [['POST', `${at}/move`, { folder: null }], 403, 403],
@@ -47,7 +49,7 @@ it('lets each role do what it may, and nothing more', async () => {
     expect((await bob.send(...action)).status, `${label} as editor`).toBe(asEditor)
   }
   expect((await dave.send('GET', '/drawings')).body).toEqual([])
-  expect((await carol.send('GET', '/drawings')).body).toMatchObject([{ name: 'Renamed', role: 'viewer', revision: 2, changedBy: 'Bob Baker' }])
+  expect((await carol.send('GET', '/drawings')).body).toMatchObject([{ name: 'Renamed', role: 'viewer', revision: 1, changedBy: 'Alice Archer' }])
   const downloaded = (await carol.send('GET', `${at}/content`)).body as Buffer
   expect(decodeDrawing(downloaded)).toEqual(decodeDrawing(content))
 
@@ -59,15 +61,19 @@ it('lets each role do what it may, and nothing more', async () => {
   expect((await carol.send('GET', at)).status).toBe(404)
 })
 
-it('never saves over changes that someone has not seen', async () => {
+it('only takes real pictures, under their own fingerprint', async () => {
   const { alice, bob } = everyone()
-  const { id } = (await alice.upload('Shared')).body
-  await alice.send('PUT', `/drawings/${id}/members/bob`, { role: 'editor' })
-  const save = (who: typeof alice, revision: string) => who.send('PUT', `/drawings/${id}/content`, drawing(), { 'if-match': revision })
-  const results = await Promise.all([save(alice, '"1"'), save(bob, '"1"')])
-  expect(results.map((r) => r.status).toSorted()).toEqual([200, 409])
-  expect((await save(alice, '"2"')).body.revision).toBe(3)
-  expect((await save(alice, '')).status).toBe(428)
+  const { id } = (await alice.upload('Pictures')).body
+  const put = (who: typeof alice, name: string, content: Uint8Array) => who.send('PUT', `/drawings/${id}/pictures/${name}`, content)
+  const text = new TextEncoder().encode('hello')
+  expect((await put(alice, createHash('sha256').update(text).digest('hex'), text)).status).toBe(422)
+  expect((await put(alice, 'f'.repeat(64), picture.content)).status).toBe(422)
+  expect((await put(bob, picture.id, picture.content)).status).toBe(404)
+  expect((await put(alice, picture.id, picture.content)).status).toBe(204)
+  const answer = await alice.send('GET', `/drawings/${id}/pictures/${picture.id}`)
+  expect(answer.headers['content-type']).toBe('application/octet-stream')
+  expect(new Uint8Array(answer.body)).toEqual(picture.content)
+  expect((await bob.send('GET', `/drawings/${id}/pictures/${picture.id}`)).status).toBe(404)
 })
 
 it('shares everything in a folder with its members', async () => {
@@ -161,14 +167,11 @@ it('refuses every way of bringing in another classification', async () => {
     ],
     ['not a drawing', new TextEncoder().encode('hello'), 'damaged']
   ]
-  const { id } = (await alice.upload('Fine')).body
   for (const [label, content, reason] of refused) {
-    for (const result of [await alice.upload('Refused', content), await alice.send('PUT', `/drawings/${id}/content`, content, { 'if-match': '"1"' })]) {
-      expect(result.status, label).toBe(422)
-      expect(result.body.message, label).toContain(reason)
-    }
+    const result = await alice.upload('Refused', content)
+    expect(result.status, label).toBe(422)
+    expect(result.body.message, label).toContain(reason)
   }
-  expect((await alice.send('GET', `/drawings/${id}`)).body.revision).toBe(1)
   expect((await alice.send('GET', '/drawings')).body.some((d: { name: string }) => d.name === 'Refused')).toBe(false)
 
   const withCui = await startServer(['UNCLASSIFIED', 'CUI'])
@@ -188,7 +191,7 @@ it('answers strange requests plainly, and keeps names out of its log', async () 
   expect((await alice.send('PUT', `/drawings/${id}/members/nobody`, { role: 'viewer' })).status).toBe(422)
   const { rows } = await server.database.query<{ action: string }>('SELECT * FROM activity')
   expect(new Set(rows.map((row) => row.action))).toEqual(
-    new Set(['create', 'save', 'read', 'rename', 'share', 'unshare', 'move', 'delete', 'restore', 'refused', 'create folder', 'delete folder'])
+    new Set(['create', 'read', 'rename', 'share', 'unshare', 'move', 'delete', 'restore', 'refused', 'create folder', 'delete folder'])
   )
   expect(JSON.stringify(rows)).not.toContain('Bluebird')
 })
