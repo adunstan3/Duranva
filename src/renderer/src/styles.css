@@ -1229,6 +1229,17 @@ input.document-name {
   gap: 10px;
 }
 
+.members h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.members hr {
+  margin: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 .members li > div {
   display: grid;
   flex: 1;

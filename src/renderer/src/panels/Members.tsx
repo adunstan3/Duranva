@@ -61,10 +61,13 @@ export function Members({ kind, id, isOwner, onLeave }: { kind: SharedKind; id: 
   return (
     <div className="members">
       {isOwner && (
-        <div className="scale-row">
-          <input type="text" aria-label="Find people" placeholder="Name or email" value={text} onChange={(event) => setText(event.target.value)} />
-          <RoleSelect label="What they can do" role={role} onChange={setRole} />
-        </div>
+        <>
+          <h3>Add people</h3>
+          <div className="scale-row">
+            <input type="text" aria-label="Find people" placeholder="Name or email" value={text} onChange={(event) => setText(event.target.value)} />
+            <RoleSelect label="What they can do" role={role} onChange={setRole} />
+          </div>
+        </>
       )}
       {others.length > 0 && (
         <ul aria-label="People found">
@@ -83,6 +86,8 @@ export function Members({ kind, id, isOwner, onLeave }: { kind: SharedKind; id: 
       )}
       {text.trim() && others.length === 0 && <p className="hint">Nobody else found.</p>}
       {problem && <p role="alert">{problem}</p>}
+      {isOwner && <hr />}
+      <h3>People with access</h3>
       <ul aria-label="Shared with">
         {members?.map((member) => (
           <li key={member.id}>
