@@ -87,7 +87,7 @@ test('right-clicking a strip changes the classification', async ({ page }, testI
   await expect(strips).toHaveText(['UNCLASSIFIED', 'UNCLASSIFIED'])
 })
 
-test('files of a classified drawing have the classification in their name', async ({ app, page, folder }) => {
+test('files of a classified drawing have the classification in their name', async ({ app, page, folder }, testInfo) => {
   const title = page.locator('.document-name')
   const files = async (ending: string) => (await readdir(folder)).filter((name) => name.endsWith(ending)).sort()
   const mark = async (name: string) => {
@@ -117,24 +117,38 @@ test('files of a classified drawing have the classification in their name', asyn
   expect(await offered()).toBe('Untitled (SECRET).drva')
   expect(await files('.drva')).toEqual(['Site layout (SECRET).drva'])
 
-  // Another classification takes its place the next time it's saved.
-  await mark('CUI')
-  await page.locator('.canvas').press('Control+s')
-  await expect(title).toContainText('Site layout (CUI)')
-  expect(await files('.drva')).toEqual(['Site layout (CUI).drva'])
+  // Another classification takes its place, without having to save.
+  await mark('SECRET//REL TO USA, FVEY')
+  await expect(title).toContainText('Site layout (SECRET-REL TO USA, FVEY)')
+  expect(await files('.drva')).toEqual(['Site layout (SECRET-REL TO USA, FVEY).drva'])
+  await mark('SECRET')
+  await expect(title).toContainText('Site layout (SECRET)')
 
   // Never replaces the file that already has the name.
   await type('Picture.png')
   await exportPicture()
-  expect(await offered()).toBe('Site layout (CUI).png')
+  expect(await offered()).toBe('Site layout (SECRET).png')
   await exportPicture()
-  await expect.poll(() => files('.png')).toEqual(['Picture (CUI) (2).png', 'Picture (CUI).png'])
+  await expect.poll(() => files('.png')).toEqual(['Picture (SECRET) (2).png', 'Picture (SECRET).png'])
 
-  // Unclassified drawings don't need it, but a name isn't changed to take it out.
-  await mark('UNCLASSIFIED')
-  await page.locator('.canvas').press('Control+s')
-  await expect(page.getByRole('status')).toHaveText('Saved')
-  expect(await files('.drva')).toEqual(['Site layout (CUI).drva'])
+  // A saved version that is higher has to go first.
+  await page.getByRole('button', { name: 'Tools', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Version history', exact: true }).click()
+  await page.getByLabel('Version name').fill('Sent to range')
+  await page.getByRole('button', { name: 'Save version' }).click()
+  await page.keyboard.press('Escape')
+  await mark('CUI')
+  const question = page.getByRole('dialog', { name: 'Delete a saved version?' })
+  await expect(question).toContainText('Sent to range')
+  await page.screenshot({ path: testInfo.outputPath('lowering.png') })
+  await question.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.locator('.marking-strip').first()).toHaveText('SECRET')
+  await mark('CUI')
+  await question.getByRole('button', { name: 'Delete it and mark as CUI' }).click()
+
+  // Up to CUI, names don't need it.
+  await expect(title).toHaveText(/Site layout(?! \()/)
+  await expect.poll(() => files('.drva')).toEqual(['Site layout.drva'])
   await type('Plain.png')
   await exportPicture()
   await expect.poll(() => files('.png')).toContain('Plain.png')

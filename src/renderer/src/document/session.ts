@@ -56,6 +56,8 @@ export class DocumentSession {
   /** The shared drawing that's being opened, or that was opened last. */
   private opening: LiveDrawing | null = null
   private rescueTimer: ReturnType<typeof setTimeout> | undefined
+  /** The classification that the file's name was last made to match. */
+  private namedFor: string | null = null
   /** Saves run one at a time, in order. */
   private queue: Promise<unknown> = Promise.resolve()
   private readonly listeners = new Set<() => void>()
@@ -138,7 +140,10 @@ export class DocumentSession {
         }
       }
       const { path, name } = location.file
-      return this.handleSave(await this.write({ path, suggestedName: name, data, overwriteChanges }), scene)
+      const isRemarked = markOf(scene) !== markOf(this.savedScene)
+      const isSaved = this.handleSave(await this.write({ path, suggestedName: name, data, overwriteChanges }), scene)
+      if (isSaved && isRemarked) await this.matchName(scene)
+      return isSaved
     })
   }
 
@@ -160,7 +165,7 @@ export class DocumentSession {
       if (!location) return false
       const { scene } = this.editor.getState()
       const mark = markOf(scene)
-      const suggestedName = markedName(locationName(location) ?? name, mark)
+      const suggestedName = markedName(locationName(location) ?? name, mark, this.namedFor)
       const result = await this.write({ path: null, suggestedName, mark, data: encodeDrawing(scene) })
       const { isWebsite } = this.api
       if (result.status === 'saved' && (isWebsite || ('shared' in location && this.state.status !== 'failed'))) {
@@ -168,6 +173,7 @@ export class DocumentSession {
         return true
       }
       const saved = this.handleSave(result, scene)
+      if (saved) this.namedFor = mark
       if ('shared' in location && !saved) this.showLiveStatus()
       if ('shared' in location && saved) {
         this.closeLive()
@@ -192,13 +198,29 @@ export class DocumentSession {
       if (!answer.ok) this.set({ error: `This drawing couldn't be renamed. ${answer.message}` })
       return
     }
-    await this.enqueue(async () => {
-      const { location } = this.state
-      if (!location || !('file' in location)) return
-      const result = await this.api.renameFile(location.file.path, markedName(name, markOf(this.editor.getState().scene))).catch(failed)
-      if (result.status === 'saved') this.set({ location: { file: result.file } })
-      else if (result.status === 'failed') this.set({ error: `This file couldn't be renamed. ${result.message}` })
-    })
+    await this.enqueue(() => this.renameTo(markedName(name, markOf(this.savedScene))))
+  }
+
+  private async renameTo(name: string): Promise<boolean> {
+    const { location } = this.state
+    if (!location || !('file' in location)) return false
+    const result = await this.api.renameFile(location.file.path, name).catch(failed)
+    if (result.status === 'saved') this.set({ location: { file: result.file } })
+    else if (result.status === 'failed') this.set({ error: `This file couldn't be renamed. ${result.message}` })
+    return result.status === 'saved'
+  }
+
+  /** The classification may have changed since the file got its name. */
+  private async matchName(scene: Scene): Promise<void> {
+    const { fileName } = this
+    if (!fileName) return
+    const mark = markOf(scene)
+    const name = markedName(fileName, mark, this.namedFor)
+    if (name === fileName) this.namedFor = mark
+    else if (await this.renameTo(name)) {
+      this.namedFor = mark
+      this.tell(`The file is now called “${name}”, to match its classification.`)
+    }
   }
 
   async save(): Promise<boolean> {
@@ -210,15 +232,7 @@ export class DocumentSession {
     }
     if (location && 'draftId' in location) return this.saveAs()
     if (!(await this.flush())) return false
-    // The classification may have changed since the file got its name.
-    if (location && 'file' in location) {
-      const { name } = location.file
-      const marked = markedName(name, markOf(this.editor.getState().scene))
-      if (marked !== name) {
-        await this.rename(name)
-        if (this.fileName === marked) this.tell(`The file is now called “${marked}”, to match its classification.`)
-      }
-    }
+    await this.enqueue(() => this.matchName(this.savedScene))
     return true
   }
 
@@ -448,6 +462,7 @@ export class DocumentSession {
     this.closeLive(live)
     this.savedScene = scene
     this.lastSeen = scene
+    this.namedFor = markOf(scene)
     this.set({ location, status: 'saved', error: null, live, comments: live && new Comments(live.info.id, this.api.server) })
     if (live) this.editor.load(live.scene, this.limitsOf(live), live)
     else this.editor.load(scene)

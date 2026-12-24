@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { isOnline } from '../editor/connection'
 import { useEditor } from '../editor/useEditor'
 import { usePreferences } from '../editor/preferences'
-import { isSensitive, sectionsAbove } from '../scene/marking'
+import { isSensitive, sectionsAbove, versionsAbove } from '../scene/marking'
 import { Dialog } from './Dialog'
 import { OnlineNote } from './OnlineWarning'
 
@@ -17,6 +17,35 @@ export function MarkingChangeDialog() {
   const close = () => editor.openDialog(null)
   const section = markingRequest.section ? scene.elements[markingRequest.section] : null
 
+  const versions = versionsAbove(scene.settings.versions, wanted, classifications)
+  if (!section && sectionsAbove(scene, wanted, classifications).length === 0) {
+    const [it, them] = versions.length === 1 ? ['this saved version', 'it'] : ['these saved versions', 'them']
+    return (
+      <Dialog
+        title={`Delete ${versions.length === 1 ? 'a saved version' : `${versions.length} saved versions`}?`}
+        onClose={close}
+        footer={
+          <>
+            <button type="button" onClick={close}>
+              Cancel
+            </button>
+            <button type="button" className="primary" onClick={() => editor.confirmLowering()}>
+              Delete {them} and mark as {wanted.text}
+            </button>
+          </>
+        }
+      >
+        <p>
+          The file also holds {it} with a higher classification than {wanted.text}. To lower the drawing, {it} {versions.length === 1 ? 'has' : 'have'} to be deleted:
+        </p>
+        <ul>
+          {versions.map(({ id, name }) => (
+            <li key={id}>{name}</li>
+          ))}
+        </ul>
+      </Dialog>
+    )
+  }
   if (!section) {
     const names = sectionsAbove(scene, wanted, classifications).map((e) => e.name)
     return (
