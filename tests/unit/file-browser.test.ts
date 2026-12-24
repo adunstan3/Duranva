@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { foldersAround, formatDay, isAboveCui, pathOf, placedBeside, sortDrawings, sortFolders } from '../../src/renderer/src/panels/files/items'
+import { foldersAround, formatDay, isAboveCui, markingInside, pathOf, placedBeside, sortDrawings, sortFolders } from '../../src/renderer/src/panels/files/items'
 import { markInName } from '../../src/shared/fileNames'
 import type { DrawingInfo, FolderInfo } from '../../src/shared/sharing'
 
@@ -35,6 +35,20 @@ it('writes a day without the time, and only another year', () => {
   const year = new Date().getFullYear()
   expect(formatDay(new Date(year, 2, 5, 14, 30).getTime())).not.toMatch(new RegExp(`${year}|:`))
   expect(formatDay(new Date(year - 1, 2, 5).getTime())).toContain(String(year - 1))
+})
+
+it('gives a folder the highest classification inside it, however deep', () => {
+  const folders = [folder('Project'), folder('Photos', 'Project'), folder('Pier', 'Photos'), folder('Other'), folder('Empty')]
+  const marked = (name: string, place: string | null, marking: string) => ({ ...drawing(name, null), folder: place, marking }) as DrawingInfo
+  const drawings = [marked('a', 'Project', 'UNCLASSIFIED'), marked('b', 'Photos', 'CUI'), marked('c', 'Other', 'UNCLASSIFIED'), marked('d', 'Other', 'UNCLASSIFIED'), marked('e', null, 'TOP SECRET')]
+  const inside = (id: string, more: DrawingInfo[] = []) => markingInside(id, folders, [...more, ...drawings], [])
+  expect(['Project', 'Photos', 'Pier', 'Other', 'Empty'].map((id) => inside(id))).toEqual(['CUI', 'CUI', null, 'UNCLASSIFIED', null])
+  const secret = [marked('f', 'Pier', 'SECRET')]
+  expect(['Project', 'Photos', 'Pier', 'Other'].map((id) => inside(id, secret))).toEqual(['SECRET', 'SECRET', 'SECRET', 'UNCLASSIFIED'])
+  // The user's own classifications count where the user put them.
+  const own = [{ text: 'COMPANY ONLY', colour: '', after: 'UNCLASSIFIED' }]
+  expect(markingInside('Other', folders, [...drawings, marked('g', 'Other', 'COMPANY ONLY')], own)).toBe('COMPANY ONLY')
+  expect(markingInside('Project', folders, [...drawings, marked('g', 'Project', 'COMPANY ONLY')], own)).toBe('CUI')
 })
 
 it('points out what is above CUI', () => {
