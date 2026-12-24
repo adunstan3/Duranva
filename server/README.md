@@ -10,7 +10,7 @@ This starts a local server at http://127.0.0.1:4780 that only your own computer 
 
 To try sharing, run `npm run demo`. It opens the app and the website with a local server in between. Sign in as someone else in each. Everything on the server is gone once the app is closed.
 
-A copy of the app that isn't installed connects to the address in `DURANVA_SERVER`. Installed copies don't know of a server yet, so nothing about sharing shows in them.
+A copy of the app that isn't installed connects to the address in `DURANVA_SERVER`. Installed copies don't know of a server yet, so sharing only shows in them during a [demo for testers](../server-plan.md#the-demo-in-the-installed-app).
 
 - `app.ts`: the addresses that the server answers
 - `drawings.ts`: drawings, folders and sharing, and who may do what

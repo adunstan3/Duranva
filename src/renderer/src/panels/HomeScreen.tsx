@@ -3,6 +3,7 @@ import type { DraftInfo, FileInfo } from '../../../shared/api'
 import { useServer } from '../document/server'
 import { useSession } from '../document/useSession'
 import { removeOwnItem, useOwnItems } from '../library/ownItems'
+import { Demo } from './Demo'
 import { ImportButton } from './ImportButton'
 import { SharedDrawings } from './SharedDrawings'
 import { Thumbnail } from './Thumbnail'
@@ -104,6 +105,8 @@ export function HomeScreen() {
           </ul>
         </section>
       )}
+
+      <Demo />
     </main>
   )
 }

@@ -68,12 +68,29 @@ export type UpdateState =
   | { readonly status: 'downloading'; readonly version: string; readonly notes: readonly string[]; readonly percent: number }
   | { readonly status: 'failed'; readonly message: string }
 
+export type DemoState =
+  | { readonly status: 'off' }
+  /** `invitations` are the addresses for others on the network, if they may join. */
+  | { readonly status: 'running'; readonly address: string; readonly invitations: readonly string[] }
+  | { readonly status: 'joined'; readonly address: string }
+
+/** A server with made-up people, for testers. Goes before the final version. */
+export interface DemoApi {
+  getState(): Promise<DemoState>
+  start(isShared: boolean): Promise<DemoState>
+  join(address: string): Promise<DemoState>
+  stop(): Promise<DemoState>
+  openWebsite(): Promise<void>
+}
+
 /** The only surface the renderer can use to reach the desktop side of the app. */
 export interface DuranvaApi {
   /** Whether this runs in a browser. There, everything but unsent work is on the server. */
   readonly isWebsite: boolean
   /** Drawings that are shared through a server. */
   readonly server: ServerApi
+  /** Null on the website. */
+  readonly demo: DemoApi | null
   /** Hears what arrives on the connections that `server.connect` opens. */
   onLive(listener: (key: string, message: object) => void): void
   getVersion(): Promise<string>
@@ -157,6 +174,11 @@ export const channels = {
   isOnline: 'app:is-online',
   server: 'server:ask',
   live: 'server:live',
+  getDemo: 'demo:get',
+  startDemo: 'demo:start',
+  joinDemo: 'demo:join',
+  stopDemo: 'demo:stop',
+  openDemoWebsite: 'demo:open-website',
   paste: 'edit:paste',
   listFiles: 'files:list',
   openFile: 'files:open',

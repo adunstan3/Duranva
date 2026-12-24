@@ -1155,7 +1155,7 @@ input.document-name {
 
 .shared-heading {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   margin-top: 36px;
 }
@@ -3160,4 +3160,44 @@ input.document-name {
   border-radius: 6px;
   background: var(--panel);
   color: inherit;
+}
+
+.demo {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.demo-actions {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.demo button,
+.demo-actions input {
+  padding: 6px 12px;
+  border: 1px solid var(--fieldLine);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+}
+
+.demo button:disabled {
+  opacity: 0.5;
+}
+
+.demo label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo b {
+  user-select: text;
+}
+
+.demo-warning {
+  padding: 10px 12px;
+  border-left: 4px solid #c8102e;
+  background: var(--workspace);
 }
