@@ -44,3 +44,21 @@ test('keeps the size of a scaled legend, and grows for a new item', async ({ pag
   expect(grown.height).toBeGreaterThan(scaled.height + 40)
   await page.screenshot({ path: testInfo.outputPath('grown.png') })
 })
+
+test('pans to a legend that is added out of sight', async ({ page }) => {
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
+  await page.getByRole('button', { name: 'Yagi', exact: true }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
+  const canvas = (await page.locator('.canvas').boundingBox())!
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2)
+  await page.mouse.wheel(0, 3000)
+  await page.getByRole('button', { name: 'Tools', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Add or update legend' }).click()
+  const title = page.locator('.canvas tspan').filter({ hasText: 'Legend' })
+  await expect
+    .poll(async () => {
+      const box = await title.boundingBox()
+      return !!box && box.x > canvas.x && box.x + box.width < canvas.x + canvas.width && box.y > canvas.y && box.y + box.height < canvas.y + canvas.height
+    })
+    .toBe(true)
+})

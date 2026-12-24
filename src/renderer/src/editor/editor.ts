@@ -1046,6 +1046,7 @@ export class Editor {
     }))
     const added = applyOperations(kept, adds).scene
     this.commit([...removed, ...adds, ...restructure(added)], [legend[0]!.id])
+    if (this.state.scene.elements[legend[0]!.id]) this.glideIntoView(unionBounds(legend.filter((e) => e.kind !== 'group').map(boundsOf)))
     return true
   }
 
@@ -1308,20 +1309,33 @@ export class Editor {
     this.set({ camera: { ...camera, x: x - view.width / camera.zoom / 2, y: y - view.height / camera.zoom / 2 } })
   }
 
+  /** Whether all of an area can be seen. */
+  private isInView(bounds: Bounds): boolean {
+    const { camera, view } = this.state
+    return (
+      bounds.x >= camera.x &&
+      bounds.y >= camera.y &&
+      bounds.x + bounds.width <= camera.x + view.width / camera.zoom &&
+      bounds.y + bounds.height <= camera.y + view.height / camera.zoom
+    )
+  }
+
+  /** Pans to an area that can't all be seen. Only zooms out if it wouldn't fit otherwise. */
+  private glideIntoView(bounds: Bounds | null): void {
+    const { camera, view } = this.state
+    if (!bounds || view.width <= 0 || this.isInView(bounds)) return
+    this.leaveFocus(false)
+    this.glideTo(fitBounds(bounds, view, 48, camera.zoom))
+  }
+
   /** Selects something and brings it into view, unless it's there already. */
   reveal(id: ElementId): void {
     const { scene, camera, view } = this.state
     const bounds = unionBounds(drawablesIn(scene, [id]).map(boundsOf))
     this.set({ selection: [id], tool: 'select' })
     if (!bounds) return
-    const seen = { x: camera.x, y: camera.y, width: view.width / camera.zoom, height: view.height / camera.zoom }
-    const isInView =
-      bounds.x >= seen.x &&
-      bounds.y >= seen.y &&
-      bounds.x + bounds.width <= seen.x + seen.width &&
-      bounds.y + bounds.height <= seen.y + seen.height
     const isTiny = Math.max(bounds.width, bounds.height) * camera.zoom < 12
-    if (isInView && !isTiny) return
+    if (this.isInView(bounds) && !isTiny) return
     // Small things are shown at their real size, not blown up to fill the window.
     const fitted = fitBounds(bounds, view)
     const zoom = Math.min(1, fitted.zoom)
