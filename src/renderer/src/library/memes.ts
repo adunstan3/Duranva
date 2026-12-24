@@ -208,7 +208,7 @@ export const memes: readonly Meme[] = [
   {
     id: 'take-my-money', name: 'Take my money', keywords: 'shut up buy cash want it now', width: 680, height: 680,
     art: plain(0, 0, 680, 680, '#C5D6D4') + plain(0, 0, 680, 100, ink) + plain(0, 580, 680, 100, ink) + `<g transform="translate(210 320) scale(2.1)">${area('M-44 42H40Q56 50 62 74L110 66L112 92L62 104L64 124H-92L-84 76Q-70 48 -44 42Z', red)}${area('M-22 42H18L10 124H-26Z', '#FFFFFF')}${ball(0, 0, 38, skin)}${area('M-39 6Q-52 -20 -36 -34L-44 -48L-22 -46L-16 -66L4 -50L22 -68L28 -48Q48 -44 38 -16Q20 -28 -10 -22Q-30 -18 -39 6Z', '#E8813A')}${dot(6, -4, 4)}${dot(26, -4, 4)}${lines('M-4 -16L12 -10M34 -16L20 -10', 3)}${area('M-2 14H28Q24 32 12 30Q0 28 -2 14Z', '#8F2F22')}</g>` + `<g transform="translate(480 440)">${[-50, -30, -10, 12, 34].map((angle) => `<g transform="rotate(${angle})">${block(-30, -210, 60, 190, '#7FB57A', 3)}${ball(0, -130, 16, '#A9CFA3')}</g>`).join('')}${area('M-44 -52Q-50 -74 -20 -70H34Q56 -60 50 -30Q52 20 16 34H-24Q-52 20 -44 -52Z', skin)}${lines('M-6 -44H48M-4 -20H50M-4 4H44', 4)}</g>`,
-    words: [[20, 15, 640, 70, 'YOUR NEW FEATURE LOOKS GREAT', 34, '#FFFFFF'], [20, 595, 640, 70, 'TAKE MY MONEY', 42, '#FFFFFF']]
+    words: [[20, 15, 640, 70, 'SOMETHING I REALLY WANT', 34, '#FFFFFF'], [20, 595, 640, 70, 'TAKE MY MONEY', 42, '#FFFFFF']]
   },
   {
     id: 'fancy-bear', name: 'The fancier version', keywords: 'bear tuxedo classy polite posh two rows', width: 720, height: 520,
@@ -223,7 +223,7 @@ export const memes: readonly Meme[] = [
   {
     id: 'confusing-maths', name: 'Doing the maths', keywords: 'calculating confused lady formulas thinking', width: 720, height: 600,
     art: [[0, 0], [360, 0], [0, 260], [360, 260]].map(([x, y], i) => `${plain(x!, y!, 360, 260, ['#C9D3DA', '#B7C3CC', '#D8CFC3', '#C4CED6'][i]!)}<g transform="translate(${x! + 180 + (i % 2 ? -26 : 20)} ${y! + 130}) scale(1.7)">${area('M-60 80Q-44 40 0 40Q44 40 60 80Z', '#5B6A75')}${ball(0, 0, 36, skin)}${area('M-36 44Q-54 -46 0 -44Q54 -46 36 44Q28 30 32 2Q18 -22 0 -24Q-18 -22 -32 2Q-28 30 -36 44Z', '#E2C27A')}${i % 2 ? dot(3, -3) + dot(22, -3) : dot(-20, -3) + dot(0, -3)}${lines(i < 2 ? 'M-10 17Q0 12 10 17M-22 -16L-6 -12M22 -16L6 -12' : 'M-10 16H10M-22 -13L-6 -18M22 -13L6 -18', 3)}</g>`).join('') + `<path d="M60 70A34 34 0 1 1 59 70M60 104H94M620 40L580 120A40 12 0 0 0 660 120ZM620 40V120M40 440L110 440L110 360ZM98 440V428H110M600 320V430H700M600 420Q640 420 650 370T700 330" fill="none" stroke="#FFFFFF" stroke-width="5"/>` + plain(0, 520, 720, 80, '#FFFFFF') + lines('M360 0V520M0 260H720M0 520H720', 4),
-    words: [[10, 180, 120, 60, 'A = πr²', 22, '#FFFFFF'], [580, 180, 130, 60, 'V = ⅓πr²h', 20, '#FFFFFF'], [4, 460, 132, 50, 'a² + b² = c²', 18, '#FFFFFF'], [590, 450, 120, 50, 'x = ?', 24, '#FFFFFF'], [20, 528, 680, 64, 'Me, splitting the lunch bill', 32]]
+    words: [[10, 180, 120, 60, 'A = πr²', 22, '#FFFFFF'], [580, 180, 130, 60, 'V = ⅓πr²h', 20, '#FFFFFF'], [4, 460, 132, 50, 'a² + b² = c²', 18, '#FFFFFF'], [590, 450, 120, 50, 'x = ?', 24, '#FFFFFF'], [20, 528, 680, 64, 'Me, trying to work it out', 32]]
   },
   {
     id: 'long-blink', name: 'The blink', keywords: 'blinking surprised speechless reaction three panels', width: 780, height: 420,
@@ -238,7 +238,7 @@ export const memes: readonly Meme[] = [
   {
     id: 'two-views', name: 'Two sides of the bus', keywords: 'bus window sad happy view same thing outlook', width: 800, height: 520,
     art: plain(0, 0, 800, 520, '#B7C3CC') + area('M0 60L230 100V330L0 420Z', '#5F6B62') + lines('M40 110L80 180L50 250L100 320M130 120L160 200L130 270L180 330', 5) + area('M800 60L570 100V330L800 420Z', '#F7D9A0') + area('M570 250L640 190L700 240L760 180L800 220V420L570 330Z', '#9CCB9A') + ball(700, 140, 30, yellow) + block(270, 110, 260, 170, '#DCEAF4', 10) + area('M270 240Q340 190 400 230T530 220V280H270Z', '#9CCB9A') + area('M340 330H460L540 520H260Z', '#8A98A3') + [[120, 230, '#8C7BB5', 'sad'], [650, 220, yellow, 'right']].map(([x, y, shirt, face]) => person(x as number, y as number, shirt as string, face as 'sad' | 'right', 'M-32 62L-46 120M32 62L46 120', shortHair)).join('') + block(30, 320, 200, 200, '#4F79A6', 24) + block(570, 310, 200, 210, '#4F79A6', 24) + block(240, 290, 80, 90, '#6E93BA', 14) + block(480, 290, 80, 90, '#6E93BA', 14),
-    words: [[20, 105, 230, 74, '“It’s nearly done”', 26, '#FFFFFF'], [545, 6, 250, 60, '“It’s nearly done”', 26]]
+    words: [[20, 105, 230, 74, 'One view', 26, '#FFFFFF'], [545, 6, 250, 60, 'Another view', 26]]
   },
   {
     id: 'empty-stand', name: 'If I had one', keywords: 'trophy pedestal this is where I would put my missing', width: 720, height: 800,
@@ -248,7 +248,7 @@ export const memes: readonly Meme[] = [
   {
     id: 'oh-no-anyway', name: 'Oh no! Anyway…', keywords: 'do not care ignore moving on host audience two panels', width: 640, height: 720,
     art: [0, 360].map((y) => `${plain(0, y, 640, 360, '#3B2F33')}${[[60, 90], [180, 60], [290, 100], [560, 80], [620, 190], [40, 230]].map(([x, dy]) => `<g transform="translate(${x} ${y + dy!}) scale(.7)" opacity="1">${area('M-50 90Q-46 34 0 34Q46 34 50 90Z', '#4F5B66')}${ball(0, 0, 30, '#A58C7C')}</g>`).join('')}<g transform="translate(420 ${y + 150}) scale(1.9)">${area('M-40 42H40Q66 48 74 84L80 112H-80L-74 84Q-66 48 -40 42Z', '#22303B')}${area('M-16 42L0 84L16 42Z', blue)}${ball(0, 0, 36, skin)}${area('M-38 0Q-48 -26 -34 -34Q-26 -52 -8 -44Q8 -56 20 -42Q44 -40 38 0Q32 -22 16 -24Q-10 -28 -24 -20Q-32 -14 -38 0Z', '#A79C8C')}${dot(-12, -4, 3)}${dot(12, -4, 3)}${y ? lines('M-20 -13H-6M6 -16L20 -12M-10 16Q2 20 12 12', 3) : lines('M-20 -10L-6 -16M20 -10L6 -16', 3) + `<ellipse cx="0" cy="17" rx="8" ry="6" fill="#8F2F22"/>`}</g>`).join('') + block(20, 40, 230, 150, '#FFFFFF', 6) + block(20, 400, 230, 150, '#FFFFFF', 6) + lines('M0 360H640', 6),
-    words: [[30, 48, 210, 134, 'The printer is broken', 26], [30, 408, 210, 134, 'Sending it by email', 26], [180, 285, 440, 65, 'OH NO!', 44, '#FFFFFF'], [180, 645, 440, 65, 'ANYWAY…', 44, '#FFFFFF']]
+    words: [[30, 48, 210, 134, 'Something bad happens', 26], [30, 408, 210, 134, 'What I was already doing', 26], [180, 285, 440, 65, 'OH NO!', 44, '#FFFFFF'], [180, 645, 440, 65, 'ANYWAY…', 44, '#FFFFFF']]
   },
   {
     id: 'quiz-question', name: 'Quiz question', keywords: 'millionaire game show answers a b c d sweating question', width: 800, height: 560,
