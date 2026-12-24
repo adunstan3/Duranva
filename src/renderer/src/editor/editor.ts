@@ -44,8 +44,8 @@ import { mergeText } from '../live/mergeText'
 import { LocalHistory, type History, type HistoryEntry } from './history'
 import { getPreferences } from './preferences'
 import { isOnline } from './connection'
-import { isAccepted, isHigher, isSensitive, markingAdded, sectionsAbove } from '../scene/marking'
-import type { LayerSet, Marking, Settings } from '../scene/settings'
+import { highestOf, isAccepted, isHigher, isSensitive, markingAdded, sectionsAbove } from '../scene/marking'
+import { defaultSettings, type LayerSet, type Marking, type Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
 import { symbolArt, symbolName } from '../library/library'
@@ -68,7 +68,7 @@ const equationSize = 32
 
 export type Tool = 'select' | 'hand' | 'line' | 'pen' | 'highlighter' | Exclude<ElementKind, 'group' | 'image' | 'symbol' | 'freeform'>
 
-export type Dialog = 'export' | 'marking' | 'marking-change' | 'online' | 'refused' | 'share' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
+export type Dialog = 'export' | 'marking' | 'marking-change' | 'online' | 'paste' | 'refused' | 'share' | 'save-item' | 'present' | 'save-template' | 'versions' | 'search' | 'find' | 'equation' | 'shortcuts' | 'feedback' | 'spelling'
 
 export interface NewImage {
   readonly asset: string
@@ -113,6 +113,8 @@ export interface EditorState {
   readonly markingRequest: { readonly section: ElementId | null; readonly marking: Marking | null } | null
   /** A change that waits until the user has read the warning about being online. */
   readonly heldChange: HeldChange | null
+  /** What was copied from something with a higher classification, until the user has chosen what to do. */
+  readonly heldPaste: HeldPaste | null
   readonly limits: Limits
   /** The classification that a change was refused for. */
   readonly refused: Marking | null
@@ -135,6 +137,15 @@ interface HeldChange {
   readonly scene: Scene
   readonly entry: HistoryEntry
   readonly selection: readonly ElementId[]
+}
+
+interface HeldPaste {
+  readonly elements: readonly SceneElement[]
+  readonly offset: Point
+  /** What it was marked where it was copied. */
+  readonly marking: Marking
+  /** Whether it has a section that is higher by itself, so the drawing can't stay as it is. */
+  readonly mustRaise: boolean
 }
 
 /** The longest side of a newly added symbol. */
@@ -166,6 +177,7 @@ export class Editor {
     find: null,
     markingRequest: null,
     heldChange: null,
+    heldPaste: null,
     limits: noLimits,
     refused: null,
     canUndo: false,
@@ -309,7 +321,8 @@ export class Editor {
 
   /** A pasted section can be higher than the drawing it lands in. */
   private raiseForAdded(operations: readonly Operation[]): Operation[] {
-    const before = this.state.scene.settings.marking
+    // Unless the change itself says what the drawing becomes.
+    const before = operations.reduce((marking, operation) => (operation.type === 'settings' && operation.patch.marking) || marking, this.state.scene.settings.marking)
     const highest = operations.reduce((top, operation) => {
       const added = operation.type === 'add' && operation.element.kind === 'section' ? operation.element.marking : null
       return added && isHigher(added, top, getPreferences().classifications) ? added : top
@@ -884,6 +897,12 @@ export class Editor {
     return withDescendants(scene, selection).map((id) => scene.elements[id]!)
   }
 
+  /** The highest classification in the selection, which goes along with a copy. */
+  copiedMarking(): Marking | null {
+    const { scene, selection } = this.state
+    return highestOf(scene, withDescendants(scene, selection), getPreferences().classifications)
+  }
+
   duplicateSelection(): void {
     const elements = this.copySelection()
     const sections = unionBounds(elements.filter((e) => e.kind === 'section'))
@@ -899,8 +918,36 @@ export class Editor {
     this.insert({ ...box, ...completePatch(box, { text }) })
   }
 
+  /**
+   * Pastes what was copied somewhere with this classification. Asks first if the drawing's own is lower.
+   * A shared drawing doesn't take anything from above what its server accepts.
+   */
+  paste(elements: readonly SceneElement[], offset: Point, marking: Marking | null = null): void {
+    const { scene, limits } = this.state
+    if (limits.isReadOnly || elements.length === 0) return
+    if (marking && limits.accepted && !isAccepted(marking, limits.accepted)) {
+      this.openDialog('refused')
+      this.set({ refused: marking })
+      return
+    }
+    const { classifications } = getPreferences()
+    // Older drawings can be without one, which is no reason to ask about the lowest.
+    const own = scene.settings.marking ?? defaultSettings.marking
+    if (!marking || !isHigher(marking, own, classifications)) return this.place(elements, offset)
+    const mustRaise = elements.some((e) => e.kind === 'section' && e.marking && isHigher(e.marking, own, classifications))
+    this.openDialog('paste')
+    this.set({ heldPaste: { elements, offset, marking, mustRaise } })
+  }
+
+  /** Goes ahead with the paste that was waiting, and raises the drawing along with it if that's what the user chose. */
+  confirmPaste(raise: boolean, isWarned = false): void {
+    const { heldPaste } = this.state
+    this.openDialog(null)
+    if (heldPaste) this.place(heldPaste.elements, heldPaste.offset, raise || heldPaste.mustRaise ? heldPaste.marking : null, isWarned)
+  }
+
   /** Pastes with an offset, or in the middle of the view if that would be out of sight. */
-  paste(elements: readonly SceneElement[], offset: Point): void {
+  private place(elements: readonly SceneElement[], offset: Point, raiseTo: Marking | null = null, isWarned = false): void {
     const bounds = unionBounds(elements.filter((e) => e.kind !== 'group').map(boundsOf))
     if (!bounds) return
     const { camera } = this.state
@@ -917,7 +964,7 @@ export class Editor {
       layerSet: scene.settings.layerSets.some(({ id }) => id === e.layerSet) ? e.layerSet : null,
       master: e.master && scene.elements[e.master] ? e.master : null
     }))
-    this.insertCopies(own, isVisible ? offset : centred, false)
+    this.insertCopies(own, isVisible ? offset : centred, false, raiseTo, isWarned)
   }
 
   /** Adds a key to what's on the page, or replaces the one that's there. Returns whether there was anything to explain. */
@@ -988,7 +1035,7 @@ export class Editor {
     this.setTool('select')
   }
 
-  private insertCopies(elements: readonly SceneElement[], offset: Point, keepParents: boolean): void {
+  private insertCopies(elements: readonly SceneElement[], offset: Point, keepParents: boolean, raiseTo: Marking | null = null, isWarned = false): void {
     if (elements.length === 0) return
     const { scene } = this.state
     const pages = elements.filter((e) => e.kind === 'section')
@@ -1023,7 +1070,8 @@ export class Editor {
     const copied = new Set(copies.map((e) => e.id))
     const selection = copies.filter((e) => !e.parent || !copied.has(e.parent)).map((e) => e.id)
     // A section's contents come with it, so only the outermost copies need placing.
-    const isDone = this.commit([...adds, ...restructure(added)], selection, selection)
+    const raise: Operation[] = raiseTo ? [{ type: 'settings', patch: { marking: raiseTo } }] : []
+    const isDone = this.commit([...raise, ...adds, ...restructure(added)], selection, selection, isWarned)
     if (isTaken && isDone) this.showBounds(unionBounds(this.selectedElements().map(boundsOf)))
   }
 
@@ -1096,7 +1144,7 @@ export class Editor {
   }
 
   openDialog(dialog: Dialog | null): void {
-    this.set({ dialog, markingRequest: null, heldChange: null, find: null })
+    this.set({ dialog, markingRequest: null, heldChange: null, heldPaste: null, find: null })
   }
 
   setTool(tool: Tool): void {

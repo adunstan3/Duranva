@@ -19,6 +19,7 @@ import { HomeScreen } from './panels/HomeScreen'
 import { PanelButtons, SidePanel, type Panel } from './panels/SidePanel'
 import { loadOwnItems } from './library/ownItems'
 import { MarkingChangeDialog } from './panels/MarkingChangeDialog'
+import { PasteDialog } from './panels/PasteDialog'
 import { MarkingDialog } from './panels/MarkingDialog'
 import { MarkingStrip } from './panels/MarkingStrip'
 import { OnlineWarning } from './panels/OnlineWarning'
@@ -126,6 +127,7 @@ function Workspace() {
       {state.location && dialog === 'marking' && <MarkingDialog />}
       {state.location && dialog === 'marking-change' && <MarkingChangeDialog />}
       {state.location && dialog === 'online' && <OnlineWarning />}
+      {state.location && dialog === 'paste' && <PasteDialog />}
       {state.location && dialog === 'refused' && <RefusedDialog />}
       {state.location && dialog === 'share' && <ShareDialog />}
       {state.location && (dialog === 'save-item' || dialog === 'save-template') && <SaveItemDialog asTemplate={dialog === 'save-template'} />}

@@ -76,7 +76,7 @@ Every idea with an `x` in its box is finished, as of version 0.3.0. The others h
 - [x] **34. Minimap:** a small view of the whole canvas for getting around large drawings.
 - [x] **35. Offline spell check:** with a custom dictionary for acronyms.
 - [x] **40. Equations:** typed as LaTeX or built with buttons, and drawn as sharp shapes that can be recoloured, resized and exported.
-- [x] **41. Copy between drawings:** copy in one open drawing and paste in another, with pictures, also between tabs of the website and the app.
+- [x] **41. Copy between drawings:** copy in one open drawing and paste in another, with pictures, also between tabs of the website and the app. Pasting from a higher classification asks first.
 
 ### App and beta testing
 

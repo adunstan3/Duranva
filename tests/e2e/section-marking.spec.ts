@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { draw } from './canvas'
+import { draw, shapes } from './canvas'
 import { chooseFile, expect, test } from './fixtures'
 
 const strips = (page: Page) => page.locator('.marking-strip')
@@ -112,4 +112,43 @@ test('a section matches the overall document until it gets its own classificatio
   await expect(bands(page)).toHaveText(['SECRET//REL TO USA, FVEY', 'SECRET//REL TO USA, FVEY'])
   await change('UNCLASSIFIED')
   await expect(bands(page)).toHaveText(['UNCLASSIFIED', 'UNCLASSIFIED'])
+})
+
+test('asks before pasting from a higher classification', async ({ page }, testInfo) => {
+  await draw(page, 'Rectangle', [200, 200], [300, 300])
+  await page.locator('.canvas').press('Control+a')
+  // Never the real clipboard of whoever runs the tests.
+  const copied = await page.evaluate(() => {
+    const data = new DataTransfer()
+    document.body.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: data }))
+    return data.types.map((type) => [type, data.getData(type)] as const)
+  })
+  expect(JSON.parse(copied.find(([type]) => type === 'application/x-duranva-marking')![1])).toMatchObject({ text: 'UNCLASSIFIED' })
+  const paste = (text: string) =>
+    page.evaluate(
+      ([copied, marking]) => {
+        const data = new DataTransfer()
+        for (const [type, value] of copied) data.setData(type, type.endsWith('-marking') ? marking : value)
+        document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }))
+      },
+      [copied, JSON.stringify({ text, colour: '#C8102E' })] as const
+    )
+  const question = page.getByRole('dialog', { name: 'Paste something marked SECRET?' })
+
+  await paste('UNCLASSIFIED')
+  await expect(shapes(page)).toHaveCount(2)
+  await paste('SECRET')
+  await expect(question).toContainText('What you copied is marked SECRET. This drawing is only UNCLASSIFIED.')
+  await page.screenshot({ path: testInfo.outputPath('question.png') })
+  await question.getByRole('button', { name: 'Cancel' }).click()
+  await expect(shapes(page)).toHaveCount(2)
+
+  await paste('SECRET')
+  await question.getByRole('button', { name: 'Paste and keep UNCLASSIFIED' }).click()
+  await expect(shapes(page)).toHaveCount(3)
+  await expect(strips(page)).toHaveText(['UNCLASSIFIED', 'UNCLASSIFIED'])
+  await paste('SECRET')
+  await question.getByRole('button', { name: 'Paste and mark as SECRET' }).click()
+  await expect(shapes(page)).toHaveCount(4)
+  await expect(strips(page)).toHaveText(['SECRET', 'SECRET'])
 })

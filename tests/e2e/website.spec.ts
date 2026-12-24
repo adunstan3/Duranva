@@ -193,4 +193,5 @@ test('copies between two tabs with different drawings, with pictures', async ({ 
   await pasteFromMenu('From elsewhere')
   await expect(shapes(second)).toHaveCount(5)
   await expect(second.locator('.canvas')).toContainText('From elsewhere')
+  await expect(second.getByRole('dialog')).toHaveCount(0)
 })
