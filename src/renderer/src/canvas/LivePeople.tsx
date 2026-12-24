@@ -3,7 +3,9 @@ import { toCanvas, toScreen } from '../editor/camera'
 import { useEditor } from '../editor/useEditor'
 import type { LiveDrawing } from '../live/drawing'
 import { colourOf } from '../live/colours'
+import { useMoving } from './useMoving'
 import { boundsOf, unionBounds } from '../scene/geometry'
+import { movesIn } from '../live/moving'
 import { drawablesIn } from '../scene/tree'
 
 const dash = 14
@@ -25,9 +27,11 @@ export function LivePeople({ live }: { live: LiveDrawing }) {
   const { editor, state } = useEditor()
   const { camera, scene, selection, preview } = state
   const people = useSyncExternalStore(live.subscribePeople, live.getPeople)
+  const moving = useMoving(live, scene)
   const root = useRef<SVGSVGElement>(null)
 
   useEffect(() => live.show({ selection }), [live, selection])
+  useEffect(() => live.show({ moving: movesIn(scene.elements, preview) }), [live, scene, preview])
   useEffect(() => {
     const area = root.current!.parentElement!
     const onMove = ({ clientX, clientY }: PointerEvent) => {
@@ -57,7 +61,7 @@ export function LivePeople({ live }: { live: LiveDrawing }) {
         const colour = colourOf(number)
         const there = selection.filter((id) => scene.elements[id])
         // Where things are now, also while this person is still dragging them.
-        const bounds = unionBounds(drawablesIn(scene, there).map((element) => boundsOf({ ...element, ...preview[element.id] })))
+        const bounds = unionBounds(drawablesIn(scene, there).map((element) => boundsOf({ ...element, ...moving[element.id], ...preview[element.id] })))
         const box = bounds && toScreen(camera, bounds)
         const outline = box && { x: box.x - outside, y: box.y - outside, width: box.width + outside * 2, height: box.height + outside * 2 }
         const sharers = chosenBy.get(keyOf(selection))!

@@ -71,6 +71,36 @@ test("someone else's outline follows what is dragged", async ({ enter }, testInf
   await expect.poll(async () => (await bob.page.locator('[data-person=alice] .their-selection').count())).toBe(1)
 })
 
+test('others see a drag while it happens', async ({ enter }, testInfo) => {
+  const { alice, bob } = await together(enter)
+  const [mine, theirs] = [shapes(alice.page).first(), shapes(bob.page).first()]
+  const start = (await mine.boundingBox())!
+  const before = (await theirs.boundingBox())!
+  const [x, y] = [start.x + start.width / 2, start.y + start.height / 2]
+  await alice.page.mouse.move(x, y)
+  await alice.page.mouse.down()
+  await alice.page.mouse.move(x + 120, y + 90, { steps: 6 })
+  // Still held.
+  const moved = async () => {
+    const { x, y } = (await theirs.boundingBox())!
+    return Math.hypot(x - before.x, y - before.y)
+  }
+  await expect.poll(moved, { timeout: 2000 }).toBeGreaterThan(60)
+  await bob.page.screenshot({ path: testInfo.outputPath('drag.png') })
+  // Going back with Escape takes it back for everyone.
+  await alice.page.keyboard.press('Escape')
+  await expect.poll(moved, { timeout: 2000 }).toBeLessThan(1)
+  await alice.page.mouse.up()
+
+  await alice.page.mouse.move(x, y)
+  await alice.page.mouse.down()
+  await alice.page.mouse.move(x + 60, y, { steps: 6 })
+  await alice.page.mouse.up()
+  await expect.poll(moved, { timeout: 2000 }).toBeGreaterThan(30)
+  await expect(status(alice.page)).toHaveText('Saved')
+  expect(await moved()).toBeGreaterThan(30)
+})
+
 test('colours take turns around what several people have selected', async ({ enter }, testInfo) => {
   const { alice, bob } = await together(enter)
   await alice.page.getByRole('button', { name: 'Share', exact: true }).click()

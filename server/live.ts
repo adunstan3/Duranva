@@ -4,8 +4,9 @@ import type { Duplex } from 'node:stream'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { boundsOf } from '../src/renderer/src/scene/geometry'
 import { applyChange, isEqual, isNothing, own, type Change, type LiveDocument } from '../src/renderer/src/live/change'
+import { checkMoves, noMoves } from '../src/renderer/src/live/moving'
 import { checkChange, withRepairs } from '../src/renderer/src/live/check'
-import { liveVersion, type FromServer, type Participant, type ToServer } from '../src/renderer/src/live/messages'
+import { liveVersion, type FromServer, type Participant, type Presence, type ToServer } from '../src/renderer/src/live/messages'
 import type { DrawingInfo } from '../src/shared/sharing'
 import { checkMarkings } from './classification'
 import type { Drawings, Gone, Snapshot, Stored } from './drawings'
@@ -28,7 +29,7 @@ class Connection {
   info: DrawingInfo | null = null
   isAlive = true
   hasChanged = false
-  presence: Pick<Participant, 'cursor' | 'selection'> = { cursor: null, selection: [] }
+  presence: Presence = { cursor: null, selection: [], moving: noMoves }
 
   constructor(
     readonly session: number,
@@ -126,11 +127,12 @@ class Room {
     if (this.connections.delete(connection)) this.broadcast({ type: 'left', session: connection.session })
   }
 
-  show(connection: Connection, { cursor, selection }: { cursor?: unknown; selection?: unknown }): void {
+  show(connection: Connection, { cursor, selection, moving }: { cursor?: unknown; selection?: unknown; moving?: unknown }): void {
     const { x, y } = (cursor ?? {}) as Record<string, unknown>
     connection.presence = {
       cursor: Number.isFinite(x) && Number.isFinite(y) ? { x: x as number, y: y as number } : null,
-      selection: Array.isArray(selection) ? selection.filter((id): id is string => typeof id === 'string').slice(0, mostSelected) : []
+      selection: Array.isArray(selection) ? selection.filter((id): id is string => typeof id === 'string').slice(0, mostSelected) : [],
+      moving: connection.info?.role === 'viewer' ? noMoves : checkMoves(this.document.elements, moving)
     }
     this.broadcast({ type: 'presence', session: connection.session, ...connection.presence }, connection)
   }

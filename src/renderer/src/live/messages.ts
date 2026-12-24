@@ -1,4 +1,5 @@
 import type { DrawingInfo } from '../../../shared/sharing'
+import type { Patches } from '../editor/transform'
 import type { Point } from '../scene/geometry'
 import type { ElementId } from '../scene/model'
 import type { Change, LiveDocument } from './change'
@@ -10,6 +11,8 @@ export const liveVersion = 1
 export interface Presence {
   readonly cursor: Point | null
   readonly selection: readonly ElementId[]
+  /** Where the things are that they're dragging right now. Not a change until it's let go. */
+  readonly moving: Patches
 }
 
 /** Someone who has the drawing open. A person can have it open more than once. */
