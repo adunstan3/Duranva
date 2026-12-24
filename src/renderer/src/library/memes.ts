@@ -268,17 +268,12 @@ export const memes: readonly Meme[] = [
   {
     id: 'it-is-free', name: 'It’s free', keywords: 'free real estate smiling whisper offer advert', width: 640, height: 520,
     art: plain(0, 0, 640, 520, '#DDE1E5') + `<g transform="translate(290 220) rotate(-6) scale(4)">${area('M-60 66Q-44 38 0 38Q44 38 60 66V90H-60Z', blue)}${area('M-26 38L-6 66L-34 60ZM26 38L6 66L34 60Z', '#FFFFFF')}${ball(-36, 4, 8, skin)}${ball(0, 0, 37, skin)}${area('M-38 -2Q-48 -46 0 -46Q46 -46 38 -8Q28 -30 0 -30Q-22 -30 -30 -12V22Q-40 18 -38 -2Z', '#8A6B4A')}${lines('M-21 -4Q-14 -9 -7 -4M9 -4Q16 -9 23 -4M-22 -15Q-14 -20 -6 -16M8 -16Q16 -20 24 -15', 2)}${dot(-14, -3, 2.5)}${dot(16, -3, 2.5)}${lines('M2 0L6 9H0M-15 15Q2 28 19 14M-18 12L-14 16M21 11L18 16', 2)}</g>` + plain(0, 430, 640, 90, ink),
-    words: [[20, 435, 600, 80, 'It’s free meeting space', 40, '#F5D36B']]
+    words: [[20, 435, 600, 80, 'It’s free real estate', 40, '#F5D36B']]
   },
   {
     id: 'cheerful-gloomy', name: 'Cheerful, then gloomy', keywords: 'uncanny dark happy scared two panels before after', width: 760, height: 600,
     art: plain(0, 0, 760, 600, '#FFFFFF') + plain(0, 170, 380, 430, '#B9B3A6') + plain(380, 170, 380, 430, '#20242A') + [[190, skin, yellow, ink], [570, '#A9AEB3', '#3A3F45', '#101317']].map(([x, face, hair, shade], i) => `<g transform="translate(${x} 370) scale(3)">${area('M-34 -20Q-30 -46 0 -46Q30 -46 34 -20Q40 20 34 44Q28 62 0 62Q-28 62 -34 44Q-40 20 -34 -20Z', face as string)}${area('M-36 -14Q-40 -54 0 -54Q38 -54 36 -14Q24 -36 0 -36Q-24 -36 -36 -14Z', hair as string)}${i ? area('M-26 -14Q-14 -24 -4 -12Q-6 4 -16 4Q-26 0 -26 -14ZM26 -14Q14 -24 4 -12Q6 4 16 4Q26 0 26 -14Z', shade as string) + dot(-14, -6, 2.5, '#FFFFFF') + dot(14, -6, 2.5, '#FFFFFF') + lines('M-16 -30Q0 -34 16 -30M0 -4L4 12H-3M-16 28Q0 34 16 26M-24 14L-18 30M24 14L18 30', 2) : ball(-13, -8, 7, '#FFFFFF') + ball(13, -8, 7, '#FFFFFF') + dot(-13, -8, 3) + dot(13, -8, 3) + lines('M-22 -22Q-14 -28 -6 -21M6 -21Q14 -28 22 -22M0 -4L4 12H-3M-18 24Q0 42 18 24', 2)}</g>`).join('') + lines('M380 170V600M0 170H760', 5),
-    words: [[15, 15, 350, 145, 'Someone else’s computer updates', 30], [395, 15, 350, 145, 'My computer updates', 30]]
-  },
-  {
-    id: 'bad-luck', name: 'Bad luck', keywords: 'unlucky brian school photo jumper unfortunate', width: 600, height: 640,
-    art: plain(0, 0, 600, 640, '#5A4B8A') + `<ellipse cx="300" cy="280" rx="260" ry="240" fill="#7566A8" stroke="none"/>` + `<g transform="translate(300 270) scale(2.6)">${area('M-34 42H34Q62 50 68 84L74 130H-74L-68 84Q-62 50 -34 42Z', blue)}${area('M-30 44L0 78L30 44Q48 48 46 80L50 130H-50L-46 80Q-48 48 -30 44Z', '#A8323A')}<path d="M-34 62V130M-18 62V130M18 62V130M34 62V130M-47 92H47M-49 114H49" fill="none" stroke="#F5D36B" stroke-width="1.5"/>${area('M-22 38L0 62L-24 58ZM22 38L0 62L24 58Z', '#CFE3F1')}${ball(-35, 2, 7, skin)}${ball(35, 2, 7, skin)}${ball(0, 0, 35, skin)}${area('M-37 -4Q-44 -44 -6 -46Q44 -48 37 -4Q30 -20 12 -22Q-14 -16 -24 -24Q-32 -18 -37 -4Z', '#D9954F')}${dot(-12, -4, 3)}${dot(12, -4, 3)}${lines('M-19 -13Q-12 -17 -6 -13M6 -13Q12 -17 19 -13M0 0L3 8H-2', 2)}${area('M-15 13H16Q12 28 0 28Q-12 28 -15 13Z', '#FFFFFF')}${lines('M-13 19H14M-7 16V22M0 16V22M7 16V22', 2)}</g>` + plain(0, 550, 600, 90, ink) + plain(0, 0, 600, 80, ink),
-    words: [[20, 5, 560, 70, 'SAVES EVERY FIVE MINUTES', 34, '#FFFFFF'], [20, 555, 560, 80, 'IN THE WRONG FILE', 38, '#FFFFFF']]
+    words: [[15, 15, 350, 145, 'When it goes well', 30], [395, 15, 350, 145, 'When it doesn’t', 30]]
   },
   {
     id: 'behind-the-tree', name: 'Waiting for my chance', keywords: 'rubbing hands tree yellow suit eager lurking', width: 640, height: 720,
