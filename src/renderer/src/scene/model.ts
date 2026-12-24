@@ -116,8 +116,11 @@ export interface SceneElement extends ElementStyle {
   readonly outline: string
   /** The LaTeX that a freeform's outline was made from, so that it can be edited. Empty for everything else. */
   readonly equation: string
-  /** The part of the picture that's shown, as fractions of its full size. */
+  /** The part of the picture that's shown, as fractions of its full size. If that's flipped, it's what is seen that counts. */
   readonly crop: Bounds
+  /** Whether an image shows its picture mirrored. */
+  readonly flipX: boolean
+  readonly flipY: boolean
   /** The fixed size of a page or slide. A `free` section can be any size. */
   readonly format: PageFormat | 'free'
   /** The classification of a section, if it isn't simply that of the drawing. */

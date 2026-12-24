@@ -101,6 +101,8 @@ export function createElement(kind: ElementKind, bounds: Bounds, name = ''): Sce
     equation: '',
     asset: null,
     crop: { x: 0, y: 0, width: 1, height: 1 },
+    flipX: false,
+    flipY: false,
     points,
     path: points,
     squareFrom: null,

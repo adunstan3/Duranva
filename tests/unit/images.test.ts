@@ -3,6 +3,7 @@ import { addAsset, detectType, getAsset } from '../../src/renderer/src/document/
 import { decodeDrawing, encodeDrawing } from '../../src/renderer/src/document/drva'
 import { Editor } from '../../src/renderer/src/editor/editor'
 import { dragCrop, dragEdge, fullImageBounds, slideImage } from '../../src/renderer/src/images/crop'
+import { flipPatch, flipTransform } from '../../src/renderer/src/images/flip'
 import { createElement } from '../../src/renderer/src/scene/defaults'
 import { centreOf, rotatePoint } from '../../src/renderer/src/scene/geometry'
 import type { SceneElement } from '../../src/renderer/src/scene/model'
@@ -78,4 +79,16 @@ describe('cropping', () => {
     const leftEdge = (e: SceneElement) => rotatePoint({ x: e.x, y: e.y + e.height / 2 }, centreOf(e), e.rotation)
     expect(leftEdge(cropped).y).toBeCloseTo(leftEdge(turned).y)
   })
+})
+
+it('flips what shows in place, and back again', () => {
+  const cropped = { ...image, crop: { x: 0.25, y: 0.5, width: 0.5, height: 0.25 }, outline: 'M0 0L1 0L0.25 1Z', rotation: 30 }
+  const across = { ...cropped, ...flipPatch(cropped, 'x') }
+  expect(across).toMatchObject({ x: 0, y: 0, width: 400, height: 200, rotation: 30, flipX: true, flipY: false, crop: { x: 0.25, y: 0.5 }, outline: 'M1 0L0 0L0.75 1Z' })
+  const both = { ...across, ...flipPatch(across, 'y') }
+  expect(both).toMatchObject({ flipX: true, flipY: true, crop: { x: 0.25, y: 0.25 }, outline: 'M1 1L0 1L0.75 0Z' })
+  const down = { ...both, ...flipPatch(both, 'x') }
+  expect({ ...down, ...flipPatch(down, 'y') }).toEqual(cropped)
+  expect(flipTransform(image, image)).toBeUndefined()
+  expect(flipTransform(across, { x: 10, y: 0, width: 100, height: 50 })).toBe('translate(120 0) scale(-1 1)')
 })

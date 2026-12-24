@@ -51,6 +51,7 @@ import { completePatch } from '../text/layout'
 import { symbolArt, symbolName } from '../library/library'
 import { presets, type Preset } from '../library/presets'
 import { fitBounds, maximumZoom, toCanvas, toScreen, zoomAt, type Camera, type Size } from './camera'
+import { flipPatch, type Axis } from '../images/flip'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { matchStyle } from './copiedStyle'
 import { changeCells, tableHeight, writeInto, type CellPlace, type Cells } from '../text/table'
@@ -736,6 +737,12 @@ export class Editor {
   replaceImage(id: ElementId, asset: string): void {
     this.setPreview({ [id]: { asset } })
     this.commitPreview()
+  }
+
+  /** Mirrors the selected images, each in its own place. */
+  flipImages(axis: Axis): void {
+    const images = this.selectedElements().filter((e) => e.kind === 'image')
+    this.commit(images.map((image): Operation => ({ type: 'update', id: image.id, patch: flipPatch(image, axis) })))
   }
 
   stopCropping(): void {
