@@ -8,10 +8,12 @@ import { DocumentSession } from './document/session'
 import { SessionContext, useSession } from './document/useSession'
 import { findCommand } from './editor/commands'
 import { watchConnection } from './editor/connection'
+import { connectAgents } from './agents/protocol'
 import { connectClipboard } from './editor/clipboard'
 import { Editor } from './editor/editor'
 import { usePreferences } from './editor/preferences'
 import { EditorContext, useEditor } from './editor/useEditor'
+import { AgentsDialog } from './panels/AgentsDialog'
 import { ContextMenu, type MenuPosition } from './panels/ContextMenu'
 import { EquationDialog } from './equations/EquationDialog'
 import { ExportDialog } from './panels/ExportDialog'
@@ -63,6 +65,7 @@ async function openRequestedFile(): Promise<void> {
   if (path) await session.open(path)
 }
 watchConnection()
+connectAgents(editor, session)
 void refreshServer()
 void loadOwnItems().catch(session.report)
 window.duranva.onFileRequested(() => void openRequestedFile())
@@ -138,6 +141,7 @@ function Workspace() {
       {state.location && dialog === 'versions' && <VersionsDialog />}
       {state.location && dialog === 'search' && <SearchDialog />}
       {state.location && dialog === 'equation' && <EquationDialog element={chosen?.equation ? chosen : null} />}
+      {dialog === 'agents' && <AgentsDialog />}
       {dialog === 'shortcuts' && <ShortcutsDialog />}
       {state.location && dialog === 'present' && <Presenter />}
       <UpdateDialog />

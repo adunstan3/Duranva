@@ -1,3 +1,4 @@
+import type { AgentsApi } from './agents'
 import type { ServerApi } from './sharing'
 
 export interface FileInfo {
@@ -91,6 +92,8 @@ export interface DuranvaApi {
   readonly server: ServerApi
   /** Null on the website. */
   readonly demo: DemoApi | null
+  /** AI programs on this computer. Null on the website. */
+  readonly agents: AgentsApi | null
   /** Hears what arrives on the connections that `server.connect` opens. */
   onLive(listener: (key: string, message: object) => void): void
   getVersion(): Promise<string>
@@ -179,6 +182,13 @@ export const channels = {
   joinDemo: 'demo:join',
   stopDemo: 'demo:stop',
   openDemoWebsite: 'demo:open-website',
+  getAgents: 'agents:get',
+  changeAgents: 'agents:change',
+  chooseAgentFolder: 'agents:choose-folder',
+  listAgentFiles: 'agents:list-files',
+  saveAgentFile: 'agents:save-file',
+  agentMessage: 'agents:message',
+  agentAnswer: 'agents:answer',
   paste: 'edit:paste',
   listFiles: 'files:list',
   openFile: 'files:open',

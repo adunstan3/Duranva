@@ -203,7 +203,8 @@ export const toolCommands: readonly Command[] = [
     isAvailable: (e) => e.getState().scene.order.length > 0,
     run: (e) => e.openDialog('save-template')
   },
-  { label: 'Classification', isAvailable: () => true, run: (e) => e.openDialog('marking') }
+  { label: 'Classification', isAvailable: () => true, run: (e) => e.openDialog('marking') },
+  { label: 'AI agents', isAvailable: () => window.duranva.agents !== null, run: (e) => e.openDialog('agents') }
 ]
 
 const always = () => true

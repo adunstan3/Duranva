@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { AgentMessage } from '../shared/agents'
 import { channels, type DuranvaApi, type UpdateState } from '../shared/api'
 import { serverMethods, type ServerApi } from '../shared/sharing'
 
@@ -13,6 +14,17 @@ const api: DuranvaApi = {
     join: (address) => ipcRenderer.invoke(channels.joinDemo, address),
     stop: () => ipcRenderer.invoke(channels.stopDemo),
     openWebsite: () => ipcRenderer.invoke(channels.openDemoWebsite)
+  },
+  agents: {
+    getState: () => ipcRenderer.invoke(channels.getAgents),
+    change: (settings) => ipcRenderer.invoke(channels.changeAgents, settings),
+    chooseFolder: () => ipcRenderer.invoke(channels.chooseAgentFolder),
+    listFiles: () => ipcRenderer.invoke(channels.listAgentFiles),
+    save: (type, name, data) => ipcRenderer.invoke(channels.saveAgentFile, type, name, data),
+    onMessage: (answer) =>
+      void ipcRenderer.on(channels.agentMessage, (_event, key: string, message: AgentMessage) => {
+        void answer(message).then((result) => ipcRenderer.send(channels.agentAnswer, key, result))
+      })
   },
   onLive: (listener) => void ipcRenderer.on(channels.live, (_event, key: string, message: object) => listener(key, message)),
   getVersion: () => ipcRenderer.invoke(channels.getVersion),

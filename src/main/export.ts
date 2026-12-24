@@ -22,7 +22,7 @@ async function chooseFile(window: BrowserWindow, name: string, type: ExportType,
 }
 
 /** Finds a name that isn't taken, so exporting several pages never replaces anything. */
-async function freePath(folder: string, name: string, type: ExportType, taken: Set<string>): Promise<string> {
+export async function freePath(folder: string, name: string, type: ExportType | 'drva', taken = new Set<string>()): Promise<string> {
   for (let i = 1; ; i++) {
     const path = join(folder, `${safeName(name)}${i > 1 ? ` (${i})` : ''}.${type}`)
     const exists = await stat(path).then(() => true, () => false)
@@ -45,6 +45,9 @@ async function withPage<T>(html: string, use: (window: BrowserWindow) => Promise
     await rm(path, { force: true })
   }
 }
+
+export const printToPdf = (html: string): Promise<Uint8Array> =>
+  withPage(html, (window) => window.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true }))
 
 const attempt = (task: () => Promise<ExportResult>): Promise<ExportResult> =>
   task().catch((error: unknown) => ({ status: 'failed', message: explain(error) }))
@@ -80,10 +83,7 @@ export function registerExportHandlers(getWindow: () => BrowserWindow): void {
     attempt(async () => {
       const path = await chooseFile(getWindow(), name, 'pdf', mark)
       if (!path) return { status: 'cancelled' }
-      const data = await withPage(html, (window) =>
-        window.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true })
-      )
-      await writeSafely(path, data)
+      await writeSafely(path, await printToPdf(html))
       return { status: 'done', path }
     })
   )

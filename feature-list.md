@@ -79,6 +79,7 @@ Every idea with an `x` in its box is finished, as of version 0.3.0. The others h
 - [x] **40. Equations:** typed as LaTeX or built with buttons, and drawn as sharp shapes that can be recoloured, resized and exported.
 - [x] **41. Copy between drawings:** copy in one open drawing and paste in another, with pictures, also between tabs of the website and the app. Pasting from a higher classification asks first.
 - [x] **42. Find your way in shared drawings:** search by name, folder or person, sort, and open or close folders.
+- [x] **43. AI agents:** let an AI program on this computer answer questions about a drawing, draw in it, start new ones, and export sections to a folder. Off until you turn it on in Tools, and closed to anything above UNCLASSIFIED unless you allow it.
 
 ### App and beta testing
 

@@ -13,7 +13,11 @@ function updateToken(): string {
 }
 
 export default defineConfig({
-  main: { define: { __UPDATE_TOKEN__: JSON.stringify(updateToken()) } },
+  main: {
+    define: { __UPDATE_TOKEN__: JSON.stringify(updateToken()) },
+    // AI programs have the path of the bridge in their settings, so it has to stay the same in every version.
+    build: { rollupOptions: { output: { chunkFileNames: '[name].js' } } }
+  },
   preload: {},
   renderer: {
     resolve: { alias: { '@branding': resolve('branding') } },
