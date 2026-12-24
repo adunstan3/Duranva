@@ -24,6 +24,26 @@ it('lists each kind of symbol once and updates in place', () => {
   expect(names(editor)).toEqual(['Legend', 'Yagi'])
 })
 
+it('brings a legend into view only when it is out of sight', () => {
+  const editor = new Editor()
+  editor.setView({ width: 800, height: 600 })
+  editor.addSymbol('antenna/yagi', { x: 0, y: 0 })
+  editor.centreOn({ x: 100, y: 0 })
+  const before = editor.getState().camera
+  editor.addLegend()
+  expect(editor.getState().camera).toEqual(before)
+
+  editor.undo()
+  editor.centreOn({ x: -3000, y: 2000 })
+  const { zoom } = editor.getState().camera
+  editor.addLegend()
+  const { camera, scene } = editor.getState()
+  expect(camera.zoom).toBe(zoom)
+  const middle = centreOf(unionBounds(elementsInOrder(scene).filter((e) => e.kind === 'text' || e.name === 'Background').map(boundsOf))!)
+  expect(camera.x + 400 / zoom).toBeCloseTo(middle.x)
+  expect(camera.y + 300 / zoom).toBeCloseTo(middle.y)
+})
+
 it('does nothing when there is nothing to explain', () => {
   const editor = new Editor()
   expect(editor.addLegend()).toBe(false)
