@@ -1,10 +1,9 @@
-# 0.3.12
+# 0.3.13
 
-- Your files work more like an online drive. Click to select, double-click to open, and use the bar at the top or the right mouse button for the rest.
-- Drag shared drawings into folders, put folders inside folders, and drag them into the order you like.
-- One search finds everything, and every file is a single line.
-- Files classified above CUI have a muted red outline.
-- Trying to change a drawing that's view only now says so, with a button to ask to edit. Owners can allow it from the bell on the home screen.
-- There are 35 more joke templates at the very bottom of the library.
-- The demo has made-up drawings with different classifications, some with lower ones for single pages.
-- Duranva looks for updates every minute and shows a small message when there's one.
+- The home screen has tabs: everything together, shared with you, local files and deleted drawings.
+- Click a column heading to sort by name, owner, classification or date. Click again to turn the order around.
+- A new column shows who owns each shared file and folder.
+- Folders show the highest classification of what's inside them.
+- Select several files with Shift or Ctrl to share, download, duplicate, move or delete them all at once.
+- Download or duplicate a shared drawing without opening it.
+- The bar at the top is smaller, with your name and notifications on the right.
