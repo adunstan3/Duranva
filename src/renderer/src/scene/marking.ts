@@ -1,5 +1,6 @@
-import type { Scene, SceneElement } from './model'
+import type { ElementId, Scene, SceneElement } from './model'
 import { markings, parseMarking, type Marking, type Settings } from './settings'
+import { ancestorsOf } from './tree'
 
 /** One that the user added. They're listed from lowest to highest. */
 export interface CustomMarking extends Marking {
@@ -83,6 +84,14 @@ export function isHigher(marking: Marking, other: Marking | null, custom: readon
 
 /** What a section shows: its own classification, or else that of the drawing. */
 export const markingOf = (section: SceneElement, { marking }: Pick<Settings, 'marking'>): Marking | null => section.marking ?? marking
+
+/** The highest classification that any of these are shown with, where they are now. */
+export const highestOf = (scene: Scene, ids: readonly ElementId[], custom: readonly CustomMarking[] = []): Marking | null =>
+  ids.reduce<Marking | null>((top, id) => {
+    const section = [id, ...ancestorsOf(scene, id)].map((each) => scene.elements[each]!).find((e) => e.kind === 'section')
+    const marking = section ? markingOf(section, scene.settings) : scene.settings.marking
+    return marking && isHigher(marking, top, custom) ? marking : top
+  }, null)
 
 /** Every section that can have its own classification, hidden or not. */
 export const markableSections = (scene: Scene): SceneElement[] =>

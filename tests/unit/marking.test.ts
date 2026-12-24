@@ -191,3 +191,90 @@ it('also waits when a paste or an older version brings one in', () => {
   later.commitHeld()
   expect(shown(later)).toEqual(['SECRET', 'SECRET', 'SECRET'])
 })
+
+function copyFrom(editor: Editor, ids: readonly string[]) {
+  editor.select(ids as Parameters<Editor['select']>[0])
+  return { elements: editor.copySelection(), marking: editor.copiedMarking() }
+}
+const pasteInto = (target: Editor, { elements, marking }: ReturnType<typeof copyFrom>) => target.paste(elements, { x: 0, y: 0 }, marking)
+function withText(marking: (typeof markings)[0]) {
+  const editor = new Editor()
+  editor.chooseMarking(marking, null)
+  editor.addText('Range 40 km')
+  return editor
+}
+
+it('asks before pasting something from a higher drawing, and can raise this one', () => {
+  const source = withText(secret)
+  const wanted = copyFrom(source, source.getState().scene.order)
+  expect(wanted.marking).toEqual(secret)
+
+  const target = withText(unclassified)
+  const count = () => target.getState().scene.order.length
+  const isAsking = () => target.getState().dialog === 'paste'
+  pasteInto(target, wanted)
+  expect([isAsking(), count()]).toEqual([true, 1])
+  target.openDialog(null)
+  target.confirmPaste(true)
+  expect([count(), shown(target)]).toEqual([1, ['UNCLASSIFIED']])
+
+  pasteInto(target, wanted)
+  target.confirmPaste(false)
+  expect([isAsking(), count(), shown(target)]).toEqual([false, 2, ['UNCLASSIFIED']])
+  pasteInto(target, wanted)
+  target.confirmPaste(true)
+  expect([isAsking(), count(), shown(target)]).toEqual([false, 3, ['SECRET']])
+  // By now they agree.
+  pasteInto(target, wanted)
+  expect([isAsking(), count()]).toEqual([false, 4])
+  target.undo()
+  target.undo()
+  expect([count(), shown(target)]).toEqual([2, ['UNCLASSIFIED']])
+
+  // The other way around, or without knowing, there's nothing to ask.
+  pasteInto(source, copyFrom(target, target.getState().scene.order))
+  expect(source.getState().dialog).toBeNull()
+  target.paste(wanted.elements, { x: 0, y: 0 })
+  expect([isAsking(), count()]).toEqual([false, 3])
+})
+
+it('a copy has the classification of the section it is in', () => {
+  const { editor, first, second } = withSections()
+  editor.chooseMarking(secret, null)
+  editor.chooseMarking(cui, first)
+  expect(copyFrom(editor, [first]).marking).toEqual(cui)
+  expect(copyFrom(editor, [second]).marking).toEqual(secret)
+  editor.addText('Inside')
+  const { scene } = editor.getState()
+  const text = scene.order.find((id) => scene.elements[id]!.kind === 'text')!
+  editor.commit([{ type: 'update', id: text, patch: { parent: first } }])
+  expect(copyFrom(editor, [text]).marking).toEqual(cui)
+  // The drawing becomes what the highest part was, not the section that comes along.
+  const both = copyFrom(editor, [first, second])
+  const target = new Editor()
+  pasteInto(target, both)
+  expect(target.getState().heldPaste).toMatchObject({ marking: secret, mustRaise: true })
+  target.confirmPaste(true)
+  expect(shown(target)).toEqual(['SECRET', 'CUI', 'SECRET'])
+})
+
+it('asks once while online, and shared drawings refuse what their server does', () => {
+  const source = withText(secret)
+  const marked = copyFrom(source, source.getState().scene.order)
+  setOnline(true)
+  const target = new Editor()
+  pasteInto(target, marked)
+  target.confirmPaste(true, true)
+  expect([target.getState().dialog, shown(target)]).toEqual([null, ['SECRET']])
+
+  const shared = new Editor()
+  shared.setLimits({ isReadOnly: false, accepted: ['UNCLASSIFIED', 'CUI'] })
+  pasteInto(shared, marked)
+  expect(shared.getState()).toMatchObject({ dialog: 'refused', refused: secret, scene: { order: [] } })
+  pasteInto(shared, { ...marked, marking: cui })
+  expect(shared.getState().dialog).toBe('paste')
+  shared.setLimits({ isReadOnly: true, accepted: null })
+  shared.openDialog(null)
+  pasteInto(shared, marked)
+  expect(shared.getState()).toMatchObject({ dialog: null, scene: { order: [] } })
+})

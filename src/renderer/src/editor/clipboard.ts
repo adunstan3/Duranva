@@ -1,9 +1,10 @@
 import { addAsset, getAsset } from '../document/assets'
 import { importImages } from '../images/importImages'
 import type { SceneElement } from '../scene/model'
+import { parseMarking, type Marking } from '../scene/settings'
 import { parseElements } from '../scene/validate'
 import { readCells } from '../text/table'
-import { copiedType, picturesType } from '../../../shared/clipboard'
+import { copiedType, markingType, picturesType } from '../../../shared/clipboard'
 import type { Editor } from './editor'
 
 const step = 20
@@ -23,6 +24,8 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
     // Another window doesn't have them.
     const pictures = packPictures(elements)
     if (pictures) event.clipboardData.setData(picturesType, pictures)
+    const marking = editor.copiedMarking()
+    if (marking) event.clipboardData.setData(markingType, JSON.stringify(marking))
     event.clipboardData.setData('text/plain', textOf(elements))
     pasteCount = 0
     return true
@@ -40,6 +43,7 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
     if (isTyping() || !event.clipboardData) return
     const data = event.clipboardData.getData(copiedType)
     const pictures = event.clipboardData.getData(picturesType)
+    const marked = event.clipboardData.getData(markingType)
     const files = [...event.clipboardData.files]
     const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').trimEnd()
     if (!data) {
@@ -53,8 +57,10 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
     }
     event.preventDefault()
     let elements: SceneElement[]
+    let marking: Marking | null
     try {
       elements = parseElements(JSON.parse(data))
+      marking = marked ? parseMarking(JSON.parse(marked)) : null
     } catch {
       // Not something we wrote, so there's nothing to paste.
       return
@@ -63,7 +69,7 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
       const { length } = elements
       const complete = elements.filter((e) => !e.asset || getAsset(e.asset))
       pasteCount++
-      editor.paste(complete, { x: pasteCount * step, y: pasteCount * step })
+      editor.paste(complete, { x: pasteCount * step, y: pasteCount * step }, marking)
       if (complete.length < length) report(new Error("A picture couldn't be copied from the other drawing. Copy it by itself, or add its file."))
     }
     const missing = elements.some((e) => e.asset && !getAsset(e.asset))
