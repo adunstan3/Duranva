@@ -176,7 +176,7 @@ test('can be skipped, and keeps the open drawing when started again', async ({ a
   // Going home hides it. The earlier drawing is still there.
   await page.getByRole('button', { name: 'Your files' }).click()
   await expect(card(page)).toHaveCount(0)
-  await page.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /^Untitled/ }).last().click()
+  await page.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /^Untitled/ }).last().dblclick()
   await expect(shapes(page)).toHaveCount(1)
   await expect(card(page).getByRole('heading')).toHaveText('Draw a shape')
 })

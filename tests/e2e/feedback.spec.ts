@@ -47,7 +47,7 @@ test('a crash in the interface keeps the drawing and can be reported', async ({ 
   await page.getByRole('button', { name: 'Cancel' }).click()
   await page.screenshot({ path: testInfo.outputPath('crash.png') })
   await page.getByRole('button', { name: 'Start again' }).click()
-  await page.getByRole('button', { name: /Untitled/ }).click()
+  await page.getByRole('button', { name: /Untitled/ }).dblclick()
   await expect(shapes(page)).toHaveCount(1)
 })
 

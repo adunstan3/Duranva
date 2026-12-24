@@ -1,0 +1,103 @@
+import type { HTMLAttributes, ReactNode } from 'react'
+import { formatDay, formatMoment, isAboveCui, useFiles, type FileItem } from './items'
+
+const icons = {
+  drawing: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  folder: 'M3 6h6l2 2h10v11H3z'
+}
+
+interface Props {
+  item: FileItem
+  icon?: keyof typeof icons
+  /** Where it is, if the list doesn't show that. */
+  place?: string
+  marking?: string | null
+  /** Who changed it last. */
+  person?: string
+  changed?: number | string
+  /** Behind the name. */
+  note?: string
+  title?: string
+  /** In front of everything else. */
+  start?: ReactNode
+  drag?: HTMLAttributes<HTMLDivElement> & { readonly draggable?: boolean }
+}
+
+/** One line for a file or folder. A click selects it, and a double click opens it. */
+export function FileRow({ item, icon = 'drawing', place, marking = null, person, changed, note, title, start, drag }: Props) {
+  const { selected, renaming, select, startRenaming, openMenu } = useFiles()
+  const { key, name } = item
+  const isRenaming = renaming === key
+  const { className = '', ...handlers } = drag ?? {}
+  const finish = (value: string) => {
+    startRenaming(null)
+    const next = value.trim()
+    if (next && next !== name) item.rename?.(next)
+  }
+  const cells = (
+    <>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={icons[icon]} />
+      </svg>
+      {isRenaming ? (
+        <input
+          type="text"
+          autoFocus
+          aria-label="New name"
+          maxLength={200}
+          defaultValue={name}
+          onFocus={(event) => event.target.select()}
+          onBlur={(event) => finish(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') event.currentTarget.value = name
+            if (event.key === 'Escape' || event.key === 'Enter') event.currentTarget.blur()
+          }}
+        />
+      ) : (
+        <span className="name">
+          <b>{name}</b>
+          {note && <small>{note}</small>}
+        </span>
+      )}
+      <span className="cell">{place}</span>
+      <span className="cell">{marking}</span>
+      <span className="cell" title={changed === undefined ? undefined : formatMoment(changed)}>
+        {[person, changed !== undefined && formatDay(changed)].filter(Boolean).join(' · ')}
+      </span>
+    </>
+  )
+  return (
+    <div
+      {...handlers}
+      draggable={drag?.draggable && !isRenaming}
+      className={`file-row ${className}${selected === key ? ' selected' : ''}${isAboveCui(marking) ? ' above-cui' : ''}`}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        select(key)
+        openMenu(item, { x: event.clientX, y: event.clientY })
+      }}
+    >
+      {start}
+      {isRenaming ? (
+        <div className="file">{cells}</div>
+      ) : (
+        <button
+          type="button"
+          className="file"
+          aria-pressed={selected === key}
+          title={title}
+          onClick={() => select(key)}
+          onDoubleClick={item.open}
+          onKeyDown={(event) => {
+            if (event.key === 'F2' && item.rename) startRenaming(key)
+            if (event.key !== 'Enter') return
+            event.preventDefault()
+            item.open()
+          }}
+        >
+          {cells}
+        </button>
+      )}
+    </div>
+  )
+}

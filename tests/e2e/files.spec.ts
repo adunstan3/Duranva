@@ -27,7 +27,7 @@ test('saves to one file, autosaves, and opens it again from the recent list', as
   await page.getByRole('button', { name: 'Your files' }).click()
   await page.getByRole('button', { name: /Radar plan/ }).waitFor()
   await page.screenshot({ path: testInfo.outputPath('home.png') })
-  await page.getByRole('button', { name: /Radar plan/ }).click()
+  await page.getByRole('button', { name: /Radar plan/ }).dblclick()
   await expect(shapes(page)).toHaveCount(2)
   await expect(page.locator('tspan')).toHaveText('Site A')
   // Opening a drawing can't be undone.
@@ -50,7 +50,7 @@ test('recovers an unsaved drawing after a crash', async ({ app, page, launch }) 
   await kill(app)
 
   const next = await firstPage(await launch())
-  await next.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /Untitled/ }).click()
+  await next.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /Untitled/ }).dblclick()
   await expectBox(shapes(next).first(), { x: 100, y: 100, width: 200, height: 100 })
 })
 
@@ -60,7 +60,7 @@ test('saves the last change when the window is closed straight away', async ({ a
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
   await closed
   const next = await firstPage(await launch())
-  await next.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /Untitled/ }).click()
+  await next.getByRole('region', { name: 'Drafts' }).getByRole('button', { name: /Untitled/ }).dblclick()
   await expect(shapes(next)).toHaveCount(1)
 })
 
@@ -169,7 +169,7 @@ test('renames the file by double-clicking the title', async ({ app, page, folder
   await expect(status(page)).toHaveText('Saved')
   expect(await files()).toEqual(['Taken.drva', 'relay Plan.drva'])
   await page.getByRole('button', { name: 'Your files' }).click()
-  await page.getByRole('button', { name: /relay Plan/ }).click()
+  await page.getByRole('button', { name: /relay Plan/ }).dblclick()
   await expect(shapes(page)).toHaveCount(3)
 })
 
