@@ -1455,6 +1455,59 @@ input.document-name {
   transform: translateX(-50%);
 }
 
+/* In the corner, where it's seen without covering the drawing or the menus. */
+.update-popup {
+  position: fixed;
+  z-index: 6;
+  top: 64px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 12px;
+  background: var(--topBar);
+  color: var(--topBarText);
+  box-shadow: 0 4px 20px rgb(0 24 40 / 35%);
+  animation: update-popup 0.3s ease-out;
+}
+
+@keyframes update-popup {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-popup {
+    animation: none;
+  }
+}
+
+.update-popup p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.update-popup b {
+  display: block;
+  font-size: 14px;
+}
+
+.update-popup button {
+  flex: none;
+  padding: 7px 12px;
+  background: rgb(255 255 255 / 14%);
+  color: inherit;
+}
+
+.update-popup .close {
+  padding: 5px;
+  background: none;
+}
+
 .notice button {
   flex: none;
   padding: 6px 10px;
