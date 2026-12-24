@@ -4,6 +4,7 @@ import { allCommands, shortcutOf } from '../editor/commands'
 import { useEditor } from '../editor/useEditor'
 import { libraryItems } from '../library/library'
 import { militaryGroups, militaryId } from '../library/military'
+import { workElements, workTemplates } from '../library/workTemplates'
 import { useOwnItems } from '../library/ownItems'
 import { elementsInOrder } from '../scene/model'
 import { isHidden } from '../scene/tree'
@@ -58,6 +59,13 @@ export function SearchDialog() {
         hint: 'Add from my library',
         run: () => editor.addCopies(elementsInOrder(item.scene))
       }))
+    const templates = workTemplates.map((template) => ({
+      key: `template ${template.id}`,
+      name: template.name,
+      extra: `${template.keywords} template`,
+      hint: 'Add a template',
+      run: () => editor.addCopies(workElements(template), undefined, false)
+    }))
     const symbols = libraryItems.map(({ id, name, category, keywords }) => ({
       key: `library ${id}`,
       name,
@@ -71,7 +79,7 @@ export function SearchDialog() {
         return { key: `military ${id}`, name: entry[0], extra: 'military nato symbol', hint: 'Add a friendly symbol', run: () => editor.addSymbol(id) }
       })
     )
-    return [...commands, ...objects, ...own, ...symbols, ...military]
+    return [...commands, ...objects, ...own, ...templates, ...symbols, ...military]
   }, [editor, session, scene, ownItems])
 
   const results = useMemo(() => {

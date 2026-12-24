@@ -19,6 +19,7 @@ import { useFavouriteMenu } from './FavouriteMenu'
 import { MemeTemplates } from './MemeTemplates'
 import { OwnLibrary, ownPrefix, OwnTile } from './OwnLibrary'
 import { symbolType } from './symbolType'
+import { WorkTemplates } from './WorkTemplates'
 import { CloseIcon } from './CloseIcon'
 import { LayersPanel } from './LayersPanel'
 import type { MenuPosition } from './ContextMenu'
@@ -151,6 +152,7 @@ function LibraryPanel() {
           ))}
         </>
       )}
+      <WorkTemplates matches={matches} />
       <MemeTemplates matches={matches} />
       {found.length === 0 && military.length === 0 && <p>Nothing matches “{query}”.</p>}
     </aside>

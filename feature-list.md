@@ -86,6 +86,7 @@ Every idea with an `x` in its box is finished, as of version 0.3.0. The others h
 - [x] **47. File browser:** tabs for Home, what others share with you, local files and what you deleted. One line for each file with its owner, and column headings to sort files and folders by. Click to select and double-click to open, with what you can do in the bar at the top and on the right mouse button. Drag files into folders, folders into folders, and both into an order of your own. A folder shows the highest classification inside it, and anything above CUI has a muted red outline.
 - [x] **48. Ask to edit:** trying to change a drawing that's view only says so, with a button to ask. The owners can allow it from the bell on the home screen.
 - [x] **49. Several files at once:** select them with Shift or Ctrl, then share, download, duplicate, move, delete or restore all of them together.
+- [x] **50. Work templates:** a Gantt chart, flowchart, sequence, class and state diagrams, database tables, a system overview, task board, timeline, work breakdown, risk matrix and who does what. They're above the joke templates in the library, made of shapes with arrows that stay attached.
 
 ### App and beta testing
 

@@ -2502,6 +2502,11 @@ input.document-name {
   white-space: nowrap;
 }
 
+.full-names .tile span {
+  overflow: visible;
+  white-space: normal;
+}
+
 .own-tile .remove {
   position: absolute;
   top: 0;
