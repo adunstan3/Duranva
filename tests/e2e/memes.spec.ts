@@ -1,9 +1,11 @@
 import { shapes } from './canvas'
 import { expect, test } from './fixtures'
 
-const names = ['No, yes', 'Two buttons', 'Looking back', 'Bigger and bigger ideas', 'Convince me', 'Everything is fine', 'Sudden exit', 'Agreement', 'Is this a…?', 'Expectation, reality', 'They’re the same', 'Top and bottom']
+const names = ['No, yes', 'Two buttons', 'Looking back', 'Bigger and bigger ideas', 'Convince me', 'Everything is fine', 'Sudden exit', 'Agreement', 'Is this a…?', 'Expectation, reality', 'They’re the same', 'Top and bottom', 'Small start, big end', 'Below the surface', 'One of these three', 'It always was', 'Still waiting', 'Wait, what?', 'Trade offer', 'Three opinions', 'Held back', 'Who is next?', 'Panic, calm, panic', 'Shouting at the cat', 'Sign on the window', 'The argument', 'Good news, bad news', 'Awake at night', 'Into the hedge', 'Asking once again', 'Take my money', 'The fancier version', 'Wall of clues', 'Doing the maths', 'The blink', 'You? You!', 'More and more excited', 'Two sides of the bus', 'If I had one', 'Oh no! Anyway…', 'Quiz question', 'They’re everywhere', 'Trying to explain', 'It’s free', 'Cheerful, then gloomy', 'Bad luck', 'Waiting for my chance']
 
 test('has joke templates at the very bottom of the library, with words to change', async ({ page }, testInfo) => {
+  // There are many of them.
+  test.setTimeout(120_000)
   await page.getByRole('button', { name: 'Library', exact: true }).click()
   const library = page.getByRole('complementary', { name: 'Library' })
   await expect(library.locator('summary').last()).toHaveText('Templates')
