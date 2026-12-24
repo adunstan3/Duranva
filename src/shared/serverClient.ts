@@ -1,4 +1,5 @@
-import type { Answer, DrawingInfo, FolderInfo, Member, Person, Role, ServerApi, ServerStatus, SharedKind } from './sharing'
+import type { LiveDocument } from '../renderer/src/live/change'
+import type { Answer, DrawingInfo, FolderInfo, Member, Person, Role, ServerApi, ServerStatus, SharedKind, VersionInfo } from './sharing'
 
 const longestWait = 30_000
 const longestSilence = 25_000
@@ -172,6 +173,26 @@ export class ServerClient implements ServerApi {
 
   restoreDrawing(id: string) {
     return this.ask<null>('POST', `${drawing(id)}/restore`)
+  }
+
+  listVersions(id: string) {
+    return this.ask<VersionInfo[]>('GET', `${drawing(id)}/versions`)
+  }
+
+  readVersion(id: string, version: string) {
+    return this.ask<LiveDocument>('GET', `${drawing(id)}/versions/${encodeURIComponent(version)}`)
+  }
+
+  saveVersion(id: string, name: string, isAutomatic: boolean) {
+    return this.ask<null>('POST', `${drawing(id)}/versions`, { body: { name, isAutomatic } })
+  }
+
+  nameVersion(id: string, version: string, name: string) {
+    return this.ask<null>('PATCH', `${drawing(id)}/versions/${encodeURIComponent(version)}`, { body: { name } })
+  }
+
+  removeVersion(id: string, version: string) {
+    return this.ask<null>('DELETE', `${drawing(id)}/versions/${encodeURIComponent(version)}`)
   }
 
   listFolders() {

@@ -3,21 +3,32 @@ import { useSession } from '../document/useSession'
 import { useEditor } from '../editor/useEditor'
 import { sceneOf } from '../scene/versions'
 import { Dialog } from './Dialog'
+import { SharedVersions } from './SharedVersions'
 import { Thumbnail } from './Thumbnail'
 
 const formatDate = (time: number) => new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 export function VersionsDialog() {
+  const { editor } = useEditor()
+  const { live } = useSession().state
+  return (
+    <Dialog title="Version history" onClose={() => editor.openDialog(null)} wide>
+      {live ? <SharedVersions live={live} /> : <FileVersions />}
+    </Dialog>
+  )
+}
+
+/** The versions inside a file. */
+function FileVersions() {
   const { editor, state } = useEditor()
-  const { session, state: document } = useSession()
-  const isShared = document.live !== null
+  const { session } = useSession()
   const { versions } = state.scene.settings
   const [name, setName] = useState('')
   const close = () => editor.openDialog(null)
 
   return (
-    <Dialog title="Version history" onClose={close} wide>
-      <p>Keep a named copy of the drawing as it is now, and go back to it whenever you like. {isShared ? 'Everyone who can open this drawing sees its versions, and going back to one changes it for all of them.' : 'Versions are saved inside the file, so anyone you send it to can see them.'}</p>
+    <>
+      <p>Keep a named copy of the drawing as it is now, and go back to it whenever you like. Versions are saved inside the file, so anyone you send it to can see them.</p>
       <form
         className="scale-row"
         onSubmit={(event) => {
@@ -56,6 +67,6 @@ export function VersionsDialog() {
           </li>
         ))}
       </ul>
-    </Dialog>
+    </>
   )
 }

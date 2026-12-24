@@ -340,6 +340,12 @@ export class LiveDrawing implements History {
     return null
   }
 
+  /** How an earlier version of this drawing looks. */
+  async sceneOf(document: LiveDocument): Promise<Scene> {
+    await this.fetchPictures(picturesOf(document))
+    return sceneOfDocument(document)
+  }
+
   private async fetchPictures(ids: readonly string[]): Promise<void> {
     await Promise.all(
       ids.filter((id) => !getAsset(id)).map(async (id) => {

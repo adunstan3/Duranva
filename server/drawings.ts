@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
-import type { DrawingInfo, FolderInfo, Member, Role, SharedKind } from '../src/shared/sharing'
+import type { DrawingInfo, FolderInfo, Member, Role, SharedKind, VersionInfo } from '../src/shared/sharing'
 import { detectType, isAssetId } from '../src/renderer/src/document/assets'
 import { encodeDrawing } from '../src/renderer/src/document/drva'
 import { documentOf, picturesOf, sceneOfDocument, type LiveDocument } from '../src/renderer/src/live/change'
 import { parseSettings } from '../src/renderer/src/scene/settings'
 import { parseElements } from '../src/renderer/src/scene/validate'
-import { parseVersions } from '../src/renderer/src/scene/versions'
+import { sceneOf } from '../src/renderer/src/scene/versions'
 import { checkMarkings, markingTextOf, unpack } from './classification'
 import { logActivity, type Change, type Database } from './database'
 import type { People, Person } from './people'
@@ -14,6 +14,30 @@ import { rankOf, roleOf } from './roles'
 
 /** How long a deleted drawing can be brought back. */
 const daysKept = 30
+/** How long a version stays that nobody gave a name. */
+const daysAutomatic = 90
+/** Of the ones with a name, for each drawing. */
+const mostVersions = 500
+
+/** How a drawing was at some moment. */
+export interface Snapshot {
+  readonly document: LiveDocument
+  readonly revision: number
+  readonly time: Date
+  readonly person: string
+}
+
+export interface Stored extends Snapshot {
+  /** When a version was last kept, and of which revision. */
+  readonly latest: { readonly time: Date; readonly revision: number } | null
+}
+
+function documentFrom(text: string): LiveDocument {
+  const { elements, positions, settings } = JSON.parse(text) as LiveDocument
+  // Fills in what an older version of the server didn't know of.
+  const checked = parseElements(Object.values(elements))
+  return { elements: Object.fromEntries(checked.map((element) => [element.id, element])), positions, settings: parseSettings(settings) }
+}
 
 interface DrawingRow {
   id: string
@@ -89,10 +113,14 @@ export class Drawings {
         [name, folder, markingTextOf(scene), JSON.stringify(document), person.id]
       )
       const { id } = rows[0]!
-      for (const picture of picturesOf(document)) {
+      const everything = new Set([document, ...scene.settings.versions.map((version) => documentOf(sceneOf(version)))].flatMap(picturesOf))
+      for (const picture of everything) {
         const bytes = pictures.get(picture)
         // Its name in the file can be wrong.
         if (bytes && isPicture(picture, bytes)) await change.query('INSERT INTO pictures VALUES ($1, $2, $3)', [id, picture, bytes])
+      }
+      for (const version of scene.settings.versions) {
+        await this.keep(change, id, { name: version.name, isAutomatic: false, document: documentOf(sceneOf(version)), revision: null, time: new Date(version.time), person: person.id })
       }
       // One in a folder belongs to the folder, so that nobody keeps it when they leave the team.
       if (!folder) await change.query('INSERT INTO drawing_members VALUES ($1, $2, 3)', [id, person.id])
@@ -101,7 +129,7 @@ export class Drawings {
     })
   }
 
-  /** As a file. */
+  /** As a file, without the versions. */
   async download(person: Person, id: string): Promise<Uint8Array> {
     const document = await this.read(person, id)
     const { rows } = await this.database.query<{ id: string; content: Uint8Array }>('SELECT id, content FROM pictures WHERE drawing_id = $1', [id])
@@ -121,26 +149,26 @@ export class Drawings {
     })
   }
 
-  private async stored(change: Pick<Change, 'query'>, id: string): Promise<{ document: LiveDocument; revision: number }> {
-    const { rows } = await change.query<{ document: string; revision: number }>('SELECT document, revision FROM drawings WHERE id = $1', [id])
-    if (!rows[0]) throw notFound()
-    const { elements, positions, settings } = JSON.parse(rows[0].document) as LiveDocument
-    // Fills in what an older version of the server didn't know of.
-    const checked = parseElements(Object.values(elements))
-    return {
-      document: { elements: Object.fromEntries(checked.map((element) => [element.id, element])), positions, settings: { ...parseSettings(settings), versions: parseVersions(settings.versions) } },
-      revision: rows[0].revision
-    }
+  private async stored(change: Pick<Change, 'query'>, id: string): Promise<Snapshot> {
+    const { rows } = await change.query<{ document: string; revision: number; changed_at: Date; changed_by: string }>('SELECT document, revision, changed_at, changed_by FROM drawings WHERE id = $1', [id])
+    const [row] = rows
+    if (!row) throw notFound()
+    return { document: documentFrom(row.document), revision: row.revision, time: row.changed_at, person: row.changed_by }
   }
 
   // Working live. Whoever calls these has checked what the person may do.
 
-  loadLive(id: string): Promise<{ document: LiveDocument; revision: number }> {
-    return this.stored(this.database, id)
+  async loadLive(id: string): Promise<Stored> {
+    const { rows } = await this.database.query<{ time: Date; revision: number }>('SELECT time, revision FROM versions WHERE drawing_id = $1 AND revision IS NOT NULL ORDER BY revision DESC LIMIT 1', [id])
+    return { ...(await this.stored(this.database, id)), latest: rows[0] ?? null }
   }
 
-  async saveLive(id: string, document: LiveDocument, revision: number, person: string): Promise<void> {
-    await this.database.query('UPDATE drawings SET document = $2, marking = $3, revision = $4, changed_at = now(), changed_by = $5 WHERE id = $1', [id, JSON.stringify(document), markingTextOf(document), revision, person])
+  /** Together with how it was at times worth going back to. */
+  saveLive(id: string, { document, revision, person }: Omit<Snapshot, 'time'>, versions: readonly Snapshot[]): Promise<void> {
+    return this.database.transaction(async (change) => {
+      for (const version of versions) await this.keep(change, id, { ...version, name: null, isAutomatic: true })
+      await change.query('UPDATE drawings SET document = $2, marking = $3, revision = $4, changed_at = now(), changed_by = $5 WHERE id = $1', [id, JSON.stringify(document), markingTextOf(document), revision, person])
+    })
   }
 
   logLive(person: Person, id: string, action: 'read' | 'change' | 'refused'): Promise<unknown> {
@@ -172,7 +200,78 @@ export class Drawings {
 
   /** Removes the pictures that nothing shows any more. */
   async tidyPictures(id: string, document: LiveDocument): Promise<void> {
-    await this.database.query('DELETE FROM pictures WHERE drawing_id = $1 AND NOT (id = ANY($2::text[]))', [id, picturesOf(document)])
+    await this.database.query(
+      'DELETE FROM pictures p WHERE p.drawing_id = $1 AND NOT (p.id = ANY($2::text[])) AND NOT EXISTS (SELECT 1 FROM versions v WHERE v.drawing_id = $1 AND p.id = ANY(v.pictures))',
+      [id, picturesOf(document)]
+    )
+  }
+
+  // Versions
+
+  private async keep(change: Change, drawing: string, version: { name: string | null; isAutomatic: boolean; document: LiveDocument; revision: number | null; time: Date; person: string }): Promise<void> {
+    const { name, isAutomatic, document, revision, time, person } = version
+    // The server doesn't have to keep the same thing twice.
+    if (isAutomatic && (await change.query('SELECT 1 FROM versions WHERE drawing_id = $1 AND revision = $2', [drawing, revision])).rows.length > 0) return
+    await change.query(
+      'INSERT INTO versions (drawing_id, name, is_automatic, time, person_id, marking, revision, document, pictures) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+      [drawing, name, isAutomatic, time, person, markingTextOf(document), revision, JSON.stringify(document), picturesOf(document)]
+    )
+  }
+
+  listVersions(person: Person, id: string): Promise<VersionInfo[]> {
+    return this.database.transaction(async (change) => {
+      await this.drawing(change, person, id, 'viewer')
+      const { rows } = await change.query<{ id: string; name: string | null; is_automatic: boolean; time: Date; person: string; marking: string }>(
+        'SELECT v.id, v.name, v.is_automatic, v.time, v.marking, p.name AS person FROM versions v JOIN people p ON p.id = v.person_id WHERE v.drawing_id = $1 ORDER BY v.time DESC, v.revision DESC',
+        [id]
+      )
+      return rows.map(({ is_automatic, time, ...row }) => ({ ...row, isAutomatic: is_automatic, time: time.toISOString() }))
+    })
+  }
+
+  readVersion(person: Person, id: string, version: string): Promise<LiveDocument> {
+    return this.database.transaction(async (change) => {
+      await this.drawing(change, person, id, 'viewer')
+      const { rows } = await change.query<{ document: string }>('SELECT document FROM versions WHERE id = $1 AND drawing_id = $2', [version, id])
+      if (!rows[0]) throw notFound()
+      return documentFrom(rows[0].document)
+    })
+  }
+
+  /** Keeps the drawing as it's stored now. An automatic one is there in case going back was a mistake. */
+  saveVersion(person: Person, id: string, name: string, isAutomatic: boolean): Promise<void> {
+    return this.database.transaction(async (change) => {
+      await this.drawing(change, person, id, 'editor')
+      const { rows } = await change.query<{ count: number }>('SELECT count(*)::integer AS count FROM versions WHERE drawing_id = $1 AND NOT is_automatic', [id])
+      if (!isAutomatic && rows[0]!.count >= mostVersions) throw new Problem(409, `A drawing can have ${mostVersions} versions with a name. Delete some first.`)
+      const { document, revision } = await this.stored(change, id)
+      await this.keep(change, id, { name, isAutomatic, document, revision, time: new Date(), person: person.id })
+      await logActivity(change, person.id, 'save version', id)
+    })
+  }
+
+  /** One with a name stays until someone deletes it. */
+  nameVersion(person: Person, id: string, version: string, name: string): Promise<void> {
+    return this.changeVersion(person, id, version, 'editor', 'name version', 'UPDATE versions SET name = $3, is_automatic = false WHERE id = $1 AND drawing_id = $2 RETURNING id', [name])
+  }
+
+  removeVersion(person: Person, id: string, version: string): Promise<void> {
+    return this.changeVersion(person, id, version, 'owner', 'delete version', 'DELETE FROM versions WHERE id = $1 AND drawing_id = $2 RETURNING id')
+  }
+
+  private changeVersion(person: Person, id: string, version: string, needed: Role, action: string, query: string, values: readonly unknown[] = []): Promise<void> {
+    return this.database.transaction(async (change) => {
+      await this.drawing(change, person, id, needed)
+      const { rows } = await change.query(query, [version, id, ...values])
+      if (rows.length === 0) throw notFound()
+      await logActivity(change, person.id, action, id)
+    })
+  }
+
+  /** Returns the drawings that had old versions, whose pictures may no longer be needed. */
+  async clearVersions(): Promise<string[]> {
+    const { rows } = await this.database.query<{ drawing_id: string }>('DELETE FROM versions WHERE is_automatic AND time < now() - make_interval(days => $1) RETURNING drawing_id', [daysAutomatic])
+    return [...new Set(rows.map(({ drawing_id }) => drawing_id))]
   }
 
   /** Without the reason, which can quote the drawing. */

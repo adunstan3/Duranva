@@ -272,10 +272,10 @@ export class DocumentSession {
   }
 
   /** Starts a drawing, blank or from a template. */
-  async createNew(template?: Scene): Promise<void> {
+  async createNew(template?: Scene, name = 'Untitled'): Promise<void> {
     if (!(await this.leave())) return
     const scene = template && { ...template, settings: { ...template.settings, template: null, marking: template.settings.marking ?? defaultSettings.marking } }
-    if (this.api.isWebsite) return this.createOnServer('Untitled', scene ?? emptyScene)
+    if (this.api.isWebsite) return this.createOnServer(name, scene ?? emptyScene)
     this.show({ draftId: crypto.randomUUID() }, emptyScene)
     if (scene) this.editor.load(scene)
   }

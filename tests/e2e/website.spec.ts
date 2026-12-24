@@ -74,7 +74,8 @@ test('the website keeps what it could not send, and warns before closing', async
   await expect(page.getByRole('alert')).toContainText('only on this computer')
   await page.waitForTimeout(1500)
   await server.start()
-  await expect(page.getByRole('alert')).toContainText('Sign in again')
+  // It tries again every five seconds, and each try takes a moment.
+  await expect(page.getByRole('alert')).toContainText('Sign in again', { timeout: 15_000 })
   let asked = false
   page.on('dialog', (dialog) => {
     asked = dialog.type() === 'beforeunload'

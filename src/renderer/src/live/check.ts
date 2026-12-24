@@ -3,7 +3,6 @@ import { keyOf, markableSections } from '../scene/marking'
 import type { ElementId, ElementPatch } from '../scene/model'
 import { parseMarking, parseSettings } from '../scene/settings'
 import { parseElements } from '../scene/validate'
-import { parseVersions } from '../scene/versions'
 import { applyChange, isEqual, own, sceneOfDocument, type Change, type ListChange, type LiveDocument } from './change'
 import { mergeText } from './mergeText'
 import { between, isPosition, orderOfPositions, type Position } from './positions'
@@ -50,8 +49,7 @@ export function checkChange(document: LiveDocument, input: unknown): Change {
     texts: {},
     ...('marking' in source ? { marking: parseMarking(source.marking) } : {}),
     ...('template' in source ? { template: parseSettings({ template: source.template }).template } : {}),
-    ...('layerSets' in source ? { layerSets: checkList(source.layerSets, (layerSets) => parseSettings({ layerSets }).layerSets) } : {}),
-    ...('versions' in source ? { versions: checkList(source.versions, parseVersions) } : {})
+    ...('layerSets' in source ? { layerSets: checkList(source.layerSets, (layerSets) => parseSettings({ layerSets }).layerSets) } : {})
   }
 }
 

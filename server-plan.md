@@ -91,9 +91,9 @@ These checks only read labels. They can't tell whether an unmarked drawing holds
 
 ### Version history
 
-The app already keeps named versions inside each file. For shared drawings, the server also saves one automatically while people work, and before any restore. People can name a version, look at it, restore it for everyone or open it as a new drawing. Versions already in an uploaded file come along.
+The app already keeps named versions inside each file. For shared drawings, the server keeps the versions instead. It also saves one automatically while people work, and before any restore. People can name a version, look at it, restore it for everyone or open it as a new drawing. Versions already in an uploaded file come along.
 
-*Suggested: keep automatic versions for 90 days and named ones until they're deleted.*
+Automatic versions stay for 90 days, and named ones until an owner deletes them. While people work, one is kept every half hour, and another before the first change after a break. A downloaded copy comes without the versions.
 
 ### Losing the connection
 
@@ -146,7 +146,7 @@ The app is in good shape for this: drawings are plain data, every element has a 
 Three things need particular care:
 
 - **Combined results can break the app's own rules.** Two people can move two sections into the same spot, or one can delete a section while another adds to it. The app needs a repair step that gives every computer the same result.
-- **Undo** now assumes one person. In shared drawings it has to follow each person's own changes. Restoring a version replaces the whole drawing, so it becomes a server action.
+- **Undo** now assumes one person. In shared drawings it has to follow each person's own changes. Restoring a version is a change like any other, so it can be undone too.
 - **Different app versions.** The app drops details that it doesn't recognise, so an older copy could damage a newer drawing. The server tells apps that are too old to update, and only lets them look.
 
 ## Security
@@ -185,7 +185,7 @@ Each stage is useful by itself and is split into small pull requests.
 3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look. *Done in the app and on the website, with made-up people. Installed copies don't show it until there is a real server.*
 4. **First real use.** Microsoft sign-in, the test and real servers on Durandal's own computers with encrypted connections, backups and the activity log. A small group tries it with UNCLASSIFIED drawings, then with CUI once that is approved.
 5. **Live editing.** Combined changes, cursors, reconnecting and undo for each person. *Done in the app and on the website, ahead of stage 4.*
-6. **Version history on the server.**
+6. **Version history on the server.** *Done.*
 7. **Comments, mentions and the bell.**
 
 Stages 1 to 3 don't depend on the questions at the top. Stage 4 does.

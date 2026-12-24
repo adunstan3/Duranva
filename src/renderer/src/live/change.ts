@@ -1,6 +1,5 @@
 import type { ElementId, ElementPatch, Scene, SceneElement } from '../scene/model'
 import type { LayerSet, Marking, Settings } from '../scene/settings'
-import type { Version } from '../scene/versions'
 import { sceneFromElements } from '../scene/validate'
 import { mergeText } from './mergeText'
 import { positionsFor, type Position } from './positions'
@@ -33,19 +32,18 @@ export interface Change {
   readonly marking?: Marking | null
   readonly template?: string | null
   readonly layerSets?: ListChange<LayerSet>
-  readonly versions?: ListChange<Version>
 }
 
 export const noChange: Change = { added: [], removed: [], updated: {}, positions: {}, texts: {} }
 
 const isEmptyObject = (value: object) => Object.keys(value).length === 0
 
-export const isNothing = ({ added, removed, updated, positions, marking, template, layerSets, versions }: Change): boolean =>
+export const isNothing = ({ added, removed, updated, positions, marking, template, layerSets }: Change): boolean =>
   added.length === 0 &&
   removed.length === 0 &&
   isEmptyObject(updated) &&
   isEmptyObject(positions) &&
-  [marking, template, layerSets, versions].every((value) => value === undefined)
+  [marking, template, layerSets].every((value) => value === undefined)
 
 /** For plain data. */
 export function isEqual(a: unknown, b: unknown): boolean {
@@ -64,7 +62,8 @@ export function orderOf({ elements, positions }: LiveDocument): ElementId[] {
   return Object.keys(elements).sort((a, b) => compare(positions[a] ?? '', positions[b] ?? '') || compare(a, b))
 }
 
-export const documentOf = ({ elements, order, settings }: Scene): LiveDocument => ({ elements, positions: positionsFor(order, {}), settings })
+/** Without its versions, which the server keeps beside it. */
+export const documentOf = ({ elements, order, settings }: Scene): LiveDocument => ({ elements, positions: positionsFor(order, {}), settings: { ...settings, versions: [] } })
 
 /**
  * What people see. Repairs what separate changes can break together, such as a shape in a group that
@@ -117,7 +116,6 @@ export function changeBetween(before: Scene, after: Scene, positions: LiveDocume
   const isMoved = added.length > 0 || !isEqual(before.order.filter((id) => !gone.has(id)), after.order)
   const [was, is] = [before.settings, after.settings]
   const layerSets = listChange(was.layerSets, is.layerSets)
-  const versions = listChange(was.versions, is.versions)
   return {
     added,
     removed,
@@ -126,8 +124,7 @@ export function changeBetween(before: Scene, after: Scene, positions: LiveDocume
     positions: isMoved ? positionsFor(after.order, positions) : {},
     ...(isEqual(was.marking, is.marking) ? {} : { marking: is.marking }),
     ...(was.template === is.template ? {} : { template: is.template }),
-    ...(layerSets ? { layerSets } : {}),
-    ...(versions ? { versions } : {})
+    ...(layerSets ? { layerSets } : {})
   }
 }
 
@@ -142,12 +139,11 @@ function applyList<T extends { readonly id: string }>(list: readonly T[], { set,
 
 /** Makes a change, also if others have changed the document since. What it says about things that are gone is ignored. */
 export function applyChange(document: LiveDocument, change: Change): LiveDocument {
-  const { marking, template, layerSets, versions } = change
+  const { marking, template, layerSets } = change
   let { settings } = document
   if (marking !== undefined) settings = { ...settings, marking }
   if (template !== undefined) settings = { ...settings, template }
   if (layerSets) settings = { ...settings, layerSets: applyList(settings.layerSets, layerSets) }
-  if (versions) settings = { ...settings, versions: applyList(settings.versions, versions) }
 
   const elements = { ...document.elements }
   const positions = { ...document.positions }
@@ -203,7 +199,6 @@ export function undoChange(change: Change, before: LiveDocument, now: LiveDocume
   const isNew = new Set(change.added.map(({ id }) => id))
   const moved = Object.entries(change.positions).filter(([id, position]) => !isNew.has(id) && own(now.positions, id) === position && own(before.positions, id))
   const layerSets = change.layerSets && undoList(change.layerSets, before.settings.layerSets, now.settings.layerSets)
-  const versions = change.versions && undoList(change.versions, before.settings.versions, now.settings.versions)
   return {
     added,
     removed: [...isNew].filter((id) => own(now.elements, id)),
@@ -212,15 +207,13 @@ export function undoChange(change: Change, before: LiveDocument, now: LiveDocume
     positions: Object.fromEntries([...moved.map(([id]) => id), ...added.map(({ id }) => id)].map((id) => [id, before.positions[id]!])),
     ...(change.marking !== undefined && isEqual(change.marking, now.settings.marking) ? { marking: before.settings.marking } : {}),
     ...(change.template !== undefined && change.template === now.settings.template ? { template: before.settings.template } : {}),
-    ...(layerSets ? { layerSets } : {}),
-    ...(versions ? { versions } : {})
+    ...(layerSets ? { layerSets } : {})
   }
 }
 
 /** The pictures that a change needs. */
-export const picturesIn = ({ added, updated, versions }: Change): string[] => [
-  ...new Set([...added, ...Object.values(updated), ...(versions?.set.flatMap(({ elements }) => elements) ?? [])].flatMap(({ asset }) => asset ?? []))
+export const picturesIn = ({ added, updated }: Pick<Change, 'added' | 'updated'>): string[] => [
+  ...new Set([...added, ...Object.values(updated)].flatMap(({ asset }) => asset ?? []))
 ]
 
-export const picturesOf = ({ elements, settings }: LiveDocument): string[] =>
-  picturesIn({ ...noChange, added: Object.values(elements), versions: { set: settings.versions, removed: [], order: null } })
+export const picturesOf = ({ elements }: LiveDocument): string[] => picturesIn({ added: Object.values(elements), updated: {} })

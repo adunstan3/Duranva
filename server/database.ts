@@ -40,6 +40,23 @@ const schema = `
     content bytea NOT NULL,
     PRIMARY KEY (drawing_id, id)
   );
+  -- How a drawing was before. Those without a name were kept by the server itself.
+  CREATE TABLE IF NOT EXISTS versions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    drawing_id uuid NOT NULL REFERENCES drawings ON DELETE CASCADE,
+    name text,
+    -- These are deleted after a while.
+    is_automatic boolean NOT NULL,
+    time timestamptz NOT NULL,
+    person_id text NOT NULL REFERENCES people,
+    marking text NOT NULL,
+    -- Null for one that came with an uploaded file.
+    revision integer,
+    document text NOT NULL,
+    -- The pictures in it, which have to stay as long as it does.
+    pictures text[] NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS versions_of_drawing ON versions (drawing_id, time);
   CREATE TABLE IF NOT EXISTS drawing_members (
     drawing_id uuid NOT NULL REFERENCES drawings ON DELETE CASCADE,
     person_id text NOT NULL REFERENCES people,

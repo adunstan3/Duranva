@@ -7,7 +7,7 @@ import { checkChange, withRepairs } from '../src/renderer/src/live/check'
 import { liveVersion, type FromServer, type Participant, type ToServer } from '../src/renderer/src/live/messages'
 import type { DrawingInfo } from '../src/shared/sharing'
 import { checkMarkings } from './classification'
-import type { Drawings } from './drawings'
+import type { Drawings, Snapshot, Stored } from './drawings'
 import type { People, Person } from './people'
 import { Problem } from './problem'
 
@@ -18,6 +18,8 @@ const timeToOpen = 10_000
 const saveDelay = 500
 const heartbeat = 10_000
 const mostSelected = 1000
+/** While people keep working, how it was is kept this often. After a break, it's kept before the first change. */
+const versionInterval = 30 * 60_000
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
@@ -68,7 +70,14 @@ class Room {
   /** The number of the last change from each client, so that one that's sent again isn't made twice. */
   private readonly last = new Map<string, number>()
   private savedRevision: number
-  private changedBy = ''
+  private changedBy: string
+  private changedAt: Date
+  private document: LiveDocument
+  private revision: number
+  /** The last version that was kept. */
+  private latest: { readonly time: Date; readonly revision: number } | null
+  /** Versions that are stored with the next save. */
+  private versions: readonly Snapshot[] = []
   private timer: ReturnType<typeof setTimeout> | undefined
   private saving: Promise<void> = Promise.resolve()
 
@@ -76,10 +85,14 @@ class Room {
     readonly id: string,
     private readonly drawings: Drawings,
     private readonly accepted: readonly string[],
-    private document: LiveDocument,
-    private revision: number
+    { document, revision, time, person, latest }: Stored
   ) {
+    this.document = document
+    this.revision = revision
     this.savedRevision = revision
+    this.changedAt = time
+    this.changedBy = person
+    this.latest = latest
   }
 
   private broadcast(message: FromServer, except?: Connection): void {
@@ -135,9 +148,11 @@ class Room {
     }
     const change = withRepairs(this.document, checked, this.accepted, (seen as number) < this.revision)
     if (!isNothing(change)) {
+      this.keepVersion()
       this.document = applyChange(this.document, change)
       this.revision++
       this.changedBy = connection.person.id
+      this.changedAt = new Date()
       this.saveSoon()
       if (!connection.hasChanged) void this.log(connection, 'change')
       connection.hasChanged = true
@@ -149,10 +164,19 @@ class Room {
     if (this.savedRevision === this.revision) connection.send({ type: 'saved', revision: this.revision })
   }
 
+  /** Called before a change. */
+  private keepVersion(): void {
+    const { document, revision, latest } = this
+    const isDue = !latest || (latest.revision !== revision && Date.now() - latest.time.getTime() >= versionInterval)
+    if (!isDue || Object.keys(document.elements).length === 0) return
+    this.latest = { time: new Date(), revision }
+    this.versions = [...this.versions, { document, revision, time: this.changedAt, person: this.changedBy }]
+  }
+
   /** Only what the change brings in, because the rest was checked before. */
-  private checkMarkings({ added, updated, marking, versions }: Change): void {
+  private checkMarkings({ added, updated, marking }: Change): void {
     const elements = [...added, ...Object.entries(updated).flatMap(([id, patch]) => (patch.marking ? [{ ...this.document.elements[id]!, ...patch }] : []))]
-    const settings = { ...this.document.settings, ...(marking === undefined ? {} : { marking }), versions: versions?.set ?? [] }
+    const settings = { ...this.document.settings, ...(marking === undefined ? {} : { marking }) }
     const parts = { elements: Object.fromEntries(elements.map((element) => [element.id, element])), order: [], settings }
     checkMarkings(parts, this.accepted)
   }
@@ -188,9 +212,10 @@ class Room {
     clearTimeout(this.timer)
     this.timer = undefined
     const saved = this.saving.then(async () => {
-      const { document, revision } = this
+      const { document, revision, versions } = this
       if (revision === this.savedRevision) return
-      await this.drawings.saveLive(this.id, document, revision, this.changedBy)
+      await this.drawings.saveLive(this.id, { document, revision, person: this.changedBy }, versions)
+      this.versions = this.versions.filter((version) => !versions.includes(version))
       this.savedRevision = revision
       this.broadcast({ type: 'saved', revision })
     })
@@ -296,7 +321,7 @@ export class Live {
     for (;;) {
       let opening = this.rooms.get(id)
       if (!opening) {
-        opening = this.drawings.loadLive(id).then(({ document, revision }) => new Room(id, this.drawings, this.accepted, document, revision))
+        opening = this.drawings.loadLive(id).then((stored) => new Room(id, this.drawings, this.accepted, stored))
         this.rooms.set(id, opening)
         opening.catch(() => this.rooms.delete(id))
       }
@@ -318,6 +343,11 @@ export class Live {
   /** Stores the latest changes to a drawing, before it's read in another way. */
   async save(id: string): Promise<void> {
     await (await this.rooms.get(id))?.save()
+  }
+
+  /** Removes the pictures that nothing needs any more, now or once everyone has left. */
+  async tidy(id: string): Promise<void> {
+    await this.leaveIfEmpty(await this.room(id))
   }
 
   /** After who may do what has changed. */
