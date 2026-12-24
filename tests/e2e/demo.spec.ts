@@ -127,6 +127,8 @@ test('a demo comes with the work of a small company, which is easy to find your 
   // A closed folder shows the highest classification inside it.
   const closedExamples = shared.getByRole('region', { name: 'Folder Classification Examples' }).locator('.file-row')
   await expect(closedExamples).toHaveCount(1)
+  // Only its name, without how much is in it.
+  await expect(closedExamples.locator('.name')).toHaveText('Classification Examples')
   await expect(closedExamples).toHaveClass(/above-cui/)
   await expect(closedExamples).toContainText('SECRET//')
   await expect(folderOf.locator('.file-row.above-cui')).toHaveCount(0)

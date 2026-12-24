@@ -183,7 +183,6 @@ function Lists({ shared, order, onOrder, isFromOthers, itemOf, dragged, onDrag, 
       const isInDragged = foldersAround(folders, id).some((each) => isDragged(each.id))
       const sideOf = (part: number): Side | null => (isInDragged ? null : areAll('folder') && part < 0.25 ? 'above' : areAll('folder') && part > 0.75 ? 'below' : 'inside')
       const drop = (side: Side) => onDrop(side === 'inside' ? { folder: id } : { folder: parent, beside: { id, side, all } })
-      const count = [inside.length > 0 && `${inside.length}`, within.length > 0 && (within.length === 1 ? '1 folder' : `${within.length} folders`)].filter(Boolean).join(' + ') || '0'
       return (
         <section key={id} className="shared-folder" aria-label={`Folder ${name}`}>
           <FileRow
@@ -192,7 +191,6 @@ function Lists({ shared, order, onOrder, isFromOthers, itemOf, dragged, onDrag, 
             owner={ownerOf(folder)}
             marking={markingInside(id, folders, present, classifications)}
             changed={changedInside(id, folders, present)}
-            note={count}
             start={<Toggle name={name} isOpen={isOpen} onToggle={() => groups.toggle(id, !isLong)} />}
             drag={dragOf(from, sideOf, drop, () => !isOpen && groups.toggle(id, !isLong))}
           />
