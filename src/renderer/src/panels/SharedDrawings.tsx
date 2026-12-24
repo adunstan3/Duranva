@@ -1,8 +1,9 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import type { DrawingInfo } from '../../../shared/sharing'
 import { refreshServer, useServer } from '../document/server'
+import { usePreferences } from '../editor/preferences'
 import { FileRow } from './files/FileRow'
-import { foldersAround, pathOf, sortDrawings, sortFolders, type FileItem, type Order, type Shared } from './files/items'
+import { foldersAround, markingInside, pathOf, sortDrawings, sortFolders, type FileItem, type Order, type Shared } from './files/items'
 import type { SharedFiles } from './files/useShared'
 import { Mentions } from './Mentions'
 import { SignIn } from './SignIn'
@@ -60,6 +61,7 @@ export function DrawingRow({ drawing, item, place, drag }: { drawing: DrawingInf
 
 function Lists({ shared, order, itemOf, dragged, onDrag, onDrop, groups }: Props) {
   const { drawings, folders, run } = shared
+  const { classifications } = usePreferences()
   const [over, setOver] = useState<{ id: string; side: Side } | null>(null)
   const hovering = useRef<{ id: string; since: number } | null>(null)
 
@@ -150,6 +152,7 @@ function Lists({ shared, order, itemOf, dragged, onDrag, onDrop, groups }: Props
           <FileRow
             item={itemOf(from)}
             icon="folder"
+            marking={markingInside(id, folders, present, classifications)}
             note={count}
             start={<Toggle name={name} isOpen={isOpen} onToggle={() => groups.toggle(id, !isLong)} />}
             drag={dragOf(from, sideOf, drop, () => !isOpen && groups.toggle(id, !isLong))}

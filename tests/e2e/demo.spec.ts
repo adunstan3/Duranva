@@ -125,6 +125,13 @@ test('a demo comes with the work of a small company, which is easy to find your 
   // Folders are closed at first, and stay how they were left.
   const folderOf = shared.getByRole('region', { name: 'Folder Harbor Watch' })
   await expect(folderOf.getByRole('listitem')).toHaveCount(0)
+  // A closed folder shows the highest classification inside it.
+  const closedExamples = shared.getByRole('region', { name: 'Folder Classification Examples' }).locator('.file-row')
+  await expect(closedExamples).toHaveCount(1)
+  await expect(closedExamples).toHaveClass(/above-cui/)
+  await expect(closedExamples).toContainText('SECRET//')
+  await expect(folderOf.locator('.file-row.above-cui')).toHaveCount(0)
+  await expect(folderOf.locator('.file-row')).toContainText('CUI')
   await folderOf.getByRole('button', { name: /^Harbor Watch/ }).dblclick()
   await expect(folderOf.getByRole('listitem')).toHaveCount(6)
   await expect(shared.getByRole('region', { name: 'Folder Sales and Briefings' })).toHaveCount(0)
@@ -149,7 +156,8 @@ test('a demo comes with the work of a small company, which is easy to find your 
   const examples = shared.getByRole('region', { name: 'Folder Classification Examples' })
   await examples.getByRole('button', { name: /^Classification Examples/ }).dblclick()
   await expect(examples.getByRole('listitem')).toHaveCount(5)
-  await expect(examples.locator('.above-cui')).toHaveCount(3)
+  // Three drawings, and the folder because of them.
+  await expect(examples.locator('.above-cui')).toHaveCount(4)
   await examples.scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath('classified.png') })
   await openShared(page, 'Example - Secret briefing with lower pages')

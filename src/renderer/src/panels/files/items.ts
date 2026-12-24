@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { DrawingInfo, FolderInfo } from '../../../../shared/sharing'
-import { isSensitive } from '../../scene/marking'
+import { isHigher, isSensitive, type CustomMarking } from '../../scene/marking'
 
 export interface Action {
   readonly label: string
@@ -77,6 +77,13 @@ export function foldersAround(folders: readonly FolderInfo[], id: string | null)
     next = folders.find((folder) => folder.id === parent)
   }
   return found
+}
+
+/** The highest classification of the drawings in a folder and in the folders inside it. Null if there are none. */
+export function markingInside(folder: string, folders: readonly FolderInfo[], drawings: readonly DrawingInfo[], custom: readonly CustomMarking[]): string | null {
+  const inside = drawings.filter((drawing) => drawing.marking && foldersAround(folders, drawing.folder).some(({ id }) => id === folder))
+  const asMarking = (text: string) => ({ text, colour: '' })
+  return inside.reduce<string | null>((top, { marking }) => (isHigher(asMarking(marking), top === null ? null : asMarking(top), custom) ? marking : top), null)
 }
 
 /** Where something is, from the outside in. */
