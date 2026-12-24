@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
-import { decodeDrawing } from '../../../src/renderer/src/document/drva'
+import { decodeDrawing, encodeDrawing } from '../../../src/renderer/src/document/drva'
 import { addAsset, getAsset } from '../../../src/renderer/src/document/assets'
 import { Editor } from '../../../src/renderer/src/editor/editor'
 import { sceneOfDocument, type LiveDocument } from '../../../src/renderer/src/live/change'
@@ -387,4 +387,18 @@ it('gives everyone in a drawing a colour of their own, which stays the same', as
   // Comments have the same colours.
   await server.as('bob').send('POST', `/drawings/${id}/comments`, { text: 'Hello', mentions: [], anchor: { element: null, x: 0, y: 0, fallback: { x: 0, y: 0 } } })
   expect((await server.as('alice').send('GET', `/drawings/${id}/comments`)).body[0].comments[0].person).toEqual({ id: 'bob', name: 'Bob Baker', colour: 3 })
+})
+
+it('sends moves in a drawing from before classifications', async () => {
+  const withoutMarkings = (scene: Scene): Scene => ({
+    ...scene,
+    elements: Object.fromEntries(Object.entries(scene.elements).map(([id, element]) => [id, { ...element, marking: undefined } as never]))
+  })
+  const id = await shared({ bob: 'editor' }, encodeDrawing(withoutMarkings(decodeDrawing(drawing((editor) => editor.addShape('rectangle', rectangle(0)))))))
+  const [alice, bob] = [await join('alice', id), await join('bob', id)]
+  // One that was put on a server by an older version can still be without them.
+  alice.editor.load(withoutMarkings(alice.scene()), { isReadOnly: false, accepted: alice.live.accepted }, alice.live)
+  const shape = alice.scene().order.find((each) => alice.scene().elements[each]!.kind === 'rectangle')!
+  alice.editor.commit([{ type: 'update', id: shape, patch: { x: 400 } }])
+  await until(() => bob.scene().elements[shape]!.x === 400, 'Seeing the move')
 })

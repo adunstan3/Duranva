@@ -59,7 +59,11 @@ function areCells(rows: readonly unknown[]): boolean {
 function isValid(key: string, value: unknown, fallback: unknown): boolean {
   if (key === 'parent' || key === 'layerSet' || key === 'master') return value === null || typeof value === 'string'
   if (key === 'squareFrom') return value === null || value === 'x' || value === 'y'
-  if (key === 'marking') return value === null || parseMarking(value)?.text === (value as { text?: unknown } | undefined)?.text
+  if (key === 'marking') {
+    // Drawings from before classifications have none at all.
+    const marking = parseMarking(value)
+    return value === null || (marking !== null && marking.text === (value as { text?: unknown }).text)
+  }
   if (key === 'asset') return value === null || isAssetId(value)
   if (key === 'crop') {
     if (!isPoint(value)) return false
