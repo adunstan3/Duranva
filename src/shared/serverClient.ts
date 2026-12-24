@@ -231,8 +231,20 @@ export class ServerClient implements ServerApi {
     return this.ask<FolderInfo[]>('GET', '/api/folders')
   }
 
-  createFolder(name: string) {
-    return this.ask<FolderInfo>('POST', '/api/folders', { body: { name } })
+  createFolder(name: string, parent: string | null) {
+    return this.ask<FolderInfo>('POST', '/api/folders', { body: { name, parent } })
+  }
+
+  renameFolder(id: string, name: string) {
+    return this.ask<null>('PATCH', item('folder', id), { body: { name } })
+  }
+
+  moveFolder(id: string, parent: string | null) {
+    return this.ask<null>('POST', `${item('folder', id)}/move`, { body: { parent } })
+  }
+
+  arrange(items: readonly string[]) {
+    return this.ask<null>('PUT', '/api/order', { body: { items } })
   }
 
   removeFolder(id: string) {

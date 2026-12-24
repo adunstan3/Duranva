@@ -106,12 +106,30 @@ const schema = `
     target text,
     detail text
   );
+  -- Null for a folder that isn't in another one.
+  ALTER TABLE folders ADD COLUMN IF NOT EXISTS parent_id uuid REFERENCES folders;
+  -- The order that someone gave to their drawings and folders. Others don't see it.
+  CREATE TABLE IF NOT EXISTS places (
+    person_id text NOT NULL REFERENCES people,
+    item_id uuid NOT NULL,
+    place integer NOT NULL,
+    PRIMARY KEY (person_id, item_id)
+  );
+  -- What someone may do in a folder: the highest of what they get there and in the folders around it.
+  CREATE OR REPLACE VIEW folder_access AS
+    WITH RECURSIVE around(folder_id, outer_id) AS (
+      SELECT id, id FROM folders
+      UNION
+      SELECT a.folder_id, f.parent_id FROM around a JOIN folders f ON f.id = a.outer_id WHERE f.parent_id IS NOT NULL
+    )
+    SELECT a.folder_id, m.person_id, max(m.rank) AS rank
+    FROM around a JOIN folder_members m ON m.folder_id = a.outer_id GROUP BY a.folder_id, m.person_id;
   -- The higher of what someone gets directly and through the folder.
   CREATE OR REPLACE VIEW access AS
     SELECT drawing_id, person_id, max(rank) AS rank FROM (
       SELECT drawing_id, person_id, rank FROM drawing_members
       UNION ALL
-      SELECT d.id, m.person_id, m.rank FROM drawings d JOIN folder_members m ON m.folder_id = d.folder_id
+      SELECT d.id, m.person_id, m.rank FROM drawings d JOIN folder_access m ON m.folder_id = d.folder_id
     ) AS every_way GROUP BY drawing_id, person_id;
 `
 

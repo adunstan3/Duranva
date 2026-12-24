@@ -23,6 +23,7 @@ const maximumUpload = 64 * 1024 * 1024
 const maximumName = 200
 const longestComment = 5000
 const mostMentions = 100
+const mostArranged = 5000
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -215,13 +216,23 @@ export function createApp({ database, people, accepted, website }: Options): Fas
       })
 
       api.get('/folders', ({ person }) => drawings.listFolders(person))
-      api.post('/folders', async (request, reply) => reply.code(201).send(await drawings.createFolder(request.person, nameFrom(fieldsOf(request).name))))
+      api.post('/folders', async (request, reply) => reply.code(201).send(await drawings.createFolder(request.person, nameFrom(fieldsOf(request).name), folderFrom(fieldsOf(request).parent))))
       api.patch<WithId>('/folders/:id', async (request, reply) => {
         await drawings.renameFolder(request.person, request.params.id, nameFrom(fieldsOf(request).name))
         return reply.code(204).send()
       })
       api.delete<WithId>('/folders/:id', async ({ person, params }, reply) => {
         await drawings.removeFolder(person, params.id)
+        return reply.code(204).send()
+      })
+      api.post<WithId>('/folders/:id/move', async (request, reply) => {
+        await drawings.moveFolder(request.person, request.params.id, folderFrom(fieldsOf(request).parent))
+        return reply.code(204).send()
+      })
+      api.put('/order', async (request, reply) => {
+        const { items } = fieldsOf(request)
+        if (!Array.isArray(items) || items.length > mostArranged || !items.every((id) => typeof id === 'string' && uuid.test(id))) throw new Problem(400, "That isn't an order.")
+        await drawings.arrange(request.person, [...new Set(items as string[])])
         return reply.code(204).send()
       })
 

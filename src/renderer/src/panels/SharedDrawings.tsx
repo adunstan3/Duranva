@@ -69,7 +69,7 @@ function Lists() {
   const createFolder = async () => {
     const name = newFolder?.trim()
     setNewFolder(null)
-    if (name) await run(window.duranva.server.createFolder(name))
+    if (name) await run(window.duranva.server.createFolder(name, null))
   }
 
   const folderName = ({ folder }: DrawingInfo) => folders.find(({ id }) => id === folder)?.name ?? ''

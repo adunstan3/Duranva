@@ -27,12 +27,18 @@ export interface DrawingInfo {
   readonly deletedAt: string | null
   /** What the person who asked may do with it. */
   readonly role: Role
+  /** Where the person who asked put it among the others. Null if they never did. */
+  readonly place: number | null
 }
 
 export interface FolderInfo {
   readonly id: string
   readonly name: string
+  /** Also through the folders around it. */
   readonly role: Role
+  /** The folder it's in, if the person who asked can see that one. */
+  readonly parent: string | null
+  readonly place: number | null
 }
 
 /** How a drawing on the server was before. */
@@ -148,8 +154,12 @@ export interface ServerApi {
   seeMentions(thread: string | null): Promise<Answer<null>>
 
   listFolders(): Promise<Answer<FolderInfo[]>>
-  createFolder(name: string): Promise<Answer<FolderInfo>>
+  createFolder(name: string, parent: string | null): Promise<Answer<FolderInfo>>
+  renameFolder(id: string, name: string): Promise<Answer<null>>
+  moveFolder(id: string, parent: string | null): Promise<Answer<null>>
   removeFolder(id: string): Promise<Answer<null>>
+  /** Puts drawings and folders in this order, for this person alone. */
+  arrange(items: readonly string[]): Promise<Answer<null>>
 
   listMembers(kind: SharedKind, id: string): Promise<Answer<Member[]>>
   share(kind: SharedKind, id: string, person: string, role: Role): Promise<Answer<null>>
@@ -163,6 +173,6 @@ export const serverMethods = [
   'connect', 'send', 'disconnect', 'readPicture', 'addPicture',
   'listVersions', 'readVersion', 'saveVersion', 'nameVersion', 'removeVersion',
   'listComments', 'addComment', 'replyToComment', 'resolveComment', 'removeComment', 'listPeople', 'listMentions', 'seeMentions',
-  'listFolders', 'createFolder', 'removeFolder',
+  'listFolders', 'createFolder', 'renameFolder', 'moveFolder', 'removeFolder', 'arrange',
   'listMembers', 'share', 'unshare'
 ] as const satisfies readonly (keyof ServerApi)[]
