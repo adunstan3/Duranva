@@ -3,6 +3,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron'
 import icon from '../../branding/duranva-app-icon.ico?asset'
 import { channels } from '../shared/api'
 import { registerConnectionHandlers } from './connection'
+import { registerDemoHandlers } from './demo'
 import { registerExportHandlers } from './export'
 import { allowFile, registerFileHandlers } from './files'
 import { registerLibraryHandlers } from './library'
@@ -157,6 +158,7 @@ else {
     ipcMain.handle(channels.captureWindow, async () => (await window.webContents.capturePage()).toPNG())
     registerConnectionHandlers()
     registerServerHandlers()
+    registerDemoHandlers()
     registerFileHandlers(() => window)
     registerExportHandlers(() => window)
     registerLibraryHandlers()

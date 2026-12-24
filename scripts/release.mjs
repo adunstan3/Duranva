@@ -45,6 +45,9 @@ try {
   }
   run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: folder, shell: true })
   node('electron-vite/bin/electron-vite.js', ['build', '--logLevel', 'warn'])
+  // For testers, who can start a demo.
+  node('vite/bin/vite.js', ['build', '-c', 'server/vite.config.mts', '--logLevel', 'warn'])
+  node('vite/bin/vite.js', ['build', '-c', 'src/web/vite.config.mts', '--logLevel', 'warn'])
   node('electron-builder/cli.js', ['--win', '--publish', 'never'])
 
   mkdirSync('release', { recursive: true })

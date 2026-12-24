@@ -4,6 +4,10 @@ copyright: Copyright © Durandal
 files:
   - out/**
   - package.json
+  # The demo for testers. The website uses the app's own copy of the background remover.
+  - dist/local-server/**
+  - dist/website/**
+  - '!dist/website/assets/*.{onnx,wasm}'
 directories:
   output: release
 asar: true

@@ -59,6 +59,7 @@ export function createWebApi(): DuranvaApi {
 
   return {
     isWebsite: true,
+    demo: null,
     server,
     onLive: (listener) => void (onLive = listener),
     getVersion: async () => __VERSION__,

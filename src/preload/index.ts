@@ -7,6 +7,13 @@ const server = Object.fromEntries(serverMethods.map((method) => [method, (...arg
 const api: DuranvaApi = {
   isWebsite: false,
   server,
+  demo: {
+    getState: () => ipcRenderer.invoke(channels.getDemo),
+    start: (isShared) => ipcRenderer.invoke(channels.startDemo, isShared),
+    join: (address) => ipcRenderer.invoke(channels.joinDemo, address),
+    stop: () => ipcRenderer.invoke(channels.stopDemo),
+    openWebsite: () => ipcRenderer.invoke(channels.openDemoWebsite)
+  },
   onLive: (listener) => void ipcRenderer.on(channels.live, (_event, key: string, message: object) => listener(key, message)),
   getVersion: () => ipcRenderer.invoke(channels.getVersion),
   isOnline: () => ipcRenderer.invoke(channels.isOnline),

@@ -177,13 +177,25 @@ Three things need particular care:
 
 Automatic tests stay headless, as they are now.
 
+### The demo in the installed app
+
+Testers can start a demo from the home screen, or join one on their network. It's the local server with made-up people, running inside the installed app, and it only takes UNCLASSIFIED drawings. Everything in it is deleted when it ends. Others can only join if whoever starts it allows that, because anyone on the network can then be any of the made-up people, and nothing is encrypted.
+
+It has to go before the final version. These belong to it and nothing else:
+
+- `src/main/demo.ts`, `src/shared/network.ts`, `src/web/insecure.ts`, `src/renderer/src/panels/Demo.tsx` and `server/local/models.ts`
+- `demo` in `src/shared/api.ts`, `src/preload/index.ts` and `src/web/api.ts`, and where `src/main/index.ts`, `src/web/main.ts` and `HomeScreen.tsx` use it
+- The `dist` lines in `electron-builder.yml` and the two extra builds in `scripts/release.mjs`
+- `DURANVA_SERVER_NAMES`, `_HOST`, `_ACCEPTED` and `_MODELS` in `server/local/main.ts`
+- `tests/e2e/demo.spec.ts` and `tests/unit/network.test.ts`
+
 ## Order of work
 
 Each stage is useful by itself and is split into small pull requests.
 
 1. **Classification warning.** Desktop app only, no server needed. *Done. It checks the update service, and will also check the Duranva server once there is one.*
 2. **Groundwork.** The local server, database, made-up users and demo command. The app's interface running in a browser. *Done. See the [local server](server/README.md).*
-3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look. *Done in the app and on the website, with made-up people. Installed copies don't show it until there is a real server.*
+3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look. *Done in the app and on the website, with made-up people. Until there is a real server, installed copies only show it during a demo.*
 4. **First real use.** Microsoft sign-in, the test and real servers on Durandal's own computers with encrypted connections, backups and the activity log. A small group tries it with UNCLASSIFIED drawings, then with CUI once that is approved.
 5. **Live editing.** Combined changes, cursors, reconnecting and undo for each person. *Done in the app and on the website, ahead of stage 4.*
 6. **Version history on the server.** *Done.*
