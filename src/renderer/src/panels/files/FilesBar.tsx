@@ -1,57 +1,62 @@
 import { useState, type DragEvent, type ReactNode } from 'react'
-import { orders, useFiles, type FileItem, type Order } from './items'
+import { useFiles, type FileItem } from './items'
+
+export const tabs = { home: 'Home', shared: 'Shared with me', local: 'Local files', deleted: 'Deleted' } as const
+export type Tab = keyof typeof tabs
 
 interface Props {
   /** The buttons to start with. */
   children: ReactNode
+  /** Who is signed in. */
+  person?: ReactNode
   search: string
   onSearch: (text: string) => void
+  /** With only one, there's nothing to choose. */
+  shown: readonly Tab[]
+  tab: Tab
+  onTab: (tab: Tab) => void
   selected: FileItem | null
-  order: Order
-  onOrder: (order: Order) => void
-  /** Not there without a server. */
-  onNewFolder?: () => void
   /** Something is being dragged that could come out of its folder. */
   onTakeOut?: () => void
 }
 
-/** Stays at the top while the files scroll. */
-export function FilesBar({ children, search, onSearch, selected, order, onOrder, onNewFolder, onTakeOut }: Props) {
+/** Stays at the top while the files scroll. It gets a second row for what's selected. */
+export function FilesBar({ children, person, search, onSearch, shown, tab, onTab, selected, onTakeOut }: Props) {
   return (
     <div className="files-bar" role="toolbar" aria-label="Files">
       <div>
         {children}
         <input type="search" aria-label="Find a file" placeholder="Find by name, folder or person" value={search} onChange={(event) => onSearch(event.target.value)} onKeyDown={(event) => event.key === 'Escape' && onSearch('')} />
+        {person}
       </div>
-      <div>
-        {onTakeOut ? <TakeOut onDrop={onTakeOut} /> : selected ? <Selected item={selected} /> : <p>Click a file to select it, or double-click to open it.</p>}
-        {!onTakeOut && onNewFolder && (
-          <>
-            <button type="button" onClick={onNewFolder}>
-              New folder
-            </button>
-            <select aria-label="Sort files" value={order} onChange={(event) => onOrder(event.target.value as Order)}>
-              {Object.entries(orders).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
+      {selected && (
+        <div>
+          <Selected item={selected} />
+        </div>
+      )}
+      {shown.length > 1 && (
+        <div className="files-tabs">
+          {onTakeOut ? (
+            <TakeOut onDrop={onTakeOut} />
+          ) : (
+            <div role="tablist" aria-label="Places">
+              {shown.map((id) => (
+                <button key={id} type="button" role="tab" aria-selected={id === tab} onClick={() => onTab(id)}>
+                  {tabs[id]}
+                </button>
               ))}
-            </select>
-          </>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
 function Selected({ item }: { item: FileItem }) {
-  const { startRenaming, select } = useFiles()
+  const { startRenaming } = useFiles()
   return (
     <div className="selected-file" role="group" aria-label={`Selected: ${item.name}`}>
-      <button type="button" className="close" aria-label="Clear selection" title="Clear selection" onClick={() => select(null)}>
-        ×
-      </button>
-      <b>{item.name}</b>
       {allActions(item, startRenaming).map(({ label, title, run }) => (
         <button key={label} type="button" title={title} onClick={run}>
           {label}

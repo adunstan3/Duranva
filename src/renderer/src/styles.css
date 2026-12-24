@@ -1171,7 +1171,7 @@ input.document-name {
   background: var(--workspace);
 }
 
-.files-bar,
+.files-bar > div,
 .home-files {
   padding: 0 max(32px, calc(50% - 640px));
 }
@@ -1184,20 +1184,97 @@ input.document-name {
   position: sticky;
   z-index: 3;
   top: 0;
-  padding-block: 10px 8px;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
 }
 
 .files-bar > div {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
 }
 
-.files-bar > div + div {
-  margin-top: 6px;
+/* The second row belongs to the first one. */
+.files-bar > div:first-child:not(:last-child):has(+ div:not(.files-tabs)) {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.files-bar > .files-tabs {
+  min-height: 44px;
+  padding-block: 6px;
+  background: var(--workspace);
+}
+
+.files-tabs [role='tablist'] {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.files-bar [role='tab'] {
+  border-color: transparent;
+  background: none;
+}
+
+.files-bar [role='tab']:hover {
+  background: color-mix(in srgb, var(--selection) 8%, transparent);
+}
+
+.files-bar [role='tab'][aria-selected='true'] {
+  background: color-mix(in srgb, var(--selection) 18%, transparent);
+  font-weight: 600;
+}
+
+.signed-in {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.column-headings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--place,) var(--owner,) 170px 170px;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 4px;
+  padding: 0 13px;
+  font-size: 12px;
+}
+
+.with-place {
+  --place: 180px;
+}
+
+.with-owner {
+  --owner: 120px;
+}
+
+.column-headings > * {
+  justify-self: start;
+  opacity: 0.8;
+}
+
+.column-headings > .changed {
+  justify-self: end;
+}
+
+.home .column-headings button {
+  padding: 4px 6px;
+  margin: 0 -6px;
+}
+
+.column-headings [aria-pressed='true'] {
+  font-weight: 600;
+  opacity: 1;
+}
+
+.column-headings button span {
+  margin-left: 5px;
+  font-size: 9px;
 }
 
 .files-bar button,
@@ -1237,12 +1314,6 @@ input.document-name {
   min-width: 120px;
 }
 
-.files-bar p {
-  flex: 1;
-  margin: 0;
-  font-size: 13px;
-}
-
 .files-bar .import .popover {
   top: 42px;
 }
@@ -1260,20 +1331,6 @@ input.document-name {
   min-width: 0;
 }
 
-.selected-file b {
-  overflow: hidden;
-  margin-right: 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.selected-file .close {
-  width: 32px;
-  padding: 0;
-  border: 0;
-  font-size: 18px;
-}
-
 .take-out {
   display: grid;
   flex: 1;
@@ -1288,27 +1345,12 @@ input.document-name {
   background: color-mix(in srgb, var(--selection) 15%, var(--panel));
 }
 
-.home h2,
-.home .shared-heading {
+.home h2 {
   margin-top: 24px;
 }
 
 .home h2 {
   font-size: 18px;
-}
-
-.home h3 {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 16px 0 6px;
-  font-size: 14px;
-}
-
-.home h3 small {
-  margin-left: 4px;
-  font-weight: normal;
-  opacity: 0.75;
 }
 
 .home p {
@@ -1324,10 +1366,6 @@ input.document-name {
 
 .home p + ul {
   margin-top: 8px;
-}
-
-.home .shared-heading h2 {
-  margin: 0;
 }
 
 .home h2 + ul {
@@ -1397,7 +1435,7 @@ input.document-name {
   display: grid;
   flex: 1;
   /* The same widths in every folder, so that they line up at the right. */
-  grid-template-columns: 18px minmax(0, 1fr) 210px 170px 170px;
+  grid-template-columns: 18px minmax(0, 1fr) var(--place,) var(--owner,) 170px 170px;
   align-items: center;
   gap: 12px;
   min-width: 0;
@@ -1488,20 +1526,6 @@ input.document-name {
   text-align: left;
 }
 
-.shared-heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 36px;
-}
-
-.shared-heading h2,
-.shared-heading h3 {
-  flex: 1;
-  margin: 0;
-}
-
-.shared-heading button,
 .sign-in button {
   padding: 6px 12px;
   border: 1px solid var(--fieldLine);
@@ -1521,10 +1545,6 @@ input.document-name {
 
 .dialog .new-folder input {
   width: 100%;
-}
-
-.home details {
-  margin-top: 16px;
 }
 
 .members ul {

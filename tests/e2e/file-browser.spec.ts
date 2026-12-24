@@ -1,7 +1,14 @@
+import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect } from './fixtures'
-import { closeDialog, fileRow, goHome, refresh, share, sharedIn, status, test } from './server'
+import { chooseFile } from './fixtures'
+import { closeDialog, countIn, fileRow, goHome, invite, openTab, refresh, share, sharedIn, status, test } from './server'
 
+/** What isn't in a folder, and the folders themselves. */
+const atTop = (page: Page) => sharedIn(page).locator(':scope > ul .name b, :scope > .shared-folder > .file-row .name b').allTextContents()
+const drawingsAtTop = (page: Page) => sharedIn(page).locator(':scope > ul .name b').allTextContents()
+const foldersAtTop = (page: Page) => sharedIn(page).locator(':scope > .shared-folder > .file-row .name b').allTextContents()
+const heading = (page: Page, name: string) => page.getByRole('group', { name: 'Sort files' }).getByRole('button', { name })
 const names = (page: Page, region: string) => sharedIn(page).getByRole('region', { name: region, exact: true }).locator('.file-row .name b').allTextContents()
 const rowOf = (page: Page, name: string) => page.locator('.file-row').filter({ has: page.locator('b', { hasText: new RegExp(`^${name}$`) }) }).first()
 const bar = (page: Page) => page.getByRole('toolbar', { name: 'Files' })
@@ -32,7 +39,8 @@ test('a click selects a file, and a double click opens it', async ({ enter }, te
   await fileRow(page, 'Radar plan').click()
   await expect(fileRow(page, 'Radar plan')).toHaveAttribute('aria-pressed', 'true')
   const selected = bar(page).getByRole('group', { name: 'Selected: Radar plan' })
-  await expect(selected.getByRole('button')).toHaveText(['×', 'Open', 'Rename', 'People', 'Move', 'Delete'])
+  await expect(selected.getByRole('button')).toHaveText(['Open', 'Rename', 'Download', 'People', 'Move', 'Delete'])
+  await expect(rowOf(page, 'Radar plan').locator('.cell').first()).toHaveText('me')
   // Who and when belong together, without the time or this year.
   await expect(rowOf(page, 'Radar plan').locator('.cell').last()).toHaveText(new RegExp(`^Alice Archer · (?!.*(${new Date().getFullYear()}|:)).+$`))
   await page.screenshot({ path: testInfo.outputPath('selected.png') })
@@ -46,11 +54,12 @@ test('a click selects a file, and a double click opens it', async ({ enter }, te
   await expect(rowOf(page, 'Radar plan, north')).toBeVisible()
 
   await fileRow(page, 'Radar plan, north').click({ button: 'right' })
-  await expect(page.getByRole('menuitem')).toHaveText(['Open', 'Rename', 'People', 'Move', 'Delete'])
+  await expect(page.getByRole('menuitem')).toHaveText(['Open', 'Rename', 'Download', 'People', 'Move', 'Delete'])
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await expect(rowOf(page, 'Radar plan, north')).toHaveCount(0)
-  await page.getByText('Deleted (1)').click()
+  await openTab(page, 'Deleted')
   await page.getByRole('button', { name: 'Restore Radar plan, north' }).click()
+  await openTab(page, 'Home')
   // The keyboard does the same.
   await fileRow(page, 'Radar plan, north').press('Enter')
   await expect(status(page)).toHaveText('Saved')
@@ -64,11 +73,11 @@ test('files and folders go where they are dragged, also into each other', async 
     await page.getByRole('button', { name: 'New folder' }).click()
     await newFolder(page, name)
   }
-  expect(await names(page, 'Your drawings')).toEqual(['Three', 'Two', 'One'])
+  expect(await drawingsAtTop(page)).toEqual(['Three', 'Two', 'One'])
   await drag(page, 'One', 'Three', 0.1)
-  await expect.poll(() => names(page, 'Your drawings')).toEqual(['One', 'Three', 'Two'])
+  await expect.poll(() => drawingsAtTop(page)).toEqual(['One', 'Three', 'Two'])
   await drag(page, 'Gamma', 'Alpha', 0.1)
-  await expect.poll(() => names(page, 'Folders')).toEqual(['Gamma', 'Alpha', 'Beta'])
+  await expect.poll(() => foldersAtTop(page)).toEqual(['Gamma', 'Alpha', 'Beta'])
 
   // Into a folder, with a place between the others there.
   await drag(page, 'One', 'Alpha', 0.5)
@@ -105,15 +114,15 @@ test('files and folders go where they are dragged, also into each other', async 
   await page.mouse.move(to.x + 200, to.y + 10, { steps: 5 })
   await page.screenshot({ path: testInfo.outputPath('taking-out.png') })
   await page.mouse.up()
-  await expect.poll(() => names(page, 'Your drawings')).toContain('One')
+  await expect.poll(() => drawingsAtTop(page)).toContain('One')
   await expect(out).toHaveCount(0)
 
   // Another order is only for looking. Dragging within it starts from what was on the screen.
-  await page.getByRole('combobox', { name: 'Sort files' }).selectOption('By name')
-  await expect.poll(() => names(page, 'Your drawings')).toEqual(['One', 'Three'])
+  await heading(page, 'Name').click()
+  await expect.poll(() => drawingsAtTop(page)).toEqual(['One', 'Three'])
   await drag(page, 'Three', 'One', 0.1)
-  await expect.poll(() => names(page, 'Your drawings')).toEqual(['Three', 'One'])
-  await expect(page.getByRole('combobox', { name: 'Sort files' })).toHaveValue('mine')
+  await expect.poll(() => drawingsAtTop(page)).toEqual(['Three', 'One'])
+  await expect(heading(page, 'Name')).toHaveAttribute('aria-pressed', 'false')
 
   await fileRow(page, 'Gamma').click()
   await bar(page).getByRole('button', { name: 'New folder inside' }).click()
@@ -133,4 +142,66 @@ test('the bar stays at the top, and finds files anywhere', async ({ enter }) => 
   await expect(page.getByRole('region', { name: 'Found files' }).locator('.file-row')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await expect(rowOf(page, 'Mountain')).toBeVisible()
+})
+
+test('the bar grows for what is selected, without breaking a double click', async ({ enter }) => {
+  const { page } = await enter('Alice Archer')
+  await create(page, 'First')
+  await create(page, 'Second')
+  const height = async () => (await bar(page).boundingBox())!.height
+  const before = await height()
+  const { x, y } = (await rowOf(page, 'Second').boundingBox())!
+  await page.mouse.click(x + 200, y + 5)
+  await expect.poll(height).toBeGreaterThan(before + 20)
+  // Off it again.
+  await page.getByRole('main', { name: 'Home' }).click({ position: { x: 5, y: 500 } })
+  await expect.poll(height).toBe(before)
+  // The row moves down after the first click, so the second one lands above it.
+  await page.waitForTimeout(600)
+  await page.mouse.dblclick(x + 200, y + 5, { delay: 60 })
+  await expect(status(page)).toHaveText('Saved')
+  await expect(page.locator('.document-name')).toContainText('Second')
+})
+
+test('places, columns, owners and downloads', async ({ enter, folder }, testInfo) => {
+  test.slow()
+  const [alice, bob] = await Promise.all([enter('Alice Archer'), enter('Bob Baker')])
+  await alice.page.getByRole('button', { name: 'New drawing' }).click()
+  await share(alice.page, 'From Alice')
+  await invite(alice.page, 'Bob Baker', 'viewer')
+  await closeDialog(alice.page)
+  const { app, page } = bob
+  await create(page, 'Another')
+  await create(page, 'Zebra')
+  await expect(page.getByRole('tab')).toHaveText(['Home', 'Shared with me', 'Local files', 'Deleted'])
+  await expect.poll(() => atTop(page)).toHaveLength(3)
+
+  await heading(page, 'Name').click()
+  await expect.poll(() => atTop(page)).toEqual(['Another', 'From Alice', 'Zebra'])
+  await heading(page, 'Name').click()
+  await expect.poll(() => atTop(page)).toEqual(['Zebra', 'From Alice', 'Another'])
+  await heading(page, 'Owner').click()
+  await expect.poll(() => atTop(page)).toEqual(['Another', 'Zebra', 'From Alice'])
+  await expect(rowOf(page, 'From Alice').locator('.cell').first()).toHaveText('Alice Archer')
+  await heading(page, 'Last changed').click()
+  await expect.poll(() => atTop(page)).toEqual(['Zebra', 'Another', 'From Alice'])
+  await page.screenshot({ path: testInfo.outputPath('places.png') })
+
+  await openTab(page, 'Shared with me')
+  await expect.poll(() => atTop(page)).toEqual(['From Alice'])
+  // Someone who can only look may still take a copy.
+  await fileRow(page, 'From Alice').click()
+  const copy = join(folder, 'copy.drva')
+  await chooseFile(app, copy)
+  await bar(page).getByRole('button', { name: 'Download' }).click()
+  await expect(page.getByText('A copy is now in the file “copy”.')).toBeVisible()
+  expect(await countIn(copy)).toBe(0)
+  await openTab(page, 'Local files')
+  await expect(rowOf(page, 'copy')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('local.png') })
+  // Back from a drawing, it's still the same place.
+  await fileRow(page, 'copy').dblclick()
+  await expect(status(page)).toHaveText('Saved')
+  await goHome(page)
+  await expect(page.getByRole('tab', { name: 'Local files' })).toHaveAttribute('aria-selected', 'true')
 })

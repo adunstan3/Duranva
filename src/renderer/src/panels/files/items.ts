@@ -44,22 +44,56 @@ export function formatDay(time: number | string): string {
 export const formatMoment = (time: number | string) => new Date(time).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })
 
 export const isAboveCui = (marking: string | null) => marking !== null && isSensitive({ text: marking, colour: '' })
-export const orders = { mine: 'My order', latest: 'Last changed first', name: 'By name' } as const
-export type Order = keyof typeof orders
+/** A click on a heading sorts by it, a second one the other way around, and a third one goes back to the own order. */
+export type Column = 'name' | 'owner' | 'marking' | 'changed'
+export interface Order {
+  readonly column: Column
+  readonly isReversed: boolean
+}
+export const nextOrder = (order: Order | null, column: Column): Order | null =>
+  order?.column !== column ? { column, isReversed: false } : order.isReversed ? null : { column, isReversed: true }
+
+const me = 'me'
+/** Who owns it, in a few words. */
+export const ownerOf = ({ role, owners }: Pick<DrawingInfo, 'role' | 'owners'>): string =>
+  role === 'owner' ? me : owners.length > 1 ? `${owners[0]} + ${owners.length - 1}` : (owners[0] ?? '')
+
+/** What a row can be sorted by. */
+export interface Sortable {
+  readonly name: string
+  readonly owner: string | null
+  readonly marking: string | null
+  readonly changed: number | string | null
+}
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { numeric: true })
+const asMarking = (text: string) => ({ text, colour: '' })
 
-/** They come with the latest change first. What nobody has given a place yet goes on top, so that it's noticed. */
-export function sortDrawings(drawings: readonly DrawingInfo[], order: Order): DrawingInfo[] {
-  if (order === 'name') return drawings.toSorted(byName)
-  return order === 'latest' ? [...drawings] : drawings.toSorted((a, b) => (a.place ?? 0) - (b.place ?? 0))
+/** By name from A, by owner with one's own first, by classification from the highest, or by date from the latest. What has none stays at the end. */
+export function sortBy<T>(items: readonly T[], { column, isReversed }: Order, of: (item: T) => Sortable, custom: readonly CustomMarking[] = []): T[] {
+  const compare = (a: Sortable, b: Sortable): number => {
+    if (column === 'name') return byName(a, b)
+    if (column === 'owner') return Number(b.owner === me) - Number(a.owner === me) || a.owner!.localeCompare(b.owner!)
+    if (column === 'changed') return new Date(b.changed!).getTime() - new Date(a.changed!).getTime()
+    const [first, second] = [asMarking(a.marking!), asMarking(b.marking!)]
+    return isHigher(first, second, custom) ? -1 : isHigher(second, first, custom) ? 1 : 0
+  }
+  return items
+    .map((item) => ({ item, by: of(item) }))
+    .sort(({ by: a }, { by: b }) => {
+      const [hasA, hasB] = [a[column] !== null, b[column] !== null]
+      if (!hasA || !hasB) return Number(hasB) - Number(hasA)
+      return compare(a, b) * (isReversed ? -1 : 1) || byName(a, b)
+    })
+    .map(({ item }) => item)
 }
 
-/** Folders go by name, and new ones to the end, unless someone gave them an order. */
-export function sortFolders(folders: readonly FolderInfo[], order: Order): FolderInfo[] {
-  const sorted = folders.toSorted(byName)
-  return order === 'mine' ? sorted.sort((a, b) => (a.place ?? Infinity) - (b.place ?? Infinity) || 0) : sorted
-}
+export const sortableDrawing = (drawing: DrawingInfo): Sortable => ({ name: drawing.name, owner: ownerOf(drawing), marking: drawing.marking || null, changed: drawing.changedAt })
+
+/** In the person's own order. They come with the latest change first, and what has no place yet goes on top, so that it's noticed. */
+export const inOwnOrder = (drawings: readonly DrawingInfo[]): DrawingInfo[] => drawings.toSorted((a, b) => (a.place ?? 0) - (b.place ?? 0))
+/** Folders go by name, and new ones to the end, until someone gives them an order. */
+export const foldersInOwnOrder = (folders: readonly FolderInfo[]): FolderInfo[] => folders.toSorted(byName).sort((a, b) => (a.place ?? Infinity) - (b.place ?? Infinity) || 0)
 
 /** The same IDs with one of them beside another, also if it wasn't there before. */
 export function placedBeside(ids: readonly string[], moved: string, target: string, side: 'above' | 'below'): string[] {
@@ -79,12 +113,17 @@ export function foldersAround(folders: readonly FolderInfo[], id: string | null)
   return found
 }
 
-/** The highest classification of the drawings in a folder and in the folders inside it. Null if there are none. */
-export function markingInside(folder: string, folders: readonly FolderInfo[], drawings: readonly DrawingInfo[], custom: readonly CustomMarking[]): string | null {
-  const inside = drawings.filter((drawing) => drawing.marking && foldersAround(folders, drawing.folder).some(({ id }) => id === folder))
-  const asMarking = (text: string) => ({ text, colour: '' })
-  return inside.reduce<string | null>((top, { marking }) => (isHigher(asMarking(marking), top === null ? null : asMarking(top), custom) ? marking : top), null)
-}
+/** The drawings in a folder and in the folders inside it. */
+const allInside = (folder: string, folders: readonly FolderInfo[], drawings: readonly DrawingInfo[]) =>
+  drawings.filter((drawing) => foldersAround(folders, drawing.folder).some(({ id }) => id === folder))
+
+/** The highest classification in a folder, however deep. Null if there are no drawings. */
+export const markingInside = (folder: string, folders: readonly FolderInfo[], drawings: readonly DrawingInfo[], custom: readonly CustomMarking[]): string | null =>
+  allInside(folder, folders, drawings).reduce<string | null>((top, { marking }) => (marking && isHigher(asMarking(marking), top === null ? null : asMarking(top), custom) ? marking : top), null)
+
+/** When something in a folder was last changed. */
+export const changedInside = (folder: string, folders: readonly FolderInfo[], drawings: readonly DrawingInfo[]): number | null =>
+  allInside(folder, folders, drawings).reduce<number | null>((latest, { changedAt }) => Math.max(latest ?? 0, new Date(changedAt).getTime()), null)
 
 /** Where something is, from the outside in. */
 export const pathOf = (folders: readonly FolderInfo[], id: string | null) => foldersAround(folders, id).reverse().map(({ name }) => name).join(' / ')

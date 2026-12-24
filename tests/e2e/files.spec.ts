@@ -176,6 +176,7 @@ test('renames the file by double-clicking the title', async ({ app, page, folder
 test('shows nothing about sharing without a server', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Share', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Your files' }).click()
-  await expect(page.getByRole('region', { name: 'Recent files' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Local files' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Shared drawings' })).toHaveCount(0)
+  await expect(page.getByRole('tab')).toHaveCount(0)
 })

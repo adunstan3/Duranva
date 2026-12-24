@@ -77,7 +77,7 @@ export function Demo() {
       )}
       {state.status === 'running' && (
         <>
-          <p>The demo is running on this computer. Choose who to be under Shared drawings, and begin with the drawing “Start here”. Open the website to be someone else at the same time.</p>
+          <p>The demo is running on this computer. Choose who to be under Home, and begin with the drawing “Start here”. Open the website to be someone else at the same time.</p>
           {state.invitations.length > 0 ? (
             <>
               <p>
@@ -101,7 +101,7 @@ export function Demo() {
       )}
       {state.status === 'joined' && (
         <p>
-          You&apos;ve joined the demo at <b>{state.address}</b>. Choose who to be under Shared drawings.
+          You&apos;ve joined the demo at <b>{state.address}</b>. Choose who to be under Home.
         </p>
       )}
       {state.status !== 'off' && (

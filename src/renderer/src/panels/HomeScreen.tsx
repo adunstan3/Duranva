@@ -1,28 +1,36 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { DraftInfo, FileInfo } from '../../../shared/api'
 import { markInName } from '../../../shared/fileNames'
 import type { SharedKind } from '../../../shared/sharing'
 import { useServer } from '../document/server'
 import { useSession } from '../document/useSession'
+import { usePreferences } from '../editor/preferences'
 import { removeOwnItem, useOwnItems } from '../library/ownItems'
 import { MenuAt, type MenuPosition } from './ContextMenu'
 import { Demo } from './Demo'
 import { Dialog } from './Dialog'
+import { ColumnHeadings } from './files/ColumnHeadings'
 import { FileRow } from './files/FileRow'
-import { allActions, FilesBar } from './files/FilesBar'
-import { FilesContext, keyOfDrawing, keyOfFolder, orders, pathOf, placedBeside, type FileItem, type Order, type Shared } from './files/items'
+import { allActions, FilesBar, type Tab } from './files/FilesBar'
+import { FilesContext, keyOfDrawing, keyOfFolder, pathOf, placedBeside, sortableDrawing, sortBy, type FileItem, type Order, type Shared } from './files/items'
 import { MoveDialog } from './files/MoveDialog'
 import { useShared } from './files/useShared'
 import { ImportButton } from './ImportButton'
 import { Members } from './Members'
-import { DrawingRow, fewDrawings, SharedDrawings, useGroups, type Drop } from './SharedDrawings'
+import { DeletedDrawings, DrawingRow, fewDrawings, SharedDrawings, SignedIn, useGroups, type Drop } from './SharedDrawings'
 import { Thumbnail } from './Thumbnail'
 
-const orderKey = 'duranva.fileOrder'
-const readOrder = (): Order => {
-  const saved = localStorage.getItem(orderKey) ?? ''
-  return saved in orders ? (saved as Order) : 'mine'
+const orderKey = 'duranva.sortedBy'
+function readOrder(): Order | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(orderKey) ?? 'null') as Order | null
+    return saved && ['name', 'marking', 'changed'].includes(saved.column) ? { column: saved.column, isReversed: !!saved.isReversed } : null
+  } catch {
+    return null
+  }
 }
+/** Where someone was before they opened a drawing. The app always starts at the first one. */
+const last: { tab: Tab } = { tab: 'home' }
 
 type Open =
   | { readonly kind: 'people'; readonly of: SharedKind; readonly id: string }
@@ -46,15 +54,26 @@ export function HomeScreen() {
   const { drawings, folders, run } = shared
   const groups = useGroups()
   const [selected, select] = useState<string | null>(null)
+  const clicked = useRef<string | null>(null)
   const [renaming, startRenaming] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ item: FileItem; position: MenuPosition } | null>(null)
   const [search, setSearch] = useState('')
   const [order, setOrder] = useState(readOrder)
   const [dragged, setDragged] = useState<Shared | null>(null)
   const [open, setOpen] = useState<Open | null>(null)
-  const chooseOrder = (next: Order) => {
+  const chooseOrder = (next: Order | null) => {
     setOrder(next)
-    localStorage.setItem(orderKey, next)
+    localStorage.setItem(orderKey, JSON.stringify(next))
+  }
+  const { classifications } = usePreferences()
+  const [chosenTab, setTab] = useState(last.tab)
+  const tabs: readonly Tab[] = server.status === 'none' ? ['local'] : ['home', ...(isSignedIn ? (['shared'] as const) : []), ...(isWebsite ? [] : (['local'] as const)), ...(isSignedIn ? (['deleted'] as const) : [])]
+  const tab = tabs.includes(chosenTab) ? chosenTab : tabs[0]!
+  const chooseTab = (next: Tab) => {
+    last.tab = next
+    setTab(next)
+    setSearch('')
+    select(null)
   }
 
   const move = async (item: Shared, { folder, beside }: Drop) => {
@@ -68,7 +87,7 @@ export function HomeScreen() {
     )
     if (!isDone) return
     // Otherwise it would jump back to where it was.
-    if (beside) chooseOrder('mine')
+    if (beside) chooseOrder(null)
     if (isElsewhere) session.tell(folder ? `“${name}” is now in “${folders.find((each) => each.id === folder)?.name}”. The people of that folder can open it.` : `“${name}” is no longer in a folder.`)
   }
 
@@ -85,7 +104,7 @@ export function HomeScreen() {
         name,
         open: () => void session.openShared(id),
         rename: canEdit ? (next) => void run(() => api.renameDrawing(id, next)) : undefined,
-        actions: [people, ...moving, ...(isOwner ? [{ label: 'Delete', title: 'It can be brought back for 30 days.', run: () => void run(() => api.removeDrawing(id)) }] : [])]
+        actions: [{ label: 'Download', title: 'Save a copy as a file', run: () => void session.download(item.info).then(refresh) }, people, ...moving, ...(isOwner ? [{ label: 'Delete', title: 'It can be brought back for 30 days.', run: () => void run(() => api.removeDrawing(id)) }] : [])]
       }
     }
     return {
@@ -120,9 +139,11 @@ export function HomeScreen() {
     ...(files?.recent.map(itemOfFile) ?? []),
     ...(files?.drafts.map(itemOfDraft) ?? [])
   ]
-  const recentRow = (file: FileInfo) => (
+  const sortableFile = ({ name, modified }: FileInfo) => ({ name, owner: null, marking: markInName(name), changed: modified })
+  const sortFiles = (some: readonly FileInfo[]) => (order ? sortBy(some, order, sortableFile, classifications) : some)
+  const recentRow = (file: FileInfo, owner?: string) => (
     <li key={file.path}>
-      <FileRow item={itemOfFile(file)} title={file.path} marking={markInName(file.name)} place={file.path.replace(/[\\/][^\\/]*$/, '')} changed={file.modified} />
+      <FileRow item={itemOfFile(file)} title={file.path} owner={owner} marking={markInName(file.name)} place={file.path.replace(/[\\/][^\\/]*$/, '')} changed={file.modified} />
     </li>
   )
 
@@ -130,6 +151,7 @@ export function HomeScreen() {
   const isFound = (text: string) => words.every((word) => text.toLowerCase().includes(word))
   const foundShared = present.filter((drawing) => isFound(`${drawing.name} ${pathOf(folders, drawing.folder)} ${drawing.changedBy}`))
   const foundFiles = files?.recent.filter(({ name }) => isFound(name)) ?? []
+  const found = [...foundShared.map((drawing) => ({ drawing, file: null, by: sortableDrawing(drawing) })), ...foundFiles.map((file) => ({ drawing: null, file, by: sortableFile(file) }))]
   const count = foundShared.length + foundFiles.length
 
   const managed = open?.kind === 'people' ? (open.of === 'folder' ? folders : drawings).find(({ id }) => id === open.id) : undefined
@@ -143,6 +165,12 @@ export function HomeScreen() {
       <main
         className="home"
         aria-label="Home"
+        onClickCapture={(event) => {
+          if (event.detail < 2) clicked.current = (event.target as Element).closest<HTMLElement>('button.file')?.dataset.key ?? null
+          // The bar just grew, so the second click of a double click can be on something else.
+          else if (clicked.current) event.stopPropagation()
+        }}
+        onDoubleClickCapture={() => items.find(({ key }) => key === clicked.current)?.open()}
         onClick={(event) => !(event.target as Element).closest('.file-row, .files-bar, dialog, .context-menu') && select(null)}
         onKeyDown={(event) => event.key === 'Escape' && select(null)}
       >
@@ -151,9 +179,10 @@ export function HomeScreen() {
             search={search}
             onSearch={setSearch}
             selected={items.find(({ key }) => key === selected) ?? null}
-            order={order}
-            onOrder={chooseOrder}
-            onNewFolder={isSignedIn ? () => setOpen({ kind: 'new folder', parent: null }) : undefined}
+            person={<SignedIn />}
+            shown={tabs}
+            tab={tab}
+            onTab={chooseTab}
             onTakeOut={
               canComeOut
                 ? () => {
@@ -166,6 +195,18 @@ export function HomeScreen() {
             <button type="button" className="primary" onClick={() => void session.createNew()}>
               New drawing
             </button>
+            {isSignedIn && (
+              <button
+                type="button"
+                onClick={() => {
+                  // That's where it will be.
+                  chooseTab('home')
+                  setOpen({ kind: 'new folder', parent: null })
+                }}
+              >
+                New folder
+              </button>
+            )}
             <button type="button" onClick={() => void session.open()}>
               Open a file
             </button>
@@ -177,18 +218,22 @@ export function HomeScreen() {
           {canStart && words.length > 0 && (
             <section aria-label="Found files">
               <p role="status">{count === 0 ? 'Nothing found. Try fewer words.' : `${count} found`}</p>
+              {count > 0 && <ColumnHeadings order={order} onOrder={chooseOrder} place="Where" />}
               <ul>
-                {foundShared.map((drawing) => (
-                  <li key={drawing.id}>
-                    <DrawingRow drawing={drawing} item={itemOf({ kind: 'drawing', info: drawing })} place={pathOf(folders, drawing.folder)} />
-                  </li>
-                ))}
-                {foundFiles.map(recentRow)}
+                {(order ? sortBy(found, order, ({ by }) => by, classifications) : found).map(({ drawing, file }) =>
+                  drawing ? (
+                    <li key={drawing.id}>
+                      <DrawingRow drawing={drawing} item={itemOf({ kind: 'drawing', info: drawing })} place={pathOf(folders, drawing.folder)} />
+                    </li>
+                  ) : (
+                    recentRow(file, '')
+                  )
+                )}
               </ul>
             </section>
           )}
 
-          {canStart && words.length === 0 && templates.length > 0 && (
+          {canStart && words.length === 0 && tab === tabs[0] && templates.length > 0 && (
             <section aria-label="Templates">
               <h2>Start from a template</h2>
               <div className="templates">
@@ -207,7 +252,7 @@ export function HomeScreen() {
             </section>
           )}
 
-          {words.length === 0 && files && files.drafts.length > 0 && (
+          {words.length === 0 && (tab === 'home' || tab === 'local') && files && files.drafts.length > 0 && (
             <section aria-label="Drafts">
               <h2>Drafts</h2>
               <p>{isWebsite ? "Only in this browser, because it couldn't be sent to the server yet. Open it, then choose Share." : 'Kept safe on this computer, but not saved to a file yet.'}</p>
@@ -221,10 +266,12 @@ export function HomeScreen() {
             </section>
           )}
 
-          {(words.length === 0 || !isSignedIn) && (
+          {(isSignedIn ? words.length === 0 && (tab === 'home' || tab === 'shared') : tab === 'home') && (
             <SharedDrawings
               shared={shared}
               order={order}
+              onOrder={chooseOrder}
+              isFromOthers={tab === 'shared'}
               itemOf={itemOf}
               dragged={dragged}
               onDrag={setDragged}
@@ -236,15 +283,18 @@ export function HomeScreen() {
             />
           )}
 
-          {words.length === 0 && !isWebsite && (
-            <section aria-label="Recent files">
-              <h2>Recent files</h2>
-              {files?.recent.length === 0 && <p>Drawings you save or open will appear here.</p>}
-              <ul>{files?.recent.map(recentRow)}</ul>
+          {words.length === 0 && tab === 'deleted' && <DeletedDrawings shared={shared} />}
+
+          {words.length === 0 && tab === 'local' && files && (
+            <section aria-label="Local files">
+              {/* Without tabs, or below drafts, it would look like more of the same. */}
+              {(tabs.length === 1 || files.drafts.length > 0) && <h2>Local files</h2>}
+              {files.recent.length === 0 ? <p>Drawings you save or open on this computer will appear here.</p> : <ColumnHeadings order={order} onOrder={chooseOrder} place="Folder" hasOwner={false} />}
+              <ul>{sortFiles(files.recent).map((file) => recentRow(file))}</ul>
             </section>
           )}
 
-          {words.length === 0 && <Demo />}
+          {words.length === 0 && tab !== 'deleted' && <Demo />}
         </div>
       </main>
 

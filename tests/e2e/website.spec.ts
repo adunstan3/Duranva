@@ -5,7 +5,7 @@ import { closeDialog, countIn, goHome, invite, openShared, refresh, share, share
 
 test('someone on the website works with someone in the app', async ({ enter, visit }, testInfo) => {
   const [alice, bob] = await Promise.all([enter('Alice Archer'), visit('Bob Baker')])
-  await expect(bob.getByRole('region', { name: 'Recent files' })).toHaveCount(0)
+  await expect(bob.getByRole('tab')).toHaveText(['Home', 'Shared with me', 'Deleted'])
   await expect(bob.getByRole('button', { name: 'Record' })).toHaveCount(0)
   await alice.page.getByRole('button', { name: 'New drawing' }).click()
   await draw(alice.page, 'Rectangle', [200, 200], [300, 300])

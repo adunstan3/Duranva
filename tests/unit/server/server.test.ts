@@ -28,7 +28,7 @@ it('lets each role do what it may, and nothing more', async () => {
   const { alice, bob, carol, dave } = everyone()
   const content = drawing()
   const { status, body } = await alice.upload('Radar café', content)
-  expect({ status, body }).toMatchObject({ status: 201, body: { name: 'Radar café', role: 'owner', revision: 1, marking: 'UNCLASSIFIED', changedBy: 'Alice Archer' } })
+  expect({ status, body }).toMatchObject({ status: 201, body: { name: 'Radar café', role: 'owner', revision: 1, marking: 'UNCLASSIFIED', changedBy: 'Alice Archer', owners: ['Alice Archer'] } })
   const at = `/drawings/${body.id}`
   await alice.send('PUT', `${at}/members/bob`, { role: 'editor' })
   await alice.send('PUT', `${at}/members/carol`, { role: 'viewer' })
@@ -59,7 +59,7 @@ it('lets each role do what it may, and nothing more', async () => {
     expect((await bob.send(...action)).status, `${label} as editor`).toBe(asEditor)
   }
   expect((await dave.send('GET', '/drawings')).body).toEqual([])
-  expect((await carol.send('GET', '/drawings')).body).toMatchObject([{ name: 'Renamed', role: 'viewer', revision: 1, changedBy: 'Alice Archer' }])
+  expect((await carol.send('GET', '/drawings')).body).toMatchObject([{ name: 'Renamed', role: 'viewer', revision: 1, changedBy: 'Alice Archer', owners: ['Alice Archer'] }])
   const downloaded = (await carol.send('GET', `${at}/content`)).body as Buffer
   expect(decodeDrawing(downloaded)).toEqual(decodeDrawing(content))
 
@@ -96,7 +96,7 @@ describe('folders in folders', () => {
 
     // Only the inner one, without a word about the one around it.
     await alice.send('PUT', `/folders/${inside}/members/carol`, { role: 'viewer' })
-    expect(await foldersOf(carol)).toEqual([{ id: inside, name: 'Photos', role: 'viewer', parent: null, place: null }])
+    expect(await foldersOf(carol)).toEqual([{ id: inside, name: 'Photos', role: 'viewer', parent: null, place: null, owners: ['Alice Archer'] }])
     expect((await carol.send('GET', `/folders/${outside}/members`)).status).toBe(404)
     expect((await carol.send('GET', `/drawings/${id}`)).body).toMatchObject({ role: 'viewer' })
 
