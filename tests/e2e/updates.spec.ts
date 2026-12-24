@@ -146,6 +146,49 @@ base('installs from a file, and only from an installer', async ({ app, page, fol
   expect(JSON.parse(await readFile(record, 'utf8'))).toEqual({ path: wrong, args: ['--updated', '/S', '--force-run'] })
 })
 
+test('looks again every minute, and says so in the corner', async ({ server, launch }, testInfo) => {
+  // Nothing new when the app starts.
+  const [answer] = server.listeners('request') as ((...args: unknown[]) => void)[]
+  let checks = 0
+  let isOut = false
+  server.removeAllListeners('request')
+  server.on('request', (request, response) => {
+    if (request.url?.startsWith('/latest.yml')) checks++
+    if (isOut) answer!(request, response)
+    else response.writeHead(404).end()
+  })
+  const page = await firstPage(await launch())
+  await page.clock.install()
+  await page.reload()
+  await page.getByRole('button', { name: 'New drawing' }).click()
+  await expect.poll(() => checks).toBeGreaterThan(0)
+  const popup = page.getByRole('status', { name: 'Update' })
+  const before = checks
+  await page.clock.runFor(61_000)
+  await expect.poll(() => checks).toBeGreaterThan(before)
+  await expect(popup).toHaveCount(0)
+
+  isOut = true
+  await page.clock.runFor(61_000)
+  await expect(popup).toContainText('Duranva 9.0.0 is available')
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: testInfo.outputPath('popup.png') })
+  // It doesn't get in the way of drawing, and there's nothing more to look for.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.keyboard.press('r')
+  await drag(page, [300, 200], [400, 300])
+  await expect(shapes(page)).toHaveCount(1)
+  const after = checks
+  await page.clock.runFor(180_000)
+  await page.waitForTimeout(300)
+  expect(checks).toBe(after)
+
+  await popup.getByRole('button', { name: 'See what’s new' }).click()
+  await expect(offerIn(page).getByRole('listitem')).toHaveText(['Rockets', 'A faster start'])
+  await offerIn(page).getByRole('button', { name: 'Not now' }).click()
+  await expect(popup).toHaveCount(0)
+})
+
 base('starts normally without a connection', async ({ launch }) => {
   const page = await firstPage(await launch())
   await expect(page.getByRole('button', { name: 'Help' })).toBeVisible()

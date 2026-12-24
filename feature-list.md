@@ -25,7 +25,7 @@
 - [x] **Many-sided shapes:** polygons and stars with any number of sides from 3 to 100, such as 13.
 - [x] **Tutorial:** opens the first time the app starts and walks through the basics, with each thing to try on a blank drawing. Afterwards it's in the Help menu.
 - **Library:** milsymbol military symbols, free icons for cars, planes and soldiers, a large custom antenna set, and terrain icons.
-- **Updates:** on launch, checks the releases in the private Duranva repo using a bundled read-only token, with a manual update file as the offline fallback. The app is for internal company use and its source is delivered with it, so a separate releases-only repo isn't needed. The token must be limited to reading this one repo, and is added at build time rather than committed.
+- **Updates:** on launch and every minute after that, checks the releases in the private Duranva repo using a bundled read-only token, with a manual update file as the offline fallback. The app is for internal company use and its source is delivered with it, so a separate releases-only repo isn't needed. The token must be limited to reading this one repo, and is added at build time rather than committed.
 - **Future:** sharing, live editing, version history, comments and a website through a server. They work with a local one, and wait for the real one. See the [server plan](server-plan.md).
 
 ## Second wave of features
@@ -82,6 +82,7 @@ Every idea with an `x` in its box is finished, as of version 0.3.0. The others h
 - [x] **43. AI agents:** let an AI program on this computer answer questions about a drawing, draw in it, start new ones, and export sections to a folder. Off until you turn it on in Tools, and closed to anything above UNCLASSIFIED unless you allow it.
 - [x] **44. TikZ for LaTeX:** export a drawing as TikZ code to copy, save, or view and edit in colour, and bring TikZ pictures in as shapes from a .tex file or by pasting.
 - [x] **45. Joke templates:** well-known kinds of memes, drawn for Duranva, at the very bottom of the library, with words to fill in.
+- [x] **46. Update pop-up:** looks for a new version every minute while the app is open, and says so in the top corner.
 
 ### App and beta testing
 

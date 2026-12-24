@@ -47,6 +47,7 @@ export function registerUpdateHandlers(getWindow: () => BrowserWindow): void {
     state = next
     if (!getWindow().isDestroyed()) getWindow().webContents.send(channels.updateChanged, state)
   }
+  const isDownloading = () => state.status === 'downloading'
   const isConnected = connect()
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
@@ -106,18 +107,17 @@ export function registerUpdateHandlers(getWindow: () => BrowserWindow): void {
       if (!quietly) set({ status: 'failed', message: "This copy of Duranva can't check for updates online." })
       return
     }
-    set({ status: 'checking' })
+    // Looking by itself shows nothing until there's something to show.
+    if (!quietly) set({ status: 'checking' })
     try {
       const result = await autoUpdater.checkForUpdates()
       const update = result?.isUpdateAvailable ? result.updateInfo : null
+      // The person may have started the update in the meantime.
+      if (isDownloading()) return
       set(update ? { status: 'available', version: update.version, notes: readNotes(update.releaseNotes) } : { status: 'current' })
     } catch {
       // Being offline is normal, so it's only mentioned to someone who asked.
-      set(
-        quietly
-          ? { status: 'idle' }
-          : { status: 'failed', message: "Duranva couldn't check for updates. Check your connection, or install from a file." }
-      )
+      if (!quietly) set({ status: 'failed', message: "Duranva couldn't check for updates. Check your connection, or install from a file." })
     }
   })
 
