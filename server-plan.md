@@ -126,7 +126,8 @@ The server lives in this repository, in a `server` folder, so it always matches 
 The app is in good shape for this: drawings are plain data, every element has a permanent ID, and every change is already a small operation. These parts need work:
 
 - **Opening and saving:** `DocumentSession` only knows files and drafts. It gets a third kind of place, a drawing on the server.
-- **Desktop-only features:** The interface reaches Windows through one list of functions, `DuranvaApi`. The website needs its own version of that list. Updates, screen recording and going back to a previous version are left out there. PDF export and background removal need another method.
+- **Desktop-only features:** The interface reaches Windows through one list of functions, `DuranvaApi`. The website needs its own version of that list. Updates, screen recording and going back to a previous version are left out there. PDF export goes through the browser's print window, and background removal runs in the browser itself.
+- **What stays in the browser:** The website keeps drawings on the server. Only changes that couldn't be sent and a person's own library stay in the browser, also after signing out. That suits computers where everyone has their own Windows account.
 - **Calibri:** It can't be bundled, so on computers without it the website shows Carlito, which has the same spacing.
 - **Security rules:** The page can only load its own content today. The desktop app's connections go through its main process where possible, and any exception is limited to the one server address.
 
@@ -180,10 +181,10 @@ Automatic tests stay headless, as they are now.
 Each stage is useful by itself and is split into small pull requests.
 
 1. **Classification warning.** Desktop app only, no server needed. *Done. It checks the update service, and will also check the Duranva server once there is one.*
-2. **Groundwork.** The local server, database, made-up users and demo command. The app's interface running in a browser. *The [local server](server/README.md) and the demo command are done. Running in a browser isn't.*
-3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look. *Done in the desktop app, with made-up people. Only in copies that aren't installed until there is a real server.*
+2. **Groundwork.** The local server, database, made-up users and demo command. The app's interface running in a browser. *Done. See the [local server](server/README.md).*
+3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look. *Done in the app and on the website, with made-up people. Installed copies don't show it until there is a real server.*
 4. **First real use.** Microsoft sign-in, the test and real servers on Durandal's own computers with encrypted connections, backups and the activity log. A small group tries it with UNCLASSIFIED drawings, then with CUI once that is approved.
-5. **Live editing.** Combined changes, cursors, reconnecting and undo for each person. *Done in the desktop app, ahead of stage 4.*
+5. **Live editing.** Combined changes, cursors, reconnecting and undo for each person. *Done in the app and on the website, ahead of stage 4.*
 6. **Version history on the server.**
 7. **Comments, mentions and the bell.**
 

@@ -12,9 +12,9 @@ export async function refreshServer(): Promise<void> {
   for (const listener of listeners) listener()
 }
 
-const subscribe = (listener: () => void) => {
+export const subscribeServer = (listener: () => void) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
 
-export const useServer = () => useSyncExternalStore(subscribe, getServer)
+export const useServer = () => useSyncExternalStore(subscribeServer, getServer)

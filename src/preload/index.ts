@@ -5,6 +5,7 @@ import { serverMethods, type ServerApi } from '../shared/sharing'
 const server = Object.fromEntries(serverMethods.map((method) => [method, (...args: unknown[]) => ipcRenderer.invoke(channels.server, method, ...args)])) as unknown as ServerApi
 
 const api: DuranvaApi = {
+  isWebsite: false,
   server,
   onLive: (listener) => void ipcRenderer.on(channels.live, (_event, key: string, message: object) => listener(key, message)),
   getVersion: () => ipcRenderer.invoke(channels.getVersion),

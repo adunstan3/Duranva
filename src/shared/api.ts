@@ -70,6 +70,8 @@ export type UpdateState =
 
 /** The only surface the renderer can use to reach the desktop side of the app. */
 export interface DuranvaApi {
+  /** Whether this runs in a browser. There, everything but unsent work is on the server. */
+  readonly isWebsite: boolean
   /** Drawings that are shared through a server. */
   readonly server: ServerApi
   /** Hears what arrives on the connections that `server.connect` opens. */
@@ -143,8 +145,11 @@ export interface DuranvaApi {
   /** The file that Windows asked the app to open, if there is one waiting. */
   takeRequestedFile(): Promise<string | null>
   onFileRequested(listener: () => void): void
-  /** Called before the window closes. It closes once the returned promise settles. */
-  onClosing(save: () => Promise<void>): void
+  /**
+   * Called before the window closes. It closes once the returned promise settles. A browser doesn't
+   * wait, but asks first if `isSafe` says that something isn't stored.
+   */
+  onClosing(save: () => Promise<void>, isSafe: () => boolean): void
 }
 
 export const channels = {

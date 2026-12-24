@@ -1,4 +1,4 @@
-// Opens Duranva twice with a local server in between, to try sharing as two people. Everything is gone afterwards.
+// Opens the app and the website with a local server in between, to try sharing as two people. Everything is gone afterwards.
 import { spawn } from 'node:child_process'
 import console from 'node:console'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -22,7 +22,9 @@ const env = { ...process.env, DURANVA_SERVER: address }
 delete env.ELECTRON_RUN_AS_NODE
 const open = (name) =>
   new Promise((closed) => spawn(electron, ['.', `--user-data-dir=${join(folder, name)}`], { env, stdio: 'ignore' }).once('exit', closed))
-console.log('Two windows are opening. Sign in as someone else in each. Close both to end the demo.')
-await Promise.all([open('one'), open('two')])
+console.log(`The app and the website are opening. Sign in as someone else in each. Close the app to end the demo.\nThe website is at ${address}`)
+// Tests look at the website by themselves.
+if (!process.env.DURANVA_HEADLESS) spawn('explorer.exe', [address], { stdio: 'ignore' })
+await open('app')
 server.kill()
 rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })

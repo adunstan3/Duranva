@@ -60,7 +60,7 @@ export function TopBar({ recorder }: { recorder: Recorder }) {
             Share
           </button>
         )}
-        <RecordButton recorder={recorder} />
+        {!window.duranva.isWebsite && <RecordButton recorder={recorder} />}
       </div>
     </header>
   )
