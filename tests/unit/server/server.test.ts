@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { openDatabase } from '../../../server/database'
+import type { FolderInfo } from '../../../src/shared/sharing'
 import { decodeDrawing } from '../../../src/renderer/src/document/drva'
 import { drawing, marked, picture, startServer } from './setup'
 
@@ -79,6 +84,96 @@ it('only takes real pictures, under their own fingerprint', async () => {
   expect(answer.headers['content-type']).toBe('application/octet-stream')
   expect(new Uint8Array(answer.body)).toEqual(picture.content)
   expect((await bob.send('GET', `/drawings/${id}/pictures/${picture.id}`)).status).toBe(404)
+})
+
+describe('folders in folders', () => {
+  it('pass on what people may do, and nothing the other way', async () => {
+    const [alice, bob, carol] = [server.as('alice'), server.as('bob'), server.as('carol')]
+    const { id: outside } = (await alice.send('POST', '/folders', { name: 'Project' })).body
+    const { id: inside } = (await alice.send('POST', '/folders', { name: 'Photos', parent: outside })).body
+    const { id } = (await alice.upload('Pier', drawing(), inside)).body
+    const foldersOf = async (someone: typeof bob) => ((await someone.send('GET', '/folders')).body as FolderInfo[]).filter((folder) => [outside, inside].includes(folder.id))
+
+    // Only the inner one, without a word about the one around it.
+    await alice.send('PUT', `/folders/${inside}/members/carol`, { role: 'viewer' })
+    expect(await foldersOf(carol)).toEqual([{ id: inside, name: 'Photos', role: 'viewer', parent: null, place: null }])
+    expect((await carol.send('GET', `/folders/${outside}/members`)).status).toBe(404)
+    expect((await carol.send('GET', `/drawings/${id}`)).body).toMatchObject({ role: 'viewer' })
+
+    await alice.send('PUT', `/folders/${outside}/members/bob`, { role: 'editor' })
+    expect(await foldersOf(bob)).toMatchObject([{ name: 'Photos', role: 'editor', parent: outside }, { name: 'Project', role: 'editor', parent: null }])
+    expect((await bob.send('GET', `/drawings/${id}`)).body).toMatchObject({ role: 'editor' })
+    // One made by an editor belongs to the folder, not to them.
+    expect((await bob.send('POST', '/folders', { name: 'Maps', parent: inside })).body).toMatchObject({ role: 'editor', parent: inside })
+    expect((await carol.send('POST', '/folders', { name: 'Mine', parent: inside })).status).toBe(403)
+    expect((await carol.send('POST', '/folders', { name: 'Mine', parent: outside })).status).toBe(404)
+
+    await alice.send('DELETE', `/folders/${outside}/members/bob`)
+    expect(await foldersOf(bob)).toEqual([])
+    expect((await bob.send('GET', `/drawings/${id}`)).status).toBe(404)
+  })
+
+  it('move with everything in them, but never into themselves', async () => {
+    const [alice, bob] = [server.as('alice'), server.as('bob')]
+    const create = async (someone: typeof bob, name: string, parent: string | null = null) => (await someone.send('POST', '/folders', { name, parent })).body.id as string
+    const [first, second] = [await create(alice, 'First'), await create(alice, 'Second')]
+    const inner = await create(alice, 'Inner', first)
+    const { id } = (await alice.upload('Moves along', drawing(), inner)).body
+    await alice.send('PUT', `/folders/${second}/members/bob`, { role: 'editor' })
+    const move = (someone: typeof bob, folder: string, parent: string | null) => someone.send('POST', `/folders/${folder}/move`, { parent }).then(({ status }) => status)
+
+    expect(await move(alice, first, first)).toBe(409)
+    expect(await move(alice, first, inner)).toBe(409)
+    expect(await move(bob, inner, second)).toBe(404)
+    expect((await bob.send('GET', `/drawings/${id}`)).status).toBe(404)
+    expect(await move(alice, inner, second)).toBe(204)
+    expect((await bob.send('GET', `/drawings/${id}`)).body).toMatchObject({ role: 'editor' })
+    // Moving is for owners, and a folder has to be empty before it can go.
+    expect(await move(bob, inner, null)).toBe(403)
+    expect((await alice.send('DELETE', `/folders/${second}`)).status).toBe(409)
+
+    // Not into a folder that they can only look at, or can't see.
+    const own = await create(bob, "Bob's")
+    expect(await move(bob, own, first)).toBe(404)
+    await alice.send('PUT', `/folders/${first}/members/bob`, { role: 'viewer' })
+    expect(await move(bob, own, first)).toBe(403)
+    expect(await move(bob, own, second)).toBe(204)
+    // Now also an owner through the folder around it, who keeps it when it comes out.
+    expect(await move(alice, own, null)).toBe(204)
+    expect((await alice.send('GET', `/folders/${own}/members`)).body).toMatchObject([{ id: 'alice', role: 'owner' }, { id: 'bob', role: 'owner' }])
+  })
+
+  it('stay in the order that each person gave them', async () => {
+    const [alice, bob] = [server.as('alice'), server.as('bob')]
+    const { id: folder } = (await alice.send('POST', '/folders', { name: 'Ordered' })).body
+    const [one, two] = [(await alice.upload('One', drawing(), folder)).body.id, (await alice.upload('Two', drawing(), folder)).body.id]
+    const secret = (await alice.upload('Not for Bob')).body.id
+    await alice.send('PUT', `/folders/${folder}/members/bob`, { role: 'viewer' })
+    const placesOf = async (someone: typeof bob) => {
+      const all = [...(await someone.send('GET', '/folders')).body, ...(await someone.send('GET', '/drawings')).body] as { id: string; place: number | null }[]
+      return [folder, one, two].map((id) => all.find((each) => each.id === id)!.place)
+    }
+    // Someone who can only look can still sort their own list. What they can't see is left out.
+    expect((await bob.send('PUT', '/order', { items: [two, secret, folder, one, two] })).status).toBe(204)
+    expect(await placesOf(bob)).toEqual([3, 4, 1])
+    expect((await server.database.query('SELECT 1 FROM places WHERE item_id = $1', [secret])).rows).toEqual([])
+    expect(await placesOf(alice)).toEqual([null, null, null])
+    await bob.send('PUT', '/order', { items: [one, two] })
+    expect(await placesOf(bob)).toEqual([3, 1, 2])
+    for (const items of [null, 'x', ['x'], [1]]) expect((await bob.send('PUT', '/order', { items })).status).toBe(400)
+  })
+
+  it('come to a database from before there were any', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'duranva-'))
+    const older = await openDatabase(folder)
+    await older.exec('DROP VIEW access; DROP VIEW folder_access; DROP TABLE places; ALTER TABLE folders DROP COLUMN parent_id; CREATE VIEW access AS SELECT drawing_id, person_id, rank FROM drawing_members')
+    await older.query("INSERT INTO folders (name) VALUES ('Old')")
+    await older.close()
+    const newer = await openDatabase(folder)
+    expect((await newer.query('SELECT name, parent_id FROM folders')).rows).toEqual([{ name: 'Old', parent_id: null }])
+    await newer.close()
+    await rm(folder, { recursive: true, force: true })
+  }, 60_000)
 })
 
 it('shares everything in a folder with its members', async () => {
@@ -196,7 +291,7 @@ it('answers strange requests plainly, and keeps names out of its log', async () 
   expect((await alice.send('PUT', `/drawings/${id}/members/nobody`, { role: 'viewer' })).status).toBe(422)
   const { rows } = await server.database.query<{ action: string }>('SELECT * FROM activity')
   expect(new Set(rows.map((row) => row.action))).toEqual(
-    new Set(['create', 'read', 'rename', 'share', 'unshare', 'move', 'delete', 'restore', 'save version', 'comment', 'refused', 'create folder', 'delete folder'])
+    new Set(['create', 'read', 'rename', 'share', 'unshare', 'move', 'delete', 'restore', 'save version', 'comment', 'refused', 'create folder', 'move folder', 'delete folder'])
   )
   expect(JSON.stringify(rows)).not.toContain('Bluebird')
 })

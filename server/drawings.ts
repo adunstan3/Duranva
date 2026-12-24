@@ -53,6 +53,7 @@ interface DrawingRow {
   changed_by: string
   deleted_at: Date | null
   rank: number
+  place: number | null
 }
 
 const infoOf = (row: DrawingRow): DrawingInfo => ({
@@ -64,13 +65,14 @@ const infoOf = (row: DrawingRow): DrawingInfo => ({
   changedAt: row.changed_at.toISOString(),
   changedBy: row.changed_by,
   deletedAt: row.deleted_at?.toISOString() ?? null,
-  role: roleOf(row.rank)
+  role: roleOf(row.rank),
+  place: row.place
 })
 
 const isPicture = (id: string, content: Uint8Array) => isAssetId(id) && createHash('sha256').update(content).digest('hex') === id && detectType(content) !== null
 
-const drawingColumns = 'd.id, d.name, d.folder_id, d.marking, d.revision, d.changed_at, p.name AS changed_by, d.deleted_at, a.rank'
-const drawingTables = 'drawings d JOIN access a ON a.drawing_id = d.id JOIN people p ON p.id = d.changed_by'
+const drawingColumns = 'd.id, d.name, d.folder_id, d.marking, d.revision, d.changed_at, p.name AS changed_by, d.deleted_at, a.rank, o.place'
+const drawingTables = 'drawings d JOIN access a ON a.drawing_id = d.id JOIN people p ON p.id = d.changed_by LEFT JOIN places o ON o.item_id = d.id AND o.person_id = a.person_id'
 
 /** Everything people can do with shared drawings and folders. Each action checks that they may. */
 export class Drawings {
@@ -346,26 +348,67 @@ export class Drawings {
   /** Removes what was deleted long ago for good. */
   async clearDeleted(): Promise<void> {
     await this.database.query('DELETE FROM drawings WHERE deleted_at < now() - make_interval(days => $1)', [daysKept])
+    await this.database.query('DELETE FROM places o WHERE NOT EXISTS (SELECT 1 FROM drawings WHERE id = o.item_id) AND NOT EXISTS (SELECT 1 FROM folders WHERE id = o.item_id)')
   }
 
   // Folders
 
   async listFolders(person: Person): Promise<FolderInfo[]> {
-    const { rows } = await this.database.query<{ id: string; name: string; rank: number }>(
-      'SELECT f.id, f.name, m.rank FROM folders f JOIN folder_members m ON m.folder_id = f.id WHERE m.person_id = $1 ORDER BY lower(f.name), f.id',
+    // Someone can have access to a folder without seeing the one around it, whose ID then stays out.
+    const { rows } = await this.database.query<{ id: string; name: string; rank: number; parent: string | null; place: number | null }>(
+      `SELECT f.id, f.name, m.rank, outside.folder_id AS parent, o.place
+       FROM folders f
+       JOIN folder_access m ON m.folder_id = f.id
+       LEFT JOIN folder_access outside ON outside.folder_id = f.parent_id AND outside.person_id = m.person_id
+       LEFT JOIN places o ON o.item_id = f.id AND o.person_id = m.person_id
+       WHERE m.person_id = $1 ORDER BY lower(f.name), f.id`,
       [person.id]
     )
-    return rows.map(({ id, name, rank }) => ({ id, name, role: roleOf(rank) }))
+    return rows.map(({ id, name, rank, parent, place }) => ({ id, name, role: roleOf(rank), parent, place }))
   }
 
-  createFolder(person: Person, name: string): Promise<FolderInfo> {
+  createFolder(person: Person, name: string, parent: string | null = null): Promise<FolderInfo> {
     return this.database.transaction(async (change) => {
-      const { rows } = await change.query<{ id: string }>('INSERT INTO folders (name) VALUES ($1) RETURNING id', [name])
+      const rank = parent ? await this.folder(change, person, parent, 'editor') : rankOf('owner')
+      const { rows } = await change.query<{ id: string }>('INSERT INTO folders (name, parent_id) VALUES ($1, $2) RETURNING id', [name, parent])
       const { id } = rows[0]!
-      await change.query('INSERT INTO folder_members VALUES ($1, $2, 3)', [id, person.id])
-      await logActivity(change, person.id, 'create folder', id)
-      return { id, name, role: 'owner' }
+      // One inside another belongs to that folder, like a drawing.
+      if (!parent) await change.query('INSERT INTO folder_members VALUES ($1, $2, 3)', [id, person.id])
+      await logActivity(change, person.id, 'create folder', id, parent)
+      return { id, name, role: roleOf(rank), parent, place: null }
     })
+  }
+
+  /** Moves a folder with everything in it into another one, or out of all of them. The people of the old one lose what they had through it. */
+  moveFolder(person: Person, id: string, parent: string | null): Promise<void> {
+    return this.database.transaction(async (change) => {
+      // One move at a time, so that two together can never make a circle.
+      await change.query('SELECT 1 FROM folders ORDER BY id FOR UPDATE')
+      await this.folder(change, person, id, 'owner')
+      if (parent) {
+        await this.folder(change, person, parent, 'editor')
+        const { rows } = await change.query(
+          `WITH RECURSIVE around(id) AS (SELECT $1::uuid UNION SELECT f.parent_id FROM around a JOIN folders f ON f.id = a.id WHERE f.parent_id IS NOT NULL)
+           SELECT 1 FROM around WHERE id = $2`,
+          [parent, id]
+        )
+        if (rows.length > 0) throw new Problem(409, "A folder can't go inside itself.")
+      }
+      await change.query('UPDATE folders SET parent_id = $2 WHERE id = $1', [id, parent])
+      // Outside another folder, whoever moved it keeps it.
+      if (!parent) await change.query('INSERT INTO folder_members VALUES ($1, $2, 3) ON CONFLICT (folder_id, person_id) DO UPDATE SET rank = 3', [id, person.id])
+      await logActivity(change, person.id, 'move folder', id, parent)
+    })
+  }
+
+  /** Remembers the order of these drawings and folders, for this person alone. */
+  async arrange(person: Person, items: readonly string[]): Promise<void> {
+    await this.database.query(
+      `INSERT INTO places SELECT $1, item, place FROM unnest($2::uuid[]) WITH ORDINALITY AS all_items(item, place)
+       WHERE EXISTS (SELECT 1 FROM access WHERE drawing_id = item AND person_id = $1) OR EXISTS (SELECT 1 FROM folder_access WHERE folder_id = item AND person_id = $1)
+       ON CONFLICT (person_id, item_id) DO UPDATE SET place = excluded.place`,
+      [person.id, items]
+    )
   }
 
   renameFolder(person: Person, id: string, name: string): Promise<void> {
@@ -381,6 +424,7 @@ export class Drawings {
       await this.folder(change, person, id, 'owner')
       const { rows } = await change.query('SELECT 1 FROM drawings WHERE folder_id = $1 LIMIT 1', [id])
       if (rows.length > 0) throw new Problem(409, 'Move the drawings out of this folder first, also the deleted ones.')
+      if ((await change.query('SELECT 1 FROM folders WHERE parent_id = $1 LIMIT 1', [id])).rows.length > 0) throw new Problem(409, 'Move the folders out of this folder first.')
       await change.query('DELETE FROM folders WHERE id = $1', [id])
       await logActivity(change, person.id, 'delete folder', id)
     })
@@ -426,7 +470,7 @@ export class Drawings {
   /** Undoes the change if nobody could manage the item any more. */
   private async needsOwner(change: Change, kind: SharedKind, id: string): Promise<void> {
     const { rows } = await change.query(
-      kind === 'drawing' ? 'SELECT 1 FROM access WHERE drawing_id = $1 AND rank = 3' : 'SELECT 1 FROM folder_members WHERE folder_id = $1 AND rank = 3',
+      kind === 'drawing' ? 'SELECT 1 FROM access WHERE drawing_id = $1 AND rank = 3' : 'SELECT 1 FROM folder_access WHERE folder_id = $1 AND rank = 3',
       [id]
     )
     if (rows.length === 0) throw new Problem(409, `A ${kind} needs an owner. Make someone else the owner first.`)
@@ -448,10 +492,11 @@ export class Drawings {
     return row
   }
 
-  private async folder(change: Change, person: Person, id: string, needed: Role): Promise<void> {
+  private async folder(change: Change, person: Person, id: string, needed: Role): Promise<number> {
     await change.query('SELECT 1 FROM folders WHERE id = $1 FOR UPDATE', [id])
-    const { rows } = await change.query<{ rank: number }>('SELECT rank FROM folder_members WHERE folder_id = $1 AND person_id = $2', [id, person.id])
+    const { rows } = await change.query<{ rank: number }>('SELECT rank FROM folder_access WHERE folder_id = $1 AND person_id = $2', [id, person.id])
     if (!rows[0]) throw notFound()
     if (rows[0].rank < rankOf(needed)) throw notAllowed(needed === 'owner' ? 'an owner of the folder' : 'an editor or owner of the folder')
+    return rows[0].rank
   }
 }
