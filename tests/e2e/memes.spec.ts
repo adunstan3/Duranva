@@ -28,7 +28,7 @@ test('has joke templates at the very bottom of the library, with words to change
   }
 
   await library.getByRole('button', { name: 'Two buttons' }).dragTo(page.locator('.canvas'), { targetPosition: { x: 600, y: 420 } })
-  const words = page.locator('.canvas').getByText('Fix the bug')
+  const words = page.locator('.canvas').getByText('One option')
   await words.dblclick()
   if ((await page.locator('.canvas textarea, textarea.text-editor').count()) === 0) await words.dblclick()
   await page.keyboard.press('Control+a')
