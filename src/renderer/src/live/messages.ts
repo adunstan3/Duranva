@@ -17,6 +17,8 @@ export interface Participant extends Presence {
   readonly session: number
   readonly person: string
   readonly name: string
+  /** Counts up from 0 in each drawing. */
+  readonly colour: number
 }
 
 export type ToServer =

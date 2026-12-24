@@ -71,6 +71,37 @@ test("someone else's outline follows what is dragged", async ({ enter }, testInf
   await expect.poll(async () => (await bob.page.locator('[data-person=alice] .their-selection').count())).toBe(1)
 })
 
+test('colours take turns around what several people have selected', async ({ enter }, testInfo) => {
+  const { alice, bob } = await together(enter)
+  await alice.page.getByRole('button', { name: 'Share', exact: true }).click()
+  await invite(alice.page, 'Carol Carter', 'editor')
+  await closeDialog(alice.page)
+  const carol = await enter('Carol Carter')
+  await openShared(carol.page, 'Radar plan')
+  await expect(shapes(carol.page)).toHaveCount(1)
+
+  const outline = (person: string) => alice.page.locator(`[data-person=${person}] .their-selection`)
+  await shapes(bob.page).first().click()
+  await expect(outline('bob')).toHaveCount(1)
+  // One person alone has an unbroken line.
+  await expect(outline('bob')).not.toHaveAttribute('stroke-dasharray')
+  await shapes(carol.page).first().click()
+  await expect(outline('carol')).toHaveAttribute('stroke-dasharray')
+  await expect(outline('bob')).toHaveAttribute('stroke-dasharray')
+  const lines = await Promise.all(
+    ['bob', 'carol'].map((person) =>
+      outline(person).evaluate((line) => ({ colour: line.getAttribute('stroke'), start: Number(line.getAttribute('stroke-dashoffset')), dashes: line.getAttribute('stroke-dasharray')!.split(' ').map(Number) }))
+    )
+  )
+  expect(lines[0]!.colour).not.toBe(lines[1]!.colour)
+  // Each fills the gaps of the other.
+  expect(lines[0]!.dashes).toEqual(lines[1]!.dashes)
+  expect(lines[0]!.dashes[0]).toBeCloseTo(lines[0]!.dashes[1]!)
+  expect(Math.abs(lines[0]!.start - lines[1]!.start)).toBeCloseTo(lines[0]!.dashes[0]!)
+  await alice.page.keyboard.press('Escape')
+  await alice.page.screenshot({ path: testInfo.outputPath('shared-outline.png') })
+})
+
 test('what someone is doing survives what others do', async ({ enter }) => {
   const { alice, bob } = await together(enter)
   // Both type in the same shape.

@@ -55,7 +55,7 @@ export function CommentPins({ comments, isOwner }: { comments: Comments; isOwner
                 aria-label={`Comment by ${first!.person.name}: ${first!.text}`}
                 aria-expanded={thread.id === open}
                 title={first!.text}
-                style={{ transform: `translate(${place.x}px, ${place.y}px)`, background: colourOf(first!.person.id) }}
+                style={{ transform: `translate(${place.x}px, ${place.y}px)`, background: colourOf(first!.person.colour) }}
                 onClick={() => (thread.id === open ? comments.close() : comments.open(thread.id))}
               >
                 {initialsOf(first!.person.name)}

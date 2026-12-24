@@ -63,7 +63,8 @@ type Named = Pick<Person, 'id' | 'name'>
 
 export interface Comment {
   readonly id: string
-  readonly person: Named
+  /** With the number of their colour in this drawing. */
+  readonly person: Named & { readonly colour: number }
   readonly text: string
   readonly time: string
   readonly mentions: readonly Named[]

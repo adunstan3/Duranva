@@ -89,6 +89,14 @@ const schema = `
     rank smallint NOT NULL CHECK (rank BETWEEN 1 AND 3),
     PRIMARY KEY (drawing_id, person_id)
   );
+  -- In the order in which people first opened a drawing. Decides their colour.
+  CREATE TABLE IF NOT EXISTS drawing_colours (
+    drawing_id uuid NOT NULL REFERENCES drawings ON DELETE CASCADE,
+    person_id text NOT NULL REFERENCES people,
+    number integer NOT NULL,
+    PRIMARY KEY (drawing_id, person_id),
+    UNIQUE (drawing_id, number)
+  );
   -- Never holds what's in a drawing, or its name.
   CREATE TABLE IF NOT EXISTS activity (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
