@@ -63,6 +63,8 @@ test('testers on two computers work together in a demo', async ({ launch, folder
 })
 
 test('a browser on another computer takes part, without encryption', async ({ launch, folder }) => {
+  // Removing a background takes a while on a slow computer.
+  test.setTimeout(60_000)
   const host = await firstPage(await launch(`--user-data-dir=${join(folder, 'host')}`))
   await demoOf(host).getByRole('checkbox', { name: 'Let others on my network' }).check()
   await demoOf(host).getByRole('button', { name: 'Start a demo' }).click()
@@ -94,4 +96,19 @@ test('a browser on another computer takes part, without encryption', async ({ la
   } finally {
     await browser.close()
   }
+})
+
+test('a demo for one computer says so, and can start again for others', async ({ launch, folder }, testInfo) => {
+  const page = await firstPage(await launch(`--user-data-dir=${join(folder, 'host')}`))
+  const demo = demoOf(page)
+  const choice = (await demo.getByRole('checkbox', { name: 'Let others on my network' }).boundingBox())!
+  expect(choice.y).toBeLessThan((await demo.getByRole('button', { name: 'Start a demo' }).boundingBox())!.y)
+  await demo.getByRole('button', { name: 'Start a demo' }).click()
+  await expect(demo).toContainText('Only this computer can use this demo', { timeout: 20_000 })
+  await signIn(page, 'Alice Archer')
+  await page.screenshot({ path: testInfo.outputPath('alone.png') })
+  await demo.getByRole('button', { name: 'Start again so others can join' }).click()
+  await expect(demo).toContainText('Others on your network can join', { timeout: 20_000 })
+  await expect(demo).not.toContainText('Only this computer')
+  await signIn(page, 'Bob Baker')
 })

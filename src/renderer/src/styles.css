@@ -3188,12 +3188,17 @@ input.document-name {
 
 .demo label {
   display: flex;
+  margin: 12px 0;
   align-items: center;
   gap: 8px;
 }
 
 .demo b {
   user-select: text;
+}
+
+.demo-warning button {
+  margin-top: 8px;
 }
 
 .demo-warning {

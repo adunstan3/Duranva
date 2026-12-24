@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import type { DemoState } from '../../../shared/api'
 import { refreshServer } from '../document/server'
 
+const firewall = 'If Windows asks about public and private networks, choose Allow. That means the network this computer is on, not the internet.'
+
 /** For testers, and gone in the final version: a server with made-up people, on this computer or that of someone nearby. */
 export function Demo() {
   const { demo } = window.duranva
@@ -28,6 +30,7 @@ export function Demo() {
     } catch (error) {
       // Electron puts the name of the request in front.
       setProblem((error as Error).message.replace(/^.*?Error: /, ''))
+      setState(await demo.getState())
     }
     await refreshServer()
     setBusy(false)
@@ -39,6 +42,15 @@ export function Demo() {
       {state.status === 'off' && (
         <>
           <p>Try working on a drawing together, with made-up people. Use only made-up drawings. Everything in the demo is deleted when it ends.</p>
+          <label>
+            <input type="checkbox" checked={isShared} onChange={(event) => setShared(event.target.checked)} />
+            Let others on my network join the demo I start
+          </label>
+          {isShared && (
+            <p className="demo-warning">
+              Anyone on your network can then open the demo as any of the made-up people, and what they send isn&apos;t encrypted. {firewall}
+            </p>
+          )}
           <div className="demo-actions">
             <button type="button" disabled={isBusy} onClick={() => void run(demo.start(isShared))}>
               {isBusy && address === null ? 'Starting…' : 'Start a demo'}
@@ -47,15 +59,6 @@ export function Demo() {
               Join someone&apos;s demo
             </button>
           </div>
-          <label>
-            <input type="checkbox" checked={isShared} onChange={(event) => setShared(event.target.checked)} />
-            Let others on my network join the demo I start
-          </label>
-          {isShared && (
-            <p className="demo-warning">
-              Anyone on your network can then open the demo as any of the made-up people, and what they send isn&apos;t encrypted. Windows may ask whether to allow Duranva on the network, which can need an administrator.
-            </p>
-          )}
           {address !== null && (
             <form
               className="demo-actions"
@@ -75,10 +78,24 @@ export function Demo() {
       {state.status === 'running' && (
         <>
           <p>The demo is running on this computer. Choose who to be under Shared drawings, then open the website to be someone else at the same time.</p>
-          {state.invitations.length > 0 && (
-            <p>
-              Others on your network can join from Duranva, or open this in a browser: <b>{state.invitations.join(' or ')}</b>
-            </p>
+          {state.invitations.length > 0 ? (
+            <>
+              <p>
+                Others on your network can join from Duranva, or open this in a browser: <b>{state.invitations.join(' or ')}</b>
+              </p>
+              <p>
+                If they can&apos;t connect, Windows Firewall may be blocking Duranva. It only asks once. Afterwards, change it in Windows Security, under Firewall &amp; network protection, Allow an app through firewall.
+              </p>
+            </>
+          ) : (
+            <div className="demo-warning">
+              <p>
+                <b>Only this computer can use this demo.</b> To let others on your network join, it has to start again, which deletes everything in it. Anyone on your network can then be any of the made-up people, and what they send isn&apos;t encrypted. {firewall}
+              </p>
+              <button type="button" disabled={isBusy} onClick={() => void run(demo.stop().then(() => demo.start(true)))}>
+                {isBusy ? 'One moment…' : 'Start again so others can join'}
+              </button>
+            </div>
           )}
         </>
       )}
