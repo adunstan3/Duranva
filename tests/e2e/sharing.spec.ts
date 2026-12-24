@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { draw, shapes } from './canvas'
 import { chooseFile, expect, kill } from './fixtures'
 import { closeDialog, countIn, goHome, invite, openShared, refresh, share, sharedIn, status, test } from './server'
@@ -114,6 +114,32 @@ test('losing access closes the drawing, and a new role counts at once', async ({
   await alice.page.getByRole('button', { name: 'Stop sharing with Bob Baker' }).click()
   await expect(bob.page.getByRole('alert')).toContainText('no longer shared with you')
   await expect(sharedIn(bob.page)).not.toContainText('Radar plan')
+})
+
+test('people to add are apart from those who have access', async ({ enter }, testInfo) => {
+  const { page } = await enter('Alice Archer')
+  await page.getByRole('button', { name: 'New drawing' }).click()
+  await share(page, 'Radar plan')
+  await invite(page, 'Bob Baker', 'editor')
+  await page.getByRole('textbox', { name: 'Find people' }).fill('Carol')
+  const found = page.getByRole('list', { name: 'People found' })
+  await expect(found).toContainText('Carol Carter')
+  const dialog = page.getByRole('dialog')
+  const middle = async (part: Locator) => {
+    const { y, height } = (await part.boundingBox())!
+    return y + height / 2
+  }
+  const order = await Promise.all(
+    [
+      dialog.getByRole('heading', { name: 'Add people' }),
+      found,
+      dialog.getByRole('separator'),
+      dialog.getByRole('heading', { name: 'People with access' }),
+      dialog.getByRole('list', { name: 'Shared with' })
+    ].map(middle)
+  )
+  expect(order).toEqual([...order].sort((a, b) => a - b))
+  await page.screenshot({ path: testInfo.outputPath('people.png') })
 })
 
 test('someone who may only look cannot change anything, but can save a copy', async ({ enter, folder }, testInfo) => {
