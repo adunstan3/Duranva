@@ -87,6 +87,8 @@ const isSquare = ({ width, height }: Bounds, proportion: number) => Math.abs(wid
 /** Text boxes and tables follow their words, so being square means nothing to them. */
 const squares = (kind: ElementKind) => kind !== 'text' && kind !== 'table'
 
+const isWithin = (point: Point, { x, y, width, height }: Bounds) => point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height
+
 const contains = (outer: Bounds, inner: Bounds) =>
   inner.x >= outer.x &&
   inner.y >= outer.y &&
@@ -136,6 +138,10 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
   const moving = useMoving(live, scene)
   const svg = useRef<SVGSVGElement>(null)
   const gesture = useRef<Gesture | null>(null)
+  /** Whether the mouse went down beside the section in focus, and whether that ended it. */
+  const besideFocus = useRef({ isBeside: false, hasLeft: false })
+  /** The first of two clicks: the section under it, and whether it left another. The view can move before the second. */
+  const firstClick = useRef<{ section: ElementId | undefined; hasLeft: boolean }>({ section: undefined, hasLeft: false })
   const [dragBox, setDragBox] = useState<{ bounds: Bounds; kind: ElementKind | 'marquee' } | null>(null)
   const [panning, setPanning] = useState(false)
   const [snap, setSnap] = useState<Snap | null>(null)
@@ -286,6 +292,9 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const start = screenPoint(event)
     const base = { pointerId: event.pointerId, start, last: start, dragging: false }
     const target = event.target as SVGElement
+    const { focused } = editor.getState()
+    const isBeside = focused !== null && target.dataset.sectionLabel !== focused.id && !isWithin(toCanvas(camera, start), scene.elements[focused.id]!)
+    besideFocus.current = { isBeside, hasLeft: false }
     const handle = target.dataset.handle as Handle | undefined
     const under = elementIdOf(target)
     const id = under && clickTarget(editor.getState().scene, under, selection)
@@ -514,6 +523,11 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const current = gesture.current
     if (!current || current.pointerId !== event.pointerId) return
     gesture.current = null
+    if (besideFocus.current.isBeside && editor.getState().focused) {
+      besideFocus.current.hasLeft = true
+      // Whatever was just drawn or moved there stays in view.
+      editor.leaveFocus(!current.dragging && tool === 'select')
+    }
 
     if (current.type === 'draw') {
       editor.addStroke(strokeElement(current.points, current.tool, preferences[current.tool], penDetail / camera.zoom), penNames[current.tool])
@@ -629,7 +643,17 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     else importFiles(session, editor, [...event.dataTransfer.files], centre).catch(session.report)
   }
 
+  function onClick(event: ReactMouseEvent): void {
+    if (event.detail !== 1) return
+    const point = canvasPoint(event)
+    const section = editor.focusableSections().findLast((e) => isWithin(point, e))?.id
+    firstClick.current = { section, hasLeft: besideFocus.current.hasLeft }
+  }
+
   function onDoubleClick(event: ReactMouseEvent): void {
+    const { section, hasLeft } = firstClick.current
+    // The view is already moving back, so whatever is under the mouse now isn't what was clicked.
+    if (hasLeft) return section ? editor.focusSection(section) : undefined
     const grabbed = document.elementsFromPoint(event.clientX, event.clientY)[0]
     const index = grabbed instanceof SVGCircleElement ? grabbed.dataset.arrowHandle : undefined
     const [arrow] = editor.selectedElements()
@@ -650,15 +674,19 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     }
     // Pointer capture hides which shape was clicked, so look it up by position.
     const id = document.elementsFromPoint(event.clientX, event.clientY).map(elementIdOf).find(Boolean)
-    if (!id || tool !== 'select') return
-    if (scene.elements[id]?.kind === 'section') {
-      if (grabbed instanceof SVGElement && grabbed.dataset.sectionLabel) setRenaming(id)
+    if (tool !== 'select') return
+    if (grabbed instanceof SVGElement && grabbed.dataset.sectionLabel) return setRenaming(grabbed.dataset.sectionLabel)
+    if (!id || scene.elements[id]?.kind === 'section') {
+      if (section) editor.focusSection(section)
       return
     }
     const deeper = nextLevelTarget(scene, id, state.selection)
     if (deeper) editor.select([deeper])
     else editor.startEditing(id)
   }
+
+  const inFocus = state.focused && scene.elements[state.focused.id]
+  const lit = inFocus && toScreen(camera, shown(inFocus))
 
   return (
     <>
@@ -677,6 +705,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
       onPointerUp={onPointerUp}
       onPointerCancel={cancelGesture}
       onLostPointerCapture={cancelGesture}
+      onClick={onClick}
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
       onDragOver={(event) => event.dataTransfer.types.some((type) => type === 'Files' || type === symbolType) && event.preventDefault()}
@@ -733,6 +762,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
         const { x, y, width, height } = toScreen(camera, box)
         return <line key={`${axis}${at}`} className="guide" data-testid="guide" x1={x} y1={y} x2={x + width} y2={y + height} />
       })}
+      {lit && <path className="around-section" data-testid="around-section" fillRule="evenodd" d={`M0 0H${state.view.width}V${state.view.height}H0ZM${lit.x} ${lit.y}h${lit.width}v${lit.height}h${-lit.width}Z`} />}
       {square && <SquareMark {...square} camera={camera} />}
       {snap && <SnapOverlay snap={snap} camera={camera} />}
       {cropping && scene.elements[cropping] ? (

@@ -50,7 +50,7 @@ import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
 import { symbolArt, symbolName } from '../library/library'
 import { presets, type Preset } from '../library/presets'
-import { fitBounds, maximumZoom, toCanvas, toScreen, zoomAt, type Camera, type Size } from './camera'
+import { cameraBetween, fitBounds, focusOn, maximumZoom, toCanvas, toScreen, zoomAt, type Camera, type Size } from './camera'
 import { flipPatch, type Axis } from '../images/flip'
 import { alignPatches, distributePatches, unitsIn, type Alignment, type Direction } from './align'
 import { matchStyle } from './copiedStyle'
@@ -107,6 +107,8 @@ export interface EditorState {
   readonly pointedCell: (CellPlace & { readonly id: ElementId }) | null
   /** The image being cropped. */
   readonly cropping: ElementId | null
+  /** The section that fills the view, and what was in view before. Moving the view ends it. */
+  readonly focused: { readonly id: ElementId; readonly before: Camera } | null
   readonly dialog: Dialog | null
   /** What's being looked for, which the canvas marks. */
   readonly find: FindState | null
@@ -152,6 +154,9 @@ interface HeldPaste {
 /** The longest side of a newly added symbol. */
 const symbolSize = 96
 
+/** How long moving to a section takes, in milliseconds. */
+const glideTime = 350
+
 /** The space left between pages. */
 const pageGap = 80
 
@@ -174,6 +179,7 @@ export class Editor {
     editing: null,
     pointedCell: null,
     cropping: null,
+    focused: null,
     dialog: null,
     find: null,
     markingRequest: null,
@@ -188,6 +194,8 @@ export class Editor {
   /** How the element that's being typed in was at the start. */
   private editedFrom: SceneElement | null = null
   private copiedStyle: SceneElement | null = null
+  /** The step of a move to or from a section that comes next. */
+  private glideFrame: number | null = null
   private readonly listeners = new Set<() => void>()
 
   readonly getState = (): EditorState => this.state
@@ -197,7 +205,12 @@ export class Editor {
     return () => this.listeners.delete(listener)
   }
 
-  private set(changes: Partial<EditorState>): void {
+  private set(changes: Partial<EditorState>, isGliding = false): void {
+    if (changes.camera && !isGliding) {
+      this.stopGliding()
+      // Wherever the view goes, that's no longer this section.
+      changes = { focused: null, ...changes }
+    }
     this.state = {
       ...this.state,
       ...changes,
@@ -217,6 +230,8 @@ export class Editor {
         selection: selection.every((id) => scene.elements[id]) ? selection : []
       }
     }
+    const { focused } = this.state
+    if (focused && !this.state.scene.elements[focused.id]) this.state = { ...this.state, focused: null }
     // Cropping ends as soon as anything else is picked.
     const { cropping, selection, scene, tool } = this.state
     if (cropping && (selection.length !== 1 || selection[0] !== cropping || !scene.elements[cropping] || tool !== 'select')) {
@@ -1181,6 +1196,59 @@ export class Editor {
 
   setView(view: Size): void {
     this.set({ view })
+    const { focused, scene } = this.state
+    const section = focused && scene.elements[focused.id]
+    if (section) this.set({ camera: focusOn(section, view), focused })
+  }
+
+  /** The sections to go through, in the order they're presented. Masters come last. */
+  focusableSections(): SceneElement[] {
+    const sections = visibleElements(this.state.scene).filter((e) => e.kind === 'section')
+    return [...sections.filter((e) => !e.isMaster), ...sections.filter((e) => e.isMaster)]
+  }
+
+  /** Fills the view with a section, until the view is moved or there's a click beside it. */
+  focusSection(id: ElementId): void {
+    const { scene, camera, view, focused } = this.state
+    const section = scene.elements[id]
+    if (section?.kind !== 'section') return
+    this.set({ focused: { id, before: focused?.before ?? camera }, selection: [], tool: 'select' })
+    this.glideTo(focusOn(section, view))
+  }
+
+  /** Goes to the next section, or to the one before with -1. */
+  focusNext(by: number): void {
+    const sections = this.focusableSections()
+    const index = sections.findIndex((e) => e.id === this.state.focused?.id)
+    const next = sections[index + by]
+    if (index >= 0 && next) this.focusSection(next.id)
+  }
+
+  /** Goes back to what was in view before, or stays here. */
+  leaveFocus(goesBack: boolean): void {
+    const { focused } = this.state
+    if (!focused) return
+    this.set({ focused: null })
+    if (goesBack) this.glideTo(focused.before)
+  }
+
+  private stopGliding(): void {
+    if (this.glideFrame !== null) cancelAnimationFrame(this.glideFrame)
+    this.glideFrame = null
+  }
+
+  private glideTo(to: Camera): void {
+    this.stopGliding()
+    // Outside a browser, or for people who'd rather not see things move, it's there at once.
+    if (typeof requestAnimationFrame === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return this.set({ camera: to }, true)
+    const from = this.state.camera
+    const start = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / glideTime))
+      this.glideFrame = t < 1 ? requestAnimationFrame(step) : null
+      this.set({ camera: t < 1 ? cameraBetween(from, to, this.state.view, 1 - (1 - t) ** 3) : to }, true)
+    }
+    this.glideFrame = requestAnimationFrame(step)
   }
 
   panBy(screenDelta: Point): void {
@@ -1191,7 +1259,8 @@ export class Editor {
   }
 
   zoomBy(factor: number, anchor: Point = this.viewCentre()): void {
-    this.set({ camera: zoomAt(this.state.camera, anchor, this.state.camera.zoom * factor) })
+    // Looking closer still is about the same section.
+    this.set({ camera: zoomAt(this.state.camera, anchor, this.state.camera.zoom * factor), focused: factor >= 1 ? this.state.focused : null })
   }
 
   resetZoom(): void {

@@ -8,6 +8,7 @@
   - App logo: a "D" with a paintbrush across it, its bristles at the top left, in the app's upper-left corner (blue on light backgrounds, white on dark ones, with lighter blue bristles). The Windows taskbar icon is the same logo on a white rounded tile, [duranva-app-icon.ico](branding/duranva-app-icon.ico). Files are in [branding](branding/).
 - **Canvas:** infinite canvas with a light grey dot grid, and named white sections that carry their contents when moved, in any size or as a slide or page.
 - **Shapes:** rectangles, ellipses, and polygons or stars with any number of sides from 3 to 100. Fill, background, opacity, borders, double-click to add text, and separate text boxes.
+- [x] **Focus on a section:** double-click a section to fill the view with it. Ctrl and the arrow keys go to the next one, and a row of small previews along the bottom goes to any of them.
 - **Arrows:** snap to shapes, stay attached, draggable bends, and tidy elbow routing.
 - **Organising:** layers and ordering, lock and unlock, named groups, and a layers tree on the left.
 - **Editing basics:** undo and redo, copy, paste and duplicate, multi-select, align and distribute, snapping guides, zoom and pan, and keyboard shortcuts.

@@ -27,6 +27,7 @@ import { OnlineWarning } from './panels/OnlineWarning'
 import { Notices } from './panels/Notices'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { RefusedDialog } from './panels/RefusedDialog'
+import { SectionReel } from './panels/SectionReel'
 import { ShareDialog } from './panels/ShareDialog'
 import { SaveItemDialog } from './panels/SaveItemDialog'
 import { Presenter } from './panels/Presenter'
@@ -81,7 +82,7 @@ function onFileShortcut(event: KeyboardEvent): void {
 
 function Workspace() {
   const { state } = useSession()
-  const { camera, dialog, scene, selection, limits } = useEditor().state
+  const { camera, dialog, scene, selection, limits, focused } = useEditor().state
   const { map } = usePreferences()
   const chosen = scene.elements[selection[0] ?? '']
   const [menu, setMenu] = useState<MenuPosition | null>(null)
@@ -111,6 +112,7 @@ function Workspace() {
               {state.live && <LivePeople live={state.live} />}
               {state.live && state.comments && <CommentPins key={state.comments.drawing} comments={state.comments} isOwner={state.live.info.role === 'owner'} />}
               {!limits.isReadOnly && <PropertyBar />}
+              {focused && <SectionReel />}
               {map && <OverviewMap />}
               <ZoomIndicator zoom={camera.zoom} />
               {dialog === 'find' && <FindPanel />}
