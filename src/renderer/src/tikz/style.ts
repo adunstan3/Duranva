@@ -237,7 +237,9 @@ export class StyleReader {
       case 'nearly opaque': return { opacity: 0.75 }
       case 'line width': return { lineWidth: amount(style.lineWidth) }
       case 'solid': return { dash: 'solid' }
-      case 'dashed': case 'densely dashed': case 'loosely dashed': case 'dash dot': case 'dash pattern': case 'dashdotted': return { dash: 'dashed' }
+      case 'dashed': case 'densely dashed': case 'loosely dashed': case 'dash dot': case 'dashdotted': return { dash: 'dashed' }
+      // Dashes without a length are dots.
+      case 'dash pattern': return { dash: /^\s*on\s+0(?:\.0+)?(?![\d.])/.test(value ?? '') ? 'dotted' : 'dashed' }
       case 'dotted': case 'densely dotted': case 'loosely dotted': return { dash: 'dotted' }
       case 'help lines': return { colour: '#808080', lineWidth: 0.2 * point }
       case 'rounded corners': return { rounded: amount(4 * point) }

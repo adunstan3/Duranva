@@ -9,7 +9,7 @@ import { readableOn } from '../scene/settings'
 import { layoutText } from '../text/layout'
 import { markingBands } from '../text/marking'
 import { layoutTable } from '../text/table'
-import { escapeWords } from './words'
+import { escapeWords, unusualLetters } from './words'
 
 export interface TikzOptions {
   /** A document that can be typeset by itself, instead of a part for another one. */
@@ -21,7 +21,11 @@ export interface TikzOptions {
 export type SymbolParts = (symbol: SceneElement, area: Bounds) => Promise<readonly SceneElement[]>
 
 export const libraries = 'arrows.meta, patterns, shapes.geometric'
-const packages = '\\usepackage{amsmath, tikz}'
+const packages = '\\usepackage{amsmath, amssymb, tikz}'
+/** Fonts that come in every size, with bold italics. */
+const fonts = '\\usepackage{fix-cm}\n\\usepackage[T1]{fontenc}\n\\usepackage[nomath]{lmodern}'
+/** Gives every line the same height, whatever letters are in it, and keeps words in one piece. */
+const wordStyle = 'words/.style={inner sep=0pt, execute at begin node={\\strut\\hyphenpenalty=10000\\relax}, execute at end node=\\strut}'
 
 const centimetres = 2.54 / 96
 const points = 72.27 / 96
@@ -73,7 +77,7 @@ class PictureWriter {
 
   private line({ stroke, strokeWidth, strokeStyle }: Pick<SceneElement, 'stroke' | 'strokeWidth' | 'strokeStyle'>): string[] {
     if (strokeWidth === 0 || stroke === 'transparent') return []
-    return [`draw=${this.colour(stroke)}`, `line width=${pt(strokeWidth)}`, ...(strokeStyle === 'solid' ? [] : [strokeStyle])]
+    return [`draw=${this.colour(stroke)}`, `line width=${pt(strokeWidth)}`, ...dashes(strokeStyle, strokeWidth)]
   }
 
   private look(element: SceneElement): string[] {
@@ -84,7 +88,7 @@ class PictureWriter {
   private letters({ fontSize, bold, italic, textColor }: Pick<SceneElement, 'fontSize' | 'bold' | 'italic' | 'textColor'>): string[] {
     const size = fontSize * points
     const font = `\\sffamily${bold ? '\\bfseries' : ''}${italic ? '\\itshape' : ''}\\fontsize{${plain(size, 2)}}{${plain(size * 1.2, 1)}}\\selectfont`
-    return [`font=${font}`, ...(textColor === '#000000' ? [] : [`text=${this.colour(textColor)}`])]
+    return ['words', `font=${font}`, ...(textColor === '#000000' ? [] : [`text=${this.colour(textColor)}`])]
   }
 
   private words({ text, list, underline }: Pick<SceneElement, 'text'> & Partial<Pick<SceneElement, 'list' | 'underline'>>): string {
@@ -114,10 +118,12 @@ class PictureWriter {
 
   /** Words in a box of their own. The rest is where they were laid out. */
   private label(element: SceneElement, box: Bounds, extra: readonly string[] = []): void {
-    const { text, align, rotation, kind } = element
+    const { text, align, rotation, kind, opacity } = element
     if (!text) return
+    // The words on an arrow cover the line, and are as wide as they need to be.
+    const isLoose = kind === 'arrow' && layoutText(element).lines.length === text.split('\n').length
     const middle = kind === 'arrow' ? centreOf(box) : rotatePoint(centreOf(box), centreOf(element), rotation)
-    const options = [...this.letters(element), `text width=${cm(box.width)}`, `align=${align}`, 'inner sep=0pt', ...(rotation && kind !== 'arrow' ? [`rotate=${plain(-rotation, 2)}`] : []), ...extra]
+    const options = [...this.letters(element), ...(kind === 'arrow' ? ['fill=white', 'inner sep=1pt'] : []), ...(isLoose ? [] : [`text width=${cm(box.width)}`]), `align=${align}`, ...(opacity < 1 ? [`opacity=${plain(opacity, 2)}`] : []), ...(rotation && kind !== 'arrow' ? [`rotate=${plain(-rotation, 2)}`] : []), ...extra]
     this.lines.push(`\\node[${options.join(', ')}] at ${this.at(middle)} {${this.words(element)}};`)
   }
 
@@ -125,13 +131,13 @@ class PictureWriter {
   private node(element: SceneElement, shape: string): void {
     const { width, height, rotation, cornerRadius, kind, align, text, verticalAlign } = element
     const { box } = layoutText(element)
-    const isInside = text !== '' && verticalAlign === 'middle' && kind !== 'note'
+    const isInside = text !== '' && verticalAlign === 'middle' && kind !== 'note' && hasRoom(shape, box, element)
     const options = [
       shape,
       ...this.look(element),
       `minimum width=${cm(width)}`,
       `minimum height=${cm(height)}`,
-      'inner sep=0pt',
+      ...(isInside ? [] : ['inner sep=0pt']),
       'outer sep=0pt',
       ...(kind === 'rectangle' && cornerRadius > 0 ? [`rounded corners=${pt(cornerRadius)}`] : []),
       ...(rotation ? [`rotate=${plain(-rotation, 2)}`] : []),
@@ -162,7 +168,7 @@ class PictureWriter {
     }
     const [from, to] = [end(startAttachment, path[0]!), end(endAttachment, path.at(-1)!)]
     const isStraight = path.length === 2
-    const label = isStraight && text ? ` node[midway, fill=white, inner sep=2pt, align=${element.align}, ${this.letters(element).join(', ')}] {${this.words(element)}}` : ''
+    const label = isStraight && text ? ` node[midway, ${this.letters(element).join(', ')}, fill=white, inner sep=1pt, align=${element.align}] {${this.words(element)}}` : ''
     if (route === 'curved' && path.length > 8) {
       const step = (path.length - 1) / 8
       const through = Array.from({ length: 7 }, (_, i) => this.at(path[Math.round((i + 1) * step)]!))
@@ -177,7 +183,7 @@ class PictureWriter {
     const { cells, padding } = layoutTable(element)
     for (const { box, text, style } of cells) {
       const { align } = style
-      const options = ['rectangle', ...this.look(style), `minimum width=${cm(box.width)}`, `minimum height=${cm(box.height)}`, 'inner sep=0pt', 'outer sep=0pt', ...this.letters(style), `text width=${cm(box.width - padding.x * 2)}`, `align=${align}`]
+      const options = ['rectangle', ...this.look(style), `minimum width=${cm(box.width)}`, `minimum height=${cm(box.height)}`, 'outer sep=0pt', ...this.letters(style), `text width=${cm(box.width - padding.x * 2)}`, `align=${align}`]
       this.lines.push(`\\node[${options.join(', ')}] at ${this.at(centreOf(box))} {${this.words({ text })}};`)
     }
   }
@@ -227,7 +233,7 @@ class PictureWriter {
     }
     if (kind === 'coverage') {
       const { edge, rings } = coveragePaths(element)
-      const shade = element.pattern === 'hatched' ? [`pattern=north east lines`, `pattern color=${this.colour(stroke)}`] : fill === 'transparent' ? [] : [`fill=${this.colour(fill)}`, `fill opacity=${plain(opacity * 0.35, 2)}`]
+      const shade = element.pattern === 'hatched' ? [`pattern=north east lines`, `pattern color=${this.colour(stroke)}`, ...(opacity < 1 ? [`fill opacity=${plain(opacity, 2)}`] : [])] : fill === 'transparent' ? [] : [`fill=${this.colour(fill)}`, `fill opacity=${plain(opacity * 0.35, 2)}`]
       const line = this.line(element)
       this.path(edge, [...shade, ...line, ...(opacity < 1 ? [`draw opacity=${plain(opacity, 2)}`] : []), ...this.turn(element)])
       if (rings) this.path(rings, [...line, ...this.turn(element)])
@@ -250,13 +256,26 @@ class PictureWriter {
       const { text, fontSize, bands } = markingBands(marking, bounds)
       const letters = this.letters({ fontSize, bold: true, italic: false, textColor: readableOn(marking.colour).toUpperCase() })
       for (const band of bands) {
-        const options = [`fill=${this.colour(marking.colour)}`, `minimum width=${cm(band.width)}`, `minimum height=${cm(band.height)}`, 'inner sep=0pt', ...letters]
+        const options = [`fill=${this.colour(marking.colour)}`, `minimum width=${cm(band.width)}`, `minimum height=${cm(band.height)}`, ...letters]
         this.lines.push(`\\node[${options.join(', ')}] at ${this.at(centreOf(band))} {${escapeWords(text)}};`)
       }
     }
     const colours = [...this.colours].map(([code, name]) => `\\definecolor{${name}}{HTML}{${code}}`)
-    return ['\\begin{tikzpicture}', ...[...colours, ...this.lines].map((line) => `  ${line}`), '\\end{tikzpicture}']
+    return [`\\begin{tikzpicture}[${wordStyle}]`, ...[...colours, ...this.lines].map((line) => `  ${line}`), '\\end{tikzpicture}']
   }
+}
+
+/** Whether words fit in a node of this shape. TikZ makes it bigger if they don't. */
+function hasRoom(shape: string, box: Bounds, { width, height }: Bounds): boolean {
+  const [across, down] = [box.width / width, box.height / height]
+  if (shape === 'diamond') return across + down <= 1
+  return shape === 'ellipse' ? Math.hypot(across, down) <= 1 : down <= 1
+}
+
+/** The same dashes as in the app. */
+function dashes(style: SceneElement['strokeStyle'], width: number): string[] {
+  if (style === 'solid') return []
+  return style === 'dashed' ? [`dash pattern=on ${pt(width * 4)} off ${pt(width * 3)}`] : [`dash pattern=on 0pt off ${pt(width * 2)}`, 'line cap=round']
 }
 
 const boxPath = ({ x, y, width, height }: Bounds) => `M${x} ${y}L${x + width} ${y}L${x + width} ${y + height}L${x} ${y + height}Z`
@@ -271,7 +290,9 @@ export async function writeTikz(targets: readonly ExportTarget[], { isWhole, fit
     pictures.push([`% ${target.name.replace(/\s+/g, ' ')}`, ...placed].join('\n'))
   }
   const body = pictures.join('\n\n')
+  const unusual = unusualLetters(body.replace(/%.*/g, ''))
+  const warning = unusual ? `% These letters need XeLaTeX or LuaLaTeX, and a font that has them: ${unusual}\n` : ''
   return isWhole
-    ? `\\documentclass[tikz, border=4pt]{standalone}\n${packages}\n\\usetikzlibrary{${libraries}}\n\n\\begin{document}\n${body}\n\\end{document}\n`
-    : `% This needs, before \\begin{document}:\n%   ${packages}\n%   \\usetikzlibrary{${libraries}}\n${body}\n`
+    ? `${warning}\\documentclass[tikz, border=4pt]{standalone}\n${fonts}\n${packages}\n\\usetikzlibrary{${libraries}}\n\n\\begin{document}\n${body}\n\\end{document}\n`
+    : `% This needs, before \\begin{document}:\n%   ${packages}\n%   \\usetikzlibrary{${libraries}}\n% For letters in exactly the right size, add \\usepackage{fix-cm}, \\usepackage[T1]{fontenc} and \\usepackage[nomath]{lmodern}.\n${warning}${body}\n`
 }
