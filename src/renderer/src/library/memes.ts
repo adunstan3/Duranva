@@ -273,7 +273,7 @@ export const memes: readonly Meme[] = [
   {
     id: 'cheerful-gloomy', name: 'Cheerful, then gloomy', keywords: 'uncanny dark happy scared two panels before after', width: 760, height: 600,
     art: plain(0, 0, 760, 600, '#FFFFFF') + plain(0, 170, 380, 430, '#B9B3A6') + plain(380, 170, 380, 430, '#20242A') + [[190, skin, yellow, ink], [570, '#A9AEB3', '#3A3F45', '#101317']].map(([x, face, hair, shade], i) => `<g transform="translate(${x} 370) scale(3)">${area('M-34 -20Q-30 -46 0 -46Q30 -46 34 -20Q40 20 34 44Q28 62 0 62Q-28 62 -34 44Q-40 20 -34 -20Z', face as string)}${area('M-36 -14Q-40 -54 0 -54Q38 -54 36 -14Q24 -36 0 -36Q-24 -36 -36 -14Z', hair as string)}${i ? area('M-26 -14Q-14 -24 -4 -12Q-6 4 -16 4Q-26 0 -26 -14ZM26 -14Q14 -24 4 -12Q6 4 16 4Q26 0 26 -14Z', shade as string) + dot(-14, -6, 2.5, '#FFFFFF') + dot(14, -6, 2.5, '#FFFFFF') + lines('M-16 -30Q0 -34 16 -30M0 -4L4 12H-3M-16 28Q0 34 16 26M-24 14L-18 30M24 14L18 30', 2) : ball(-13, -8, 7, '#FFFFFF') + ball(13, -8, 7, '#FFFFFF') + dot(-13, -8, 3) + dot(13, -8, 3) + lines('M-22 -22Q-14 -28 -6 -21M6 -21Q14 -28 22 -22M0 -4L4 12H-3M-18 24Q0 42 18 24', 2)}</g>`).join('') + lines('M380 170V600M0 170H760', 5),
-    words: [[15, 15, 350, 145, 'When it goes well', 30], [395, 15, 350, 145, 'When it doesn’t', 30]]
+    words: [[15, 15, 350, 145, 'The tests passed', 32], [395, 15, 350, 145, 'The deadline passed', 32]]
   },
   {
     id: 'behind-the-tree', name: 'Waiting for my chance', keywords: 'rubbing hands tree yellow suit eager lurking', width: 640, height: 720,
