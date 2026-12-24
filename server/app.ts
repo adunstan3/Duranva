@@ -1,6 +1,7 @@
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import type { Database } from './database'
 import { Drawings } from './drawings'
+import { Live } from './live'
 import type { People, Person } from './people'
 import { Problem } from './problem'
 import { isRole } from './roles'
@@ -22,6 +23,7 @@ declare module 'fastify' {
 }
 
 type WithId = { Params: { id: string } }
+type WithPicture = { Params: { id: string; picture: string } }
 type WithMember = { Params: { id: string; person: string } }
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -58,6 +60,7 @@ function headerOf(request: FastifyRequest, name: string): string {
 export function createApp({ database, people, accepted }: Options): FastifyInstance {
   const app = fastify({ bodyLimit: maximumUpload })
   const drawings = new Drawings(database, people, accepted)
+  const live = new Live(drawings, people, accepted)
 
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, body, done) => done(null, body))
   app.setErrorHandler((error: Error & { statusCode?: number }, _request, reply) => {
@@ -80,7 +83,11 @@ export function createApp({ database, people, accepted }: Options): FastifyInsta
         await drawings.remember(person)
         request.person = person
       })
-      api.addHook('onSend', async (_request, reply) => void reply.header('cache-control', 'no-store'))
+      api.addHook('onSend', async ({ method }, reply) => {
+        reply.header('cache-control', 'no-store')
+        // Whoever has a drawing open notices at once when it's renamed, deleted or no longer shared with them.
+        if (method !== 'GET' && reply.statusCode < 300) await live.recheck()
+      })
       api.addHook('preHandler', async (request) => {
         const { id } = (request.params ?? {}) as { id?: string }
         if (id !== undefined && !uuid.test(id)) throw new Problem(404, "This doesn't exist, or it isn't shared with you.")
@@ -113,13 +120,16 @@ export function createApp({ database, people, accepted }: Options): FastifyInsta
         return reply.code(204).send()
       })
       api.get<WithId>('/drawings/:id/content', async ({ person, params }, reply) => {
-        const { info, content } = await drawings.read(person, params.id)
-        return reply.type('application/octet-stream').header('etag', `"${info.revision}"`).send(Buffer.from(content))
+        await live.save(params.id)
+        return reply.type('application/octet-stream').send(Buffer.from(await drawings.download(person, params.id)))
       })
-      api.put<WithId>('/drawings/:id/content', (request) => {
-        const revision = /^"(\d{1,9})"$/.exec(request.headers['if-match'] ?? '')?.[1]
-        if (!revision) throw new Problem(428, 'Say which revision this replaces.')
-        return drawings.save(request.person, request.params.id, contentFrom(request), Number(revision))
+      api.get<WithPicture>('/drawings/:id/pictures/:picture', async ({ person, params }, reply) => {
+        // Never as a picture, because an SVG that's opened by itself could run something.
+        return reply.type('application/octet-stream').send(Buffer.from(await drawings.readPicture(person, params.id, params.picture)))
+      })
+      api.put<WithPicture>('/drawings/:id/pictures/:picture', async (request, reply) => {
+        await drawings.addPicture(request.person, request.params.id, request.params.picture, contentFrom(request))
+        return reply.code(204).send()
       })
 
       api.get('/folders', ({ person }) => drawings.listFolders(person))
@@ -150,6 +160,12 @@ export function createApp({ database, people, accepted }: Options): FastifyInsta
     { prefix: '/api' }
   )
 
+  app.server.on('upgrade', (request, socket, head) => {
+    if (request.url === '/api/live') live.upgrade(request, socket, head)
+    else socket.destroy()
+  })
+  // Before the server waits for its connections to end.
+  app.addHook('preClose', () => live.close())
   app.addHook('onReady', () => drawings.clearDeleted())
   const daily = setInterval(() => void drawings.clearDeleted().catch(() => console.error("Deleted drawings couldn't be cleared.")), 24 * 60 * 60 * 1000)
   daily.unref()

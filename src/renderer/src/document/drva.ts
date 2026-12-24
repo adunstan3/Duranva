@@ -3,7 +3,7 @@ import { elementsInOrder, type Scene } from '../scene/model'
 import { parseSettings } from '../scene/settings'
 import { parseVersions } from '../scene/versions'
 import { parseElements, sceneFromElements } from '../scene/validate'
-import { assetFileName, getAsset, registerAsset } from './assets'
+import { assetFileName, getAsset, registerAsset, type Asset } from './assets'
 
 /** A .drva file is a zip archive holding the drawing as JSON and its pictures, so everything stays in one file. */
 const entryName = 'document.json'
@@ -14,12 +14,12 @@ const largestDrawing = 512 * 1024 * 1024
 
 export class UnreadableFileError extends Error {}
 
-export function encodeDrawing(scene: Scene): Uint8Array {
+export function encodeDrawing(scene: Scene, pictureOf: (id: string) => Asset | undefined = getAsset): Uint8Array {
   const content = { format: 'duranva', version: formatVersion, settings: scene.settings, elements: elementsInOrder(scene) }
   const files: Zippable = { [entryName]: strToU8(JSON.stringify(content)) }
   const everything = [...content.elements, ...scene.settings.versions.flatMap((version) => version.elements)]
   for (const id of new Set(everything.map((e) => e.asset))) {
-    const asset = id && getAsset(id)
+    const asset = id && pictureOf(id)
     // Pictures are compressed already.
     if (asset) files[assetFileName(id, asset)] = [asset.bytes, { level: 0 }]
   }

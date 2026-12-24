@@ -1,5 +1,12 @@
+import { createHash } from 'node:crypto'
 import type { DrawingInfo, FolderInfo, Member, Role, SharedKind } from '../src/shared/sharing'
-import { checkDrawing } from './classification'
+import { detectType, isAssetId } from '../src/renderer/src/document/assets'
+import { encodeDrawing } from '../src/renderer/src/document/drva'
+import { documentOf, picturesOf, sceneOfDocument, type LiveDocument } from '../src/renderer/src/live/change'
+import { parseSettings } from '../src/renderer/src/scene/settings'
+import { parseElements } from '../src/renderer/src/scene/validate'
+import { parseVersions } from '../src/renderer/src/scene/versions'
+import { checkMarkings, markingTextOf, unpack } from './classification'
 import { logActivity, type Change, type Database } from './database'
 import type { People, Person } from './people'
 import { notAllowed, notFound, Problem } from './problem'
@@ -32,6 +39,8 @@ const infoOf = (row: DrawingRow): DrawingInfo => ({
   role: roleOf(row.rank)
 })
 
+const isPicture = (id: string, content: Uint8Array) => isAssetId(id) && createHash('sha256').update(content).digest('hex') === id && detectType(content) !== null
+
 const drawingColumns = 'd.id, d.name, d.folder_id, d.marking, d.revision, d.changed_at, p.name AS changed_by, d.deleted_at, a.rank'
 const drawingTables = 'drawings d JOIN access a ON a.drawing_id = d.id JOIN people p ON p.id = d.changed_by'
 
@@ -63,25 +72,28 @@ export class Drawings {
     return this.database.transaction(async (change) => infoOf(await this.drawing(change, person, id, 'viewer')))
   }
 
-  read(person: Person, id: string): Promise<{ info: DrawingInfo; content: Uint8Array }> {
-    return this.database.transaction(async (change) => {
-      const info = infoOf(await this.drawing(change, person, id, 'viewer'))
-      const { rows } = await change.query<{ content: Uint8Array }>('SELECT content FROM drawings WHERE id = $1', [id])
-      await logActivity(change, person.id, 'read', id)
-      return { info, content: rows[0]!.content }
-    })
-  }
-
   /** Always makes a new drawing, also from a copy that was downloaded before. */
   async create(person: Person, name: string, content: Uint8Array, folder: string | null): Promise<DrawingInfo> {
-    const marking = await this.check(person, content, null)
+    const { scene, pictures } = unpack(content)
+    try {
+      checkMarkings(scene, this.accepted)
+    } catch (error) {
+      await this.logRefusal(person, null)
+      throw error
+    }
+    const document = documentOf(scene)
     return this.database.transaction(async (change) => {
       if (folder) await this.folder(change, person, folder, 'editor')
       const { rows } = await change.query<{ id: string }>(
-        'INSERT INTO drawings (name, folder_id, marking, content, changed_by) VALUES ($1, $2, $3, $4, $5) RETURNING id',
-        [name, folder, marking, content, person.id]
+        'INSERT INTO drawings (name, folder_id, marking, document, changed_by) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+        [name, folder, markingTextOf(scene), JSON.stringify(document), person.id]
       )
       const { id } = rows[0]!
+      for (const picture of picturesOf(document)) {
+        const bytes = pictures.get(picture)
+        // Its name in the file can be wrong.
+        if (bytes && isPicture(picture, bytes)) await change.query('INSERT INTO pictures VALUES ($1, $2, $3)', [id, picture, bytes])
+      }
       // One in a folder belongs to the folder, so that nobody keeps it when they leave the team.
       if (!folder) await change.query('INSERT INTO drawing_members VALUES ($1, $2, 3)', [id, person.id])
       await logActivity(change, person.id, 'create', id)
@@ -89,28 +101,83 @@ export class Drawings {
     })
   }
 
-  /** Saves over a revision that the person has seen. */
-  async save(person: Person, id: string, content: Uint8Array, revision: number): Promise<DrawingInfo> {
-    // Whoever may not change it shouldn't learn anything from the other checks.
-    await this.database.transaction((change) => this.drawing(change, person, id, 'editor'))
-    const marking = await this.check(person, content, id)
-    return this.database.transaction(async (change) => {
-      const before = await this.drawing(change, person, id, 'editor')
-      if (before.revision !== revision) throw new Problem(409, `${before.changed_by} changed this drawing in the meantime.`)
-      await change.query('UPDATE drawings SET content = $2, marking = $3, revision = revision + 1, changed_at = now(), changed_by = $4 WHERE id = $1', [id, content, marking, person.id])
-      await logActivity(change, person.id, 'save', id)
-      return infoOf(await this.drawing(change, person, id, 'viewer'))
+  /** As a file. */
+  async download(person: Person, id: string): Promise<Uint8Array> {
+    const document = await this.read(person, id)
+    const { rows } = await this.database.query<{ id: string; content: Uint8Array }>('SELECT id, content FROM pictures WHERE drawing_id = $1', [id])
+    const pictures = new Map(rows.map(({ id, content }) => [id, content]))
+    return encodeDrawing(sceneOfDocument(document), (picture) => {
+      const bytes = pictures.get(picture)
+      const type = bytes && detectType(bytes)
+      return type ? { type, bytes: new Uint8Array(bytes) } : undefined
     })
   }
 
-  private async check(person: Person, content: Uint8Array, id: string | null): Promise<string> {
-    try {
-      return checkDrawing(content, this.accepted)
-    } catch (error) {
-      // Without the reason, which can quote the drawing.
-      await logActivity(this.database, person.id, 'refused', id)
-      throw error
+  read(person: Person, id: string): Promise<LiveDocument> {
+    return this.database.transaction(async (change) => {
+      await this.drawing(change, person, id, 'viewer')
+      await logActivity(change, person.id, 'read', id)
+      return (await this.stored(change, id)).document
+    })
+  }
+
+  private async stored(change: Pick<Change, 'query'>, id: string): Promise<{ document: LiveDocument; revision: number }> {
+    const { rows } = await change.query<{ document: string; revision: number }>('SELECT document, revision FROM drawings WHERE id = $1', [id])
+    if (!rows[0]) throw notFound()
+    const { elements, positions, settings } = JSON.parse(rows[0].document) as LiveDocument
+    // Fills in what an older version of the server didn't know of.
+    const checked = parseElements(Object.values(elements))
+    return {
+      document: { elements: Object.fromEntries(checked.map((element) => [element.id, element])), positions, settings: { ...parseSettings(settings), versions: parseVersions(settings.versions) } },
+      revision: rows[0].revision
     }
+  }
+
+  // Working live. Whoever calls these has checked what the person may do.
+
+  loadLive(id: string): Promise<{ document: LiveDocument; revision: number }> {
+    return this.stored(this.database, id)
+  }
+
+  async saveLive(id: string, document: LiveDocument, revision: number, person: string): Promise<void> {
+    await this.database.query('UPDATE drawings SET document = $2, marking = $3, revision = $4, changed_at = now(), changed_by = $5 WHERE id = $1', [id, JSON.stringify(document), markingTextOf(document), revision, person])
+  }
+
+  logLive(person: Person, id: string, action: 'read' | 'change' | 'refused'): Promise<unknown> {
+    return logActivity(this.database, person.id, action, id)
+  }
+
+  /** Null if someone may no longer see it, or if it was deleted. */
+  async look(person: Person, id: string): Promise<DrawingInfo | null> {
+    const { rows } = await this.database.query<DrawingRow>(`SELECT ${drawingColumns} FROM ${drawingTables} WHERE d.id = $1 AND a.person_id = $2 AND d.deleted_at IS NULL`, [id, person.id])
+    return rows[0] ? infoOf(rows[0]) : null
+  }
+
+  // Pictures
+
+  async addPicture(person: Person, id: string, picture: string, content: Uint8Array): Promise<void> {
+    await this.database.transaction((change) => this.drawing(change, person, id, 'editor'))
+    if (!isPicture(picture, content)) throw new Problem(422, "This isn't a picture that Duranva can show.")
+    await this.database.query('INSERT INTO pictures VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [id, picture, content])
+  }
+
+  readPicture(person: Person, id: string, picture: string): Promise<Uint8Array> {
+    return this.database.transaction(async (change) => {
+      await this.drawing(change, person, id, 'viewer')
+      const { rows } = await change.query<{ content: Uint8Array }>('SELECT content FROM pictures WHERE drawing_id = $1 AND id = $2', [id, picture])
+      if (!rows[0]) throw notFound()
+      return rows[0].content
+    })
+  }
+
+  /** Removes the pictures that nothing shows any more. */
+  async tidyPictures(id: string, document: LiveDocument): Promise<void> {
+    await this.database.query('DELETE FROM pictures WHERE drawing_id = $1 AND NOT (id = ANY($2::text[]))', [id, picturesOf(document)])
+  }
+
+  /** Without the reason, which can quote the drawing. */
+  private logRefusal(person: Person, id: string | null): Promise<unknown> {
+    return logActivity(this.database, person.id, 'refused', id)
   }
 
   rename(person: Person, id: string, name: string): Promise<DrawingInfo> {

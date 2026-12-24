@@ -97,7 +97,7 @@ The app already keeps named versions inside each file. For shared drawings, the 
 
 ### Losing the connection
 
-A short interruption is harmless. Changes are kept on the computer and combined when the connection returns. If the app was closed meanwhile, it offers to send them the next time. If access was removed or the drawing was deleted, they can be saved as a new local drawing.
+A short interruption is harmless. Changes are kept on the computer and combined when the connection returns. If the app stops meanwhile, they're kept as a draft on the home screen. If access was removed or the drawing was deleted, they can be saved as a new local drawing.
 
 Working offline on purpose uses "Save a copy", which comes back as a new drawing.
 
@@ -106,7 +106,7 @@ Working offline on purpose uses "Save a copy", which comes back as a new drawing
 ```
 Desktop app ─┐                 ┌─ Accounts, folders, sharing, comments ─┐
              ├── HTTPS / WSS ──┤                                        ├── PostgreSQL
-Website ─────┘                 ├─ Live editing (Yjs) ───────────────────┘
+Website ─────┘                 ├─ Live editing ─────────────────────────┘
                                └─ Pictures ── file storage
 ```
 
@@ -114,7 +114,7 @@ Website ─────┘                 ├─ Live editing (Yjs) ───�
 | --- | --- | --- |
 | Server | Node and TypeScript | Can reuse the app's code for reading and checking drawings |
 | Database | PostgreSQL | Dependable, and easy to host and back up |
-| Live editing | [Yjs](https://docs.yjs.dev/) with [Hocuspocus](https://tiptap.dev/docs/hocuspocus/introduction) | Combines simultaneous changes. Hocuspocus is a Yjs server with sign-in checks and view-only connections |
+| Live editing | Our own, over WebSockets with [ws](https://github.com/websockets/ws). Each change is a small set of new values, and the server puts them all in one order | The server can check the classification in a change before anyone else gets it, and what was deleted is really gone. The first idea was [Yjs](https://docs.yjs.dev/), which combines changes before they can be checked and keeps traces of old ones |
 | Website sign-in | MSAL Browser | Microsoft's library for websites |
 | Desktop sign-in | MSAL Node, through the normal browser | [Microsoft's route for Electron](https://learn.microsoft.com/en-us/entra/identity-platform/tutorial-v2-nodejs-desktop), where MSAL Browser isn't supported |
 | Packaging | To be chosen with whoever looks after the computer | It has to start by itself with the computer, and be easy to update |
@@ -138,6 +138,7 @@ The app is in good shape for this: drawings are plain data, every element has a 
 | The same property | The last change wins |
 | Text in a shape | Both people's typing is combined |
 | A table | The last change wins to begin with, for the table as a whole |
+| Two sections moved to the same spot | The second one moves to the closest free place |
 | Layer order | Each element gets a sortable position in place of a place in a numbered list, so moves don't disturb each other |
 | Pictures | Stored once each, by the fingerprint they already have. They never change |
 
@@ -180,13 +181,11 @@ Each stage is useful by itself and is split into small pull requests.
 
 1. **Classification warning.** Desktop app only, no server needed. *Done. It checks the update service, and will also check the Duranva server once there is one.*
 2. **Groundwork.** The local server, database, made-up users and demo command. The app's interface running in a browser. *The [local server](server/README.md) and the demo command are done. Running in a browser isn't.*
-3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look. *Done in the desktop app, with made-up people. Only in copies that aren't installed until there is a real server. Two people can open the same drawing, and whoever saves second is asked what to do.*
+3. **Sign-in and shared files.** Upload, download, people, team folders, roles and the classification checks. One person edits at a time, and others can look. *Done in the desktop app, with made-up people. Only in copies that aren't installed until there is a real server.*
 4. **First real use.** Microsoft sign-in, the test and real servers on Durandal's own computers with encrypted connections, backups and the activity log. A small group tries it with UNCLASSIFIED drawings, then with CUI once that is approved.
-5. **Live editing.** Combined changes, cursors, reconnecting and undo for each person.
+5. **Live editing.** Combined changes, cursors, reconnecting and undo for each person. *Done in the desktop app, ahead of stage 4.*
 6. **Version history on the server.**
 7. **Comments, mentions and the bell.**
-
-Live editing is the largest and riskiest part. A small trial of it belongs in stage 2, so that any problem with storing drawings this way shows up before stage 3 depends on it.
 
 Stages 1 to 3 don't depend on the questions at the top. Stage 4 does.
 

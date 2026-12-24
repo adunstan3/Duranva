@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { refreshServer, useServer } from '../document/server'
+import { useSession } from '../document/useSession'
 
 /** For now, only a local server with made-up people. */
 export function SignIn() {
   const server = useServer()
+  const { session } = useSession()
   const [problem, setProblem] = useState<string | null>(null)
   if (server.status === 'unreachable') {
     return (
@@ -20,6 +22,7 @@ export function SignIn() {
     const answer = await window.duranva.server.signIn(id)
     setProblem(answer.ok ? null : answer.message)
     await refreshServer()
+    session.reconnect()
   }
   return (
     <div className="sign-in">

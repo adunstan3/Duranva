@@ -1,0 +1,279 @@
+import { randomUUID } from 'node:crypto'
+import type { AddressInfo } from 'node:net'
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import { WebSocket } from 'ws'
+import { decodeDrawing } from '../../../src/renderer/src/document/drva'
+import { Editor } from '../../../src/renderer/src/editor/editor'
+import { LiveDrawing, type Link } from '../../../src/renderer/src/live/drawing'
+import type { FromServer } from '../../../src/renderer/src/live/messages'
+import type { Scene } from '../../../src/renderer/src/scene/model'
+import { randomFrom } from '../live/random'
+import { drawing, marked, picture, startServer } from './setup'
+
+type Server = Awaited<ReturnType<typeof startServer>>
+let server: Server
+let port: number
+const open: { close(): void }[] = []
+
+async function listen(): Promise<void> {
+  await server.app.listen({ host: '127.0.0.1', port: port || 0 })
+  port = (server.app.server.address() as AddressInfo).port
+}
+beforeEach(async () => {
+  port = 0
+  server = await startServer(['UNCLASSIFIED', 'CUI'])
+  await listen()
+})
+afterEach(async () => {
+  for (const each of open.splice(0)) each.close()
+  await server.close()
+})
+
+/** Someone at work, with everything the app has except its interface. */
+async function join(person: string, id: string) {
+  const token = server.people.signIn(person)!
+  const { send } = server.as(person)
+  const sockets = new Map<string, WebSocket>()
+  const answer = async <T>(request: ReturnType<typeof send>) => {
+    const { status, body } = await request
+    return status < 300 ? { ok: true as const, value: body as T } : { ok: false as const, status, message: body.message as string }
+  }
+  let isCut = false
+  const link: Link = {
+    connect(key, opening) {
+      if (isCut) return void setTimeout(() => live.receive(key, { type: 'closed' }))
+      const socket = new WebSocket(`ws://127.0.0.1:${port}/api/live`)
+      sockets.set(key, socket)
+      socket.on('open', () => socket.send(JSON.stringify({ ...opening, token })))
+      socket.on('message', (data) => live.receive(key, JSON.parse(String(data)) as FromServer))
+      socket.on('error', () => {})
+      socket.on('close', () => live.receive(key, { type: 'closed' }))
+    },
+    send: (key, message) => sockets.get(key)?.send(JSON.stringify(message)),
+    disconnect: (key) => sockets.get(key)?.close(),
+    readPicture: (drawing, id) => answer(send('GET', `/drawings/${drawing}/pictures/${id}`)),
+    addPicture: (drawing, id, content) => answer(send('PUT', `/drawings/${drawing}/pictures/${id}`, content))
+  }
+  const editor = new Editor()
+  const said: string[] = []
+  const live = new LiveDrawing(id, link, {
+    onScene: (scene) => editor.receive(scene),
+    onInfo: ({ role }) => editor.setLimits({ isReadOnly: role === 'viewer', accepted: live.accepted }),
+    onStatus: () => {},
+    onRefused: (message) => said.push(message),
+    onEnded: (message) => said.push(message)
+  })
+  open.push(live)
+  const problem = await live.open()
+  if (!problem) editor.load(live.scene, { isReadOnly: live.info.role === 'viewer', accepted: live.accepted }, live)
+  const cut = (value: boolean) => {
+    isCut = value
+    if (value) for (const socket of sockets.values()) socket.terminate()
+  }
+  return { live, editor, said, problem, cut, scene: () => editor.getState().scene }
+}
+
+const until = async (check: () => boolean, what = 'it') => {
+  for (const end = Date.now() + 8000; !check(); await new Promise((next) => setTimeout(next, 5))) if (Date.now() > end) throw new Error(`${what} didn't happen`)
+}
+type Someone = Awaited<ReturnType<typeof join>>
+/** Everything has arrived everywhere. */
+async function quiet(...people: Someone[]): Promise<void> {
+  await until(() => people.every(({ live }) => live.isStored && !live.isOffline), 'Storing')
+  await until(() => people.every(({ scene }) => JSON.stringify(plain(scene())) === JSON.stringify(plain(people[0]!.scene()))), 'Being the same')
+}
+const plain = ({ elements, order, settings }: Scene) => ({ elements: order.map((id) => elements[id]), settings })
+const rectangle = (x: number) => ({ x, y: 1000, width: 50, height: 50 })
+
+async function shared(roles: Record<string, string> = { bob: 'editor' }, content = drawing()): Promise<string> {
+  const alice = server.as('alice')
+  const { id } = (await alice.upload('Shared', content)).body
+  for (const [person, role] of Object.entries(roles)) await alice.send('PUT', `/drawings/${id}/members/${person}`, { role })
+  return id
+}
+
+it('shows everyone the same, whatever they do at the same time', async () => {
+  const id = await shared({ bob: 'editor', carol: 'editor' })
+  const people = [await join('alice', id), await join('bob', id), await join('carol', id)]
+  const random = randomFrom(Number(process.env.SEED ?? 7))
+  for (let i = 0; i < 240; i++) {
+    const { editor, scene, cut } = people[random(3)]!
+    const { order } = scene()
+    const box = () => ({ x: random(3000), y: random(3000), width: 50 + random(300), height: 50 + random(300) })
+    // Now and then someone is away for a while.
+    const acts = [
+      () => editor.addShape('rectangle', box()),
+      () => editor.addShape('ellipse', box()),
+      () => editor.addShape('section', box()),
+      () => editor.deleteSelection(),
+      () => editor.groupSelection(),
+      () => editor.ungroupSelection(),
+      () => editor.arrangeSelection((['front', 'back', 'forward', 'backward'] as const)[random(4)]!),
+      () => editor.undo(),
+      () => editor.redo(),
+      () => {
+        if (order[0]) editor.startEditing(order[random(order.length)]!)
+        editor.setEditingText(`words ${i}`)
+        editor.finishEditing()
+      },
+      () => editor.styleSelection({ fill: `#${String(random(999999)).padStart(6, '0')}` }),
+      () => editor.addLayerSet(),
+      () => editor.moveSelection({ x: random(200) - 100, y: random(200) - 100 }),
+      () => cut(random(2) === 0)
+    ]
+    editor.select(order.filter(() => random(order.length) < 2))
+    acts[random(acts.length)]!()
+    if (random(3) === 0) await new Promise((next) => setTimeout(next, random(12)))
+  }
+  for (const { cut } of people) cut(false)
+  await quiet(...people)
+  expect(people[0]!.scene().order.length).toBeGreaterThan(5)
+  const file = decodeDrawing((await server.as('alice').send('GET', `/drawings/${id}/content`)).body)
+  expect(plain(file)).toEqual(plain(people[0]!.scene()))
+  const late = await join('bob', id)
+  expect(plain(late.scene())).toEqual(plain(people[0]!.scene()))
+})
+
+it('undoes only your own work', async () => {
+  const id = await shared()
+  const [alice, bob] = [await join('alice', id), await join('bob', id)]
+  alice.editor.addShape('rectangle', rectangle(0))
+  await quiet(alice, bob)
+  bob.editor.addShape('ellipse', rectangle(200))
+  await quiet(alice, bob)
+  alice.editor.undo()
+  await quiet(alice, bob)
+  expect(Object.values(bob.scene().elements).map((e) => e.kind).toSorted()).toEqual(['ellipse', 'section'])
+  expect(bob.editor.getState().canUndo).toBe(true)
+  alice.editor.redo()
+  await quiet(alice, bob)
+  expect(bob.scene().order).toHaveLength(3)
+})
+
+it('loses nothing when the connection or the server goes away', async () => {
+  const id = await shared()
+  const [alice, bob] = [await join('alice', id), await join('bob', id)]
+  alice.cut(true)
+  await until(() => alice.live.isOffline)
+  alice.editor.addShape('rectangle', rectangle(0))
+  bob.editor.addShape('ellipse', rectangle(200))
+  expect(alice.live.isStored).toBe(false)
+  alice.cut(false)
+  await quiet(alice, bob)
+  expect(alice.scene().order).toHaveLength(3)
+
+  // Stops without storing what it had, as in a crash.
+  const { database, people } = server
+  const save = database.query.bind(database)
+  database.query = ((text: string, ...rest: []) => (text.startsWith('UPDATE drawings SET document') ? Promise.reject(new Error('Pretend crash')) : save(text, ...rest))) as typeof database.query
+  bob.editor.addShape('triangle', rectangle(400))
+  await until(() => alice.scene().order.length === 4)
+  await server.app.close()
+  const isWaiting = !bob.live.isStored
+  database.query = save
+  server = await startServer(['UNCLASSIFIED', 'CUI'], database, people)
+  await listen()
+  expect(isWaiting).toBe(true)
+  await quiet(alice, bob)
+  expect(alice.scene().order).toHaveLength(4)
+})
+
+it('refuses other classifications, whatever the app says', async () => {
+  const id = await shared()
+  const [alice, bob] = [await join('alice', id), await join('bob', id)]
+  // An app that doesn't check by itself.
+  alice.editor.setLimits({ isReadOnly: false, accepted: null })
+  const section = alice.scene().order[0]!
+  const tries: (() => void)[] = [
+    () => alice.editor.changeSettings({ marking: marked('SECRET') }),
+    () => alice.editor.commit([{ type: 'update', id: section, patch: { marking: marked('SECRET') } }]),
+    () => alice.editor.commit([{ type: 'settings', patch: { versions: [{ id: 'v', name: 'Old', time: 1, elements: [], settings: { ...alice.scene().settings, marking: marked('SECRET') } }] } }])
+  ]
+  for (const [i, attempt] of tries.entries()) {
+    attempt()
+    await until(() => alice.said.length === i + 1)
+    expect(alice.said[i]).toContain('is marked SECRET')
+    await quiet(alice, bob)
+    expect(JSON.stringify(alice.scene())).not.toContain('SECRET')
+  }
+  alice.editor.changeSettings({ marking: marked('CUI') })
+  await quiet(alice, bob)
+  expect((await server.as('bob').send('GET', `/drawings/${id}`)).body.marking).toBe('CUI')
+  const { rows } = await server.database.query<{ action: string }>("SELECT action FROM activity WHERE action = 'refused'")
+  expect(rows).toHaveLength(3)
+})
+
+it('follows changes to who may do what at once', async () => {
+  const id = await shared({ bob: 'viewer' })
+  const [alice, bob] = [await join('alice', id), await join('bob', id)]
+  const before = bob.scene().order.length
+  // An app that lets a viewer draw.
+  bob.editor.setLimits({ isReadOnly: false, accepted: null })
+  bob.editor.addShape('ellipse', rectangle(0))
+  await until(() => bob.said.length === 1)
+  expect(bob.said[0]).toContain('only look')
+  await quiet(alice, bob)
+  expect(alice.scene().order).toHaveLength(before)
+
+  const owner = server.as('alice')
+  await owner.send('PUT', `/drawings/${id}/members/bob`, { role: 'editor' })
+  await owner.send('PATCH', `/drawings/${id}`, { name: 'Renamed' })
+  await until(() => bob.live.info.role === 'editor' && bob.live.info.name === 'Renamed')
+  bob.editor.addShape('ellipse', rectangle(0))
+  await quiet(alice, bob)
+  expect(alice.scene().order).toHaveLength(before + 1)
+
+  await owner.send('DELETE', `/drawings/${id}/members/bob`)
+  await until(() => bob.said.length === 2)
+  expect(bob.said[1]).toContain('no longer shared with you')
+  alice.editor.addShape('ellipse', rectangle(100))
+  await until(() => alice.live.isStored)
+  expect(bob.scene().order).toHaveLength(before + 1)
+  expect((await join('bob', id)).problem).toContain("isn't shared with you")
+  expect((await join('dave', id)).problem).toContain("isn't shared with you")
+
+  await owner.send('DELETE', `/drawings/${id}`)
+  await until(() => alice.said.length === 1)
+})
+
+it('brings pictures along, and shows who is where', async () => {
+  const id = await shared()
+  const { addAsset, getAsset } = await import('../../../src/renderer/src/document/assets')
+  const [alice, bob] = [await join('alice', id), await join('bob', id)]
+  await until(() => alice.live.getPeople().length === 1)
+  expect(bob.live.getPeople()).toMatchObject([{ person: 'alice', name: 'Alice Archer' }])
+  bob.live.show({ cursor: { x: 3, y: 4 }, selection: ['a'] })
+  await until(() => alice.live.getPeople()[0]?.cursor?.x === 3)
+  expect(alice.live.getPeople()[0]!.selection).toEqual(['a'])
+
+  await addAsset(new Uint8Array(picture.content))
+  expect(getAsset(picture.id)).toBeTruthy()
+  alice.editor.addImages([{ asset: picture.id, name: 'Dot', width: 10, height: 10 }])
+  await quiet(alice, bob)
+  expect(new Uint8Array((await server.as('bob').send('GET', `/drawings/${id}/pictures/${picture.id}`)).body)).toEqual(picture.content)
+  bob.live.close()
+  await until(() => alice.live.getPeople().length === 0)
+})
+
+it('hangs up on anyone without a sign-in, and on nonsense', async () => {
+  const id = await shared()
+  const ask = (path: string, ...messages: string[]) =>
+    new Promise<string>((resolve) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port}${path}`)
+      let heard = ''
+      socket.on('open', () => messages.forEach((message) => socket.send(message)))
+      socket.on('message', (data) => (heard += String(data)))
+      socket.on('error', () => {})
+      socket.on('close', () => resolve(heard))
+    })
+  const opening = { type: 'open', drawing: id, client: randomUUID(), version: 1 }
+  expect(await ask('/api/live', JSON.stringify({ ...opening, token: 'alice' }))).toContain('signed-out')
+  expect(await ask('/api/live', JSON.stringify(opening))).toContain('failed')
+  expect(await ask('/api/live', '{"type":"change","number":1}')).toContain('failed')
+  expect(await ask('/api/live', 'null')).toContain('failed')
+  expect(await ask('/api/live', '{')).toContain('failed')
+  const token = server.people.signIn('alice')
+  expect(await ask('/api/live', JSON.stringify({ ...opening, token, version: 0 }))).toContain('Update Duranva')
+  expect(await ask('/api/live', JSON.stringify({ ...opening, token }), '{"type":"change","number":"x"}')).toContain('failed')
+  expect(await ask('/elsewhere')).toBe('')
+})

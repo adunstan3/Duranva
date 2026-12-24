@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
 import { draw, shapes } from './canvas'
-import { chooseFile, expect, firstPage, test as base } from './fixtures'
+import { chooseFile, expect, firstPage, kill, test as base } from './fixtures'
 
 interface LocalServer {
   readonly port: string
@@ -80,32 +80,92 @@ async function invite(page: Page, person: string, role: string): Promise<void> {
 }
 const closeDialog = (page: Page) => page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
 
-test('two people share a drawing, and take turns changing it', async ({ enter }, testInfo) => {
+/** Both have the same drawing open, with one rectangle in it. */
+async function together(enter: (person: string) => Promise<{ app: ElectronApplication; page: Page }>, role = 'editor') {
   const [alice, bob] = await Promise.all([enter('Alice Archer'), enter('Bob Baker')])
   await alice.page.getByRole('button', { name: 'New drawing' }).click()
   await draw(alice.page, 'Rectangle', [200, 200], [300, 300])
   await share(alice.page, 'Radar plan')
-  await invite(alice.page, 'Bob Baker', 'editor')
-  await alice.page.screenshot({ path: testInfo.outputPath('share.png') })
+  await invite(alice.page, 'Bob Baker', role)
   await closeDialog(alice.page)
-  await expect(shapes(alice.page)).toHaveCount(1)
-  await expect(status(alice.page)).toHaveText('Saved')
-
   await refresh(bob.page)
   await openShared(bob.page, 'Radar plan')
   await expect(shapes(bob.page)).toHaveCount(1)
-  await draw(bob.page, 'Ellipse', [400, 200], [500, 300])
-  await expect(status(bob.page)).toHaveText('Saved')
+  await expect(alice.page.getByRole('list', { name: 'Also here' })).toContainText('BB')
+  return { alice, bob }
+}
 
-  // Alice hasn't seen that, so hers doesn't replace it without asking.
-  await draw(alice.page, 'Rectangle', [200, 400], [300, 500])
-  await expect(alice.page.getByRole('alert')).toContainText('Someone else changed this drawing')
-  await alice.page.getByRole('button', { name: 'Replace their version' }).click()
-  await expect(status(alice.page)).toHaveText('Saved')
-  await goHome(alice.page)
-  await alice.page.screenshot({ path: testInfo.outputPath('home.png') })
-  await openShared(alice.page, 'Radar plan')
+test('two people work on a drawing at the same time', async ({ enter }, testInfo) => {
+  const { alice, bob } = await together(enter)
+  await draw(bob.page, 'Ellipse', [400, 200], [500, 300])
   await expect(shapes(alice.page)).toHaveCount(2)
+  await draw(alice.page, 'Rectangle', [200, 400], [300, 500])
+  await expect(shapes(bob.page)).toHaveCount(3)
+  await expect(status(alice.page)).toHaveText('Saved')
+
+  // Each sees where the other is, and what they've selected.
+  await expect(alice.page.locator('[data-person=bob] .their-cursor')).toContainText('Bob')
+  await expect(alice.page.locator('[data-person=bob] .their-selection')).toHaveCount(1)
+  await alice.page.screenshot({ path: testInfo.outputPath('together.png') })
+
+  // Undo leaves the other person's work alone.
+  await bob.page.keyboard.press('Control+z')
+  await expect(shapes(alice.page)).toHaveCount(2)
+  await expect(shapes(bob.page)).toHaveCount(2)
+  await bob.page.keyboard.press('Control+z')
+  await expect(shapes(bob.page)).toHaveCount(2)
+  await alice.page.keyboard.press('Control+z')
+  await expect(shapes(bob.page)).toHaveCount(1)
+
+  await goHome(bob.page)
+  await expect(alice.page.getByRole('list', { name: 'Also here' })).toHaveCount(0)
+  await openShared(bob.page, 'Radar plan')
+  await expect(shapes(bob.page)).toHaveCount(1)
+})
+
+test('what someone is doing survives what others do', async ({ enter }) => {
+  const { alice, bob } = await together(enter)
+  // Both type in the same shape.
+  const type = async (page: Page, where: 'Home' | 'End', words: string) => {
+    await shapes(page).first().dblclick()
+    await page.keyboard.press(`Control+${where}`)
+    await page.keyboard.type(words)
+  }
+  await type(alice.page, 'End', 'radar site')
+  await alice.page.keyboard.press('Escape')
+  await expect(bob.page.locator('.canvas')).toContainText('radar site')
+  await type(alice.page, 'End', ' two')
+  await type(bob.page, 'Home', 'North ')
+  await alice.page.keyboard.press('Escape')
+  await expect(bob.page.locator('.live-people')).toBeAttached()
+  await bob.page.keyboard.press('Escape')
+  for (const { page } of [alice, bob]) await expect(page.locator('.canvas')).toContainText(/North\s*radar\s*site\s*two/)
+
+  // The shape goes while it's being dragged.
+  const box = (await shapes(bob.page).first().boundingBox())!
+  await bob.page.mouse.move(box.x + 10, box.y + 10)
+  await bob.page.mouse.down()
+  await bob.page.mouse.move(box.x + 60, box.y + 60, { steps: 3 })
+  // It's still selected after typing.
+  await alice.page.keyboard.press('Delete')
+  await expect(shapes(bob.page)).toHaveCount(0)
+  await bob.page.mouse.move(box.x + 90, box.y + 90, { steps: 3 })
+  await bob.page.mouse.up()
+  await draw(bob.page, 'Ellipse', [400, 200], [500, 300])
+  await expect(shapes(alice.page)).toHaveCount(1)
+})
+
+test('losing access closes the drawing, and a new role counts at once', async ({ enter }) => {
+  const { alice, bob } = await together(enter, 'viewer')
+  await expect(bob.page.getByRole('toolbar', { name: 'Tools' })).toHaveCount(0)
+  await alice.page.getByRole('button', { name: 'Share', exact: true }).click()
+  await alice.page.getByRole('combobox', { name: 'What Bob Baker can do' }).selectOption('editor')
+  await expect(bob.page.getByRole('toolbar', { name: 'Tools' })).toBeVisible()
+  await draw(bob.page, 'Ellipse', [400, 200], [500, 300])
+  await expect(shapes(alice.page)).toHaveCount(2)
+  await alice.page.getByRole('button', { name: 'Stop sharing with Bob Baker' }).click()
+  await expect(bob.page.getByRole('alert')).toContainText('no longer shared with you')
+  await expect(sharedIn(bob.page)).not.toContainText('Radar plan')
 })
 
 test('someone who may only look cannot change anything, but can save a copy', async ({ enter, folder }, testInfo) => {
@@ -207,15 +267,48 @@ test('keeps changes while the server is away', async ({ enter, server, folder })
   await server.stop()
   await draw(page, 'Rectangle', [200, 200], [300, 300])
   await expect(page.getByRole('alert')).toContainText("The server can't be reached")
+  // Work goes on, and is sent once the server is back. A local server forgets who was signed in.
+  await draw(page, 'Ellipse', [400, 200], [500, 300])
+  await server.start()
+  await expect(page.getByRole('alert')).toContainText('Sign in again')
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  await page.getByRole('button', { name: 'Sign in as Alice Archer' }).click()
+  await closeDialog(page)
+  await expect(status(page)).toHaveText('Saved')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await goHome(page)
+  await openShared(page, 'Offline')
+  await expect(shapes(page)).toHaveCount(2)
+
+  // It can also go to a file instead.
+  await server.stop()
+  await draw(page, 'Rectangle', [200, 400], [300, 500])
   const copy = join(folder, 'rescued.drva')
   await chooseFile(app, copy)
   await page.getByRole('button', { name: 'Save somewhere else' }).click()
   await expect(status(page)).toHaveText('Saved')
-  expect(await countIn(copy)).toBe(1)
+  expect(await countIn(copy)).toBe(3)
   await goHome(page)
   await expect(page.getByText("The server can't be reached. Everything on this computer still works.")).toBeVisible()
   await expect(page.getByRole('region', { name: 'Recent files' })).toContainText('rescued')
   await server.start()
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('button', { name: 'Sign in as Alice Archer' })).toBeVisible()
+})
+
+test('keeps unsent changes as a draft if the app stops', async ({ enter, server }) => {
+  const { app, page } = await enter('Alice Archer')
+  await page.getByRole('button', { name: 'New drawing' }).click()
+  await share(page, 'Offline')
+  await closeDialog(page)
+  await server.stop()
+  await draw(page, 'Rectangle', [200, 200], [300, 300])
+  await expect(page.getByRole('alert')).toContainText("only on this computer")
+  // Longer than it waits before keeping a copy.
+  await page.waitForTimeout(1500)
+  await kill(app)
+  await server.start()
+  const again = await enter('Alice Archer')
+  await again.page.getByRole('button', { name: /^Untitled/ }).click()
+  await expect(shapes(again.page)).toHaveCount(1)
 })

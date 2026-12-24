@@ -14,6 +14,7 @@ A copy of the app that isn't installed connects to the address in `DURANVA_SERVE
 
 - `app.ts`: the addresses that the server answers
 - `drawings.ts`: drawings, folders and sharing, and who may do what
+- `live.ts`: people working on a drawing at the same time. The rules for combining changes are in [live](../src/renderer/src/live), because the app uses them too
 - `classification.ts`: refuses drawings with a classification that isn't allowed
 - `database.ts`: the tables
 - `local/`: the made-up people. Nothing outside that folder may use them, so that they can't end up on the real server

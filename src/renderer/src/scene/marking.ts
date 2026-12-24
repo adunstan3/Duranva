@@ -14,7 +14,7 @@ const topSecret = markings.at(-1)!.text
 const belowTopSecret = markings.at(-2)!.text
 const maximumCustom = 100
 
-const keyOf = (text: string) => text.trim().toUpperCase()
+export const keyOf = (text: string) => text.trim().toUpperCase()
 export const isSameText = (a: Marking | null, b: Marking | null) => !!a && !!b && keyOf(a.text) === keyOf(b.text)
 export const providedMarking = (text: string): Marking | undefined => markings.find((m) => m.text === keyOf(text))
 /** Whether it has no place on an unclassified network, as far as the app can tell. It can't for the user's own. */

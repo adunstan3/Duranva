@@ -72,6 +72,8 @@ export type UpdateState =
 export interface DuranvaApi {
   /** Drawings that are shared through a server. */
   readonly server: ServerApi
+  /** Hears what arrives on the connections that `server.connect` opens. */
+  onLive(listener: (key: string, message: object) => void): void
   getVersion(): Promise<string>
   /** Whether the internet can be reached. */
   isOnline(): Promise<boolean>
@@ -149,6 +151,7 @@ export const channels = {
   getVersion: 'app:get-version',
   isOnline: 'app:is-online',
   server: 'server:ask',
+  live: 'server:live',
   paste: 'edit:paste',
   listFiles: 'files:list',
   openFile: 'files:open',

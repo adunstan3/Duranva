@@ -6,6 +6,7 @@ const server = Object.fromEntries(serverMethods.map((method) => [method, (...arg
 
 const api: DuranvaApi = {
   server,
+  onLive: (listener) => void ipcRenderer.on(channels.live, (_event, key: string, message: object) => listener(key, message)),
   getVersion: () => ipcRenderer.invoke(channels.getVersion),
   isOnline: () => ipcRenderer.invoke(channels.isOnline),
   paste: () => ipcRenderer.invoke(channels.paste),

@@ -25,12 +25,20 @@ const schema = `
     name text NOT NULL,
     folder_id uuid REFERENCES folders,
     marking text NOT NULL,
-    content bytea NOT NULL,
-    -- Goes up with every save, so that nobody saves over changes they haven't seen.
+    -- A live document as JSON, without its pictures.
+    document text NOT NULL,
+    -- Goes up with every change.
     revision integer NOT NULL DEFAULT 1,
     changed_at timestamptz NOT NULL DEFAULT now(),
     changed_by text NOT NULL REFERENCES people,
     deleted_at timestamptz
+  );
+  -- Named by a fingerprint of what's in them. They never change.
+  CREATE TABLE IF NOT EXISTS pictures (
+    drawing_id uuid NOT NULL REFERENCES drawings ON DELETE CASCADE,
+    id text NOT NULL,
+    content bytea NOT NULL,
+    PRIMARY KEY (drawing_id, id)
   );
   CREATE TABLE IF NOT EXISTS drawing_members (
     drawing_id uuid NOT NULL REFERENCES drawings ON DELETE CASCADE,

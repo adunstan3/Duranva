@@ -7,6 +7,7 @@ import type { Recorder } from '../recording/recorder'
 import { DocumentName } from './DocumentName'
 import { FileMenu } from './FileMenu'
 import { HelpMenu } from './HelpMenu'
+import { PeopleHere } from './PeopleHere'
 import { RecordButton } from './RecordButton'
 import { ToolsMenu } from './ToolsMenu'
 import { ViewMenu } from './ViewMenu'
@@ -15,6 +16,7 @@ const statusText: Record<SaveStatus, string> = {
   saved: 'Saved',
   unsaved: 'Saving soon…',
   saving: 'Saving…',
+  offline: 'Reconnecting…',
   conflict: 'Not saved',
   failed: 'Not saved'
 }
@@ -51,7 +53,8 @@ export function TopBar({ recorder }: { recorder: Recorder }) {
       </div>
       <DocumentName />
       <div className="bar-end">
-        {location && <span role="status">{isReadOnly ? 'View only' : statusText[status]}</span>}
+        {location && <span role="status">{isReadOnly && status !== 'offline' ? 'View only' : statusText[status]}</span>}
+        {document.live && <PeopleHere live={document.live} />}
         {location && server.status !== 'none' && (
           <button type="button" className="share-button" onClick={() => editor.openDialog('share')}>
             Share

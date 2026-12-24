@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
+import { LivePeople } from './canvas/LivePeople'
 import { refreshServer } from './document/server'
 import { DocumentSession } from './document/session'
 import { SessionContext, useSession } from './document/useSession'
@@ -102,6 +103,7 @@ function Workspace() {
             <MarkingStrip canChange={!limits.isReadOnly} />
             <div className="canvas-area">
               <Canvas onMenu={setMenu} />
+              {state.live && <LivePeople live={state.live} />}
               {!limits.isReadOnly && <PropertyBar />}
               {map && <OverviewMap />}
               <ZoomIndicator zoom={camera.zoom} />

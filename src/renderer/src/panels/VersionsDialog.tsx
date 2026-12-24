@@ -9,14 +9,15 @@ const formatDate = (time: number) => new Date(time).toLocaleString(undefined, { 
 
 export function VersionsDialog() {
   const { editor, state } = useEditor()
-  const { session } = useSession()
+  const { session, state: document } = useSession()
+  const isShared = document.live !== null
   const { versions } = state.scene.settings
   const [name, setName] = useState('')
   const close = () => editor.openDialog(null)
 
   return (
     <Dialog title="Version history" onClose={close} wide>
-      <p>Keep a named copy of the drawing as it is now, and go back to it whenever you like. Versions are saved inside the file, so anyone you send it to can see them.</p>
+      <p>Keep a named copy of the drawing as it is now, and go back to it whenever you like. {isShared ? 'Everyone who can open this drawing sees its versions, and going back to one changes it for all of them.' : 'Versions are saved inside the file, so anyone you send it to can see them.'}</p>
       <form
         className="scale-row"
         onSubmit={(event) => {
