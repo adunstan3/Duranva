@@ -25,7 +25,7 @@ const orderKey = 'duranva.sortedBy'
 function readOrder(): Order | null {
   try {
     const saved = JSON.parse(localStorage.getItem(orderKey) ?? 'null') as Order | null
-    return saved && ['name', 'marking', 'changed'].includes(saved.column) ? { column: saved.column, isReversed: !!saved.isReversed } : null
+    return saved && ['name', 'owner', 'marking', 'changed'].includes(saved.column) ? { column: saved.column, isReversed: !!saved.isReversed } : null
   } catch {
     return null
   }
