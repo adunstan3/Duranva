@@ -39,6 +39,7 @@ import type { MenuPosition } from '../panels/ContextMenu'
 import { assetUrl } from '../document/assets'
 import { useSession } from '../document/useSession'
 import { dragCrop, dragEdge, fullImageBounds, slideImage } from '../images/crop'
+import { flipTransform } from '../images/flip'
 import { importFiles } from '../import/importFiles'
 import { CropOverlay } from './CropOverlay'
 import { FindHighlights } from './FindHighlights'
@@ -707,7 +708,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
             href={croppedNow.asset ? assetUrl(croppedNow.asset) : undefined}
             opacity={0.3}
             preserveAspectRatio="none"
-            transform={`rotate(${croppedNow.rotation} ${centreOf(croppedNow).x} ${centreOf(croppedNow).y})`}
+            transform={`rotate(${croppedNow.rotation} ${centreOf(croppedNow).x} ${centreOf(croppedNow).y}) ${flipTransform(croppedNow, fullImageBounds(croppedNow)) ?? ''}`}
             {...fullImageBounds(croppedNow)}
           />
         )}

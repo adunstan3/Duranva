@@ -10,6 +10,7 @@ import { fontFamilies } from '../../text/fonts'
 import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
 import { Field } from './Field'
+import { FlipButtons } from './FlipButtons'
 import { keepSnug } from './keepSnug'
 import { LiveInput } from './LiveInput'
 import { LockButton } from './LockButton'
@@ -272,6 +273,7 @@ export function PropertyBar() {
             />
           </label>
           {hasShapes && elements.every((e) => e.kind !== 'section') && numberField(elements.every((e) => e.kind === 'coverage') ? 'Direction' : 'Rotation', 'rotation', 0, 359.9)}
+          {front.kind === 'image' && elements.every((e) => e.kind === 'image') && <FlipButtons />}
           {front.kind === 'image' && front.asset && !front.equation && elements.length === 1 && <RemoveBackgroundButton key={front.id} image={front} />}
           {front.kind === 'section' && elements.length === 1 && (
             <Field label="Section size">

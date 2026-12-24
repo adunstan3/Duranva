@@ -21,6 +21,7 @@ export async function turnIntoShapes(editor: Editor, session: DocumentSession): 
   const { elements, changes } = await convertSvg(getAsset(picture.asset!)!.bytes, fullImageBounds(picture))
   if (elements.length === 0) throw new Error("There's nothing in this picture that can be turned into shapes.")
   editor.replaceWithGroup(picture.id, elements)
+  if (picture.flipX || picture.flipY) changes.add('it is no longer flipped')
   const { width, height } = picture.crop
   if (width < 1 || height < 1) changes.add('the cropped parts show again')
   const done = `Turned into ${elements.length} ${elements.length === 1 ? 'shape' : 'shapes'}.`

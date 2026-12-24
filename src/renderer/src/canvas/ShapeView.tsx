@@ -3,6 +3,7 @@ import { drawArrow } from '../arrows/drawing'
 import { assetUrl } from '../document/assets'
 import { SymbolArt } from '../library/SymbolArt'
 import { fullImageBounds } from '../images/crop'
+import { flipTransform } from '../images/flip'
 import { centreOf } from '../scene/geometry'
 import type { SceneElement } from '../scene/model'
 import { cornersOf, coveragePaths, isOpenLine, scaledOutline } from '../scene/outline'
@@ -48,6 +49,7 @@ function Picture({ element, border }: { element: SceneElement; border: SVGProps<
   const url = asset && assetUrl(asset)
   const frame = { x, y, width, height, rx: Math.min(cornerRadius, width / 2, height / 2) }
   const edge = element.outline && scaledOutline(element)
+  const full = fullImageBounds(element)
   const framed = (style: SVGProps<SVGPathElement & SVGRectElement>) =>
     edge ? <path {...style} d={edge} /> : <rect {...style} {...frame} />
   if (!url) return <rect {...frame} fill="#D9D9E0" stroke="#8A8A99" strokeDasharray="6 4" />
@@ -58,7 +60,7 @@ function Picture({ element, border }: { element: SceneElement; border: SVGProps<
       </clipPath>
       {framed({ fill: element.fill })}
       <g clipPath={`url(#clip-${id})`}>
-        <image href={url} preserveAspectRatio="none" {...fullImageBounds(element)} />
+        <image href={url} preserveAspectRatio="none" transform={flipTransform(element, full)} {...full} />
       </g>
       {element.strokeWidth > 0 && framed({ ...border, fill: 'none' })}
     </>

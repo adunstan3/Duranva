@@ -2,6 +2,7 @@ import { drawArrow } from '../arrows/drawing'
 import { getAsset } from '../document/assets'
 import { boundsOfPoints, centreOf, rotatePoint, type Bounds, type Point } from '../scene/geometry'
 import type { ArrowHead, SceneElement } from '../scene/model'
+import { flipPatch } from '../images/flip'
 import { cornersOf, scaledOutline, simplestKind } from '../scene/outline'
 import { readableOn } from '../scene/settings'
 import { layoutTable } from '../text/table'
@@ -191,7 +192,12 @@ class SlideWriter {
     )
   }
 
-  private async image(element: SceneElement): Promise<void> {
+  private async image(flipped: SceneElement): Promise<void> {
+    // PowerPoint mirrors a picture along with its crop and outline, so those go in as they were before.
+    const { flipX, flipY } = flipped
+    const upright = flipX ? { ...flipped, ...flipPatch(flipped, 'x') } : flipped
+    const element = flipY ? { ...upright, ...flipPatch(upright, 'y') } : upright
+    const flips = `${flipX ? ' flipH="1"' : ''}${flipY ? ' flipV="1"' : ''}`
     const { asset, crop, outline, cornerRadius, width, height, rotation, name, opacity } = element
     const stored = asset && getAsset(asset)
     if (!asset || !stored) return
@@ -203,7 +209,7 @@ class SlideWriter {
     const shape = outline
       ? this.outline([{ d: scaledOutline(element), isFilled: true }], element)
       : this.box(cornerRadius, width, height)
-    this.picture(name, `<a:blip r:embed="${id}">${faded}</a:blip>`, this.place(element, rotation) + shape + fillOf(element.fill, opacity) + this.line(element), cropped)
+    this.picture(name, `<a:blip r:embed="${id}">${faded}</a:blip>`, this.place(element, rotation, flips) + shape + fillOf(element.fill, opacity) + this.line(element), cropped)
   }
 
   private box(radius: number, width: number, height: number): string {

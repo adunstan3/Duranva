@@ -1,6 +1,9 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { Page } from '@playwright/test'
+import { strFromU8, unzipSync } from 'fflate'
 import { at, drag, expectBox, layer, selection, shapes } from './canvas'
-import { expect, firstPage, kill, test } from './fixtures'
+import { chooseFile, expect, firstPage, kill, test } from './fixtures'
 
 const svg = (colour: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="200" height="200" fill="${colour}"/><rect x="200" width="200" height="200" fill="#F2B632"/><circle cx="200" cy="100" r="60" fill="#fff"/></svg>`
@@ -172,4 +175,39 @@ test('removes the background of an image', async ({ page }, testInfo) => {
   await expect(image).toHaveCount(2)
   await page.getByRole('button', { name: 'BG remove' }).click()
   await expect(page.getByRole('alert')).toContainText('no clear subject', { timeout: 25_000 })
+})
+
+test('flips an image, also in PowerPoint', async ({ app, page, folder }, testInfo) => {
+  await addFile(page, 'Mast.svg', svg('#084A79'))
+  const box = (await selection(page).boundingBox())!
+  const colourAt = async (x: number, y = 0.1) => {
+    await page.keyboard.press('Escape')
+    const { data } = await page.evaluate(
+      async ([png, x, y]) => {
+        const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (letter) => letter.charCodeAt(0))]))
+        const context = new OffscreenCanvas(picture.width, picture.height).getContext('2d')!
+        context.drawImage(picture, 0, 0)
+        return { data: [...context.getImageData(Math.round(x * picture.width), Math.round(y * picture.height), 1, 1).data.slice(0, 3)] }
+      },
+      [(await page.screenshot({ clip: box })).toString('base64'), x, y] as const
+    )
+    await page.locator('.canvas').press('Control+a')
+    return `#${data.map((value) => value.toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+  }
+  expect([await colourAt(0.1), await colourAt(0.9)]).toEqual(['#084A79', '#F2B632'])
+  await page.getByRole('button', { name: 'Flip horizontally' }).click()
+  expect([await colourAt(0.1), await colourAt(0.9)]).toEqual(['#F2B632', '#084A79'])
+  await page.getByRole('button', { name: 'Flip vertically' }).click()
+  expect([await colourAt(0.1), await colourAt(0.9)]).toEqual(['#F2B632', '#084A79'])
+  expect(await selection(page).boundingBox()).toEqual(box)
+  await page.screenshot({ path: testInfo.outputPath('flipped.png') })
+  await chooseFile(app, join(folder, 'flipped.pptx'))
+  await page.locator('.canvas').press('Control+e')
+  await page.getByRole('radio', { name: /^PowerPoint/ }).check()
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(strFromU8(unzipSync(await readFile(join(folder, 'flipped.pptx')))['ppt/slides/slide1.xml']!)).toContain('flipH="1" flipV="1"')
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  expect([await colourAt(0.1), await colourAt(0.9)]).toEqual(['#084A79', '#F2B632'])
 })
