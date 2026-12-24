@@ -4,7 +4,7 @@ import { useEditor } from '../editor/useEditor'
 import type { LiveDrawing } from '../live/drawing'
 import { colourOf } from '../live/colours'
 import { useMoving } from './useMoving'
-import { boundsOf, unionBounds } from '../scene/geometry'
+import { boundsOf, centreOf, unionBounds } from '../scene/geometry'
 import { movesIn } from '../live/moving'
 import { drawablesIn } from '../scene/tree'
 
@@ -61,15 +61,20 @@ export function LivePeople({ live }: { live: LiveDrawing }) {
         const colour = colourOf(number)
         const there = selection.filter((id) => scene.elements[id])
         // Where things are now, also while this person is still dragging them.
-        const bounds = unionBounds(drawablesIn(scene, there).map((element) => boundsOf({ ...element, ...moving[element.id], ...preview[element.id] })))
+        const elements = drawablesIn(scene, there).map((element) => ({ ...element, ...moving[element.id], ...preview[element.id] }))
+        // As with this person's own selection, one element gets an outline that turns with it. Several share an upright one.
+        const only = elements.length === 1 ? elements[0] : undefined
+        const bounds = only ?? unionBounds(elements.map(boundsOf))
         const box = bounds && toScreen(camera, bounds)
         const outline = box && { x: box.x - outside, y: box.y - outside, width: box.width + outside * 2, height: box.height + outside * 2 }
+        const centre = box && centreOf(box)
+        const turn = only?.rotation && centre ? `rotate(${only.rotation} ${centre.x} ${centre.y})` : undefined
         const sharers = chosenBy.get(keyOf(selection))!
         const place = cursor && toScreen(camera, { ...cursor, width: 0, height: 0 })
         const [firstName] = name.split(' ')
         return (
           <g key={session} data-person={person}>
-            {outline && <rect className="their-selection" {...outline} {...dashesOf(outline, sharers.indexOf(person), sharers.length)} stroke={colour} />}
+            {outline && <rect className="their-selection" {...outline} transform={turn} {...dashesOf(outline, sharers.indexOf(person), sharers.length)} stroke={colour} />}
             {place && (
               <g className="their-cursor" style={{ transform: `translate(${place.x}px, ${place.y}px)` }}>
                 <path d="M0 0v16l4.5-4h6.5z" fill={colour} stroke="#fff" />

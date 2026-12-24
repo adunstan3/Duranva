@@ -71,6 +71,29 @@ test("someone else's outline follows what is dragged", async ({ enter }, testInf
   await expect.poll(async () => (await bob.page.locator('[data-person=alice] .their-selection').count())).toBe(1)
 })
 
+test("someone else's outline turns with the shape", async ({ enter }, testInfo) => {
+  const { alice, bob } = await together(enter)
+  await shapes(bob.page).first().click()
+  const outline = alice.page.locator('[data-person=bob] .their-selection')
+  await expect(outline).toHaveCount(1)
+  const handle = (await bob.page.locator('[data-rotate]').boundingBox())!
+  await bob.page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+  await bob.page.mouse.down()
+  await bob.page.mouse.move(handle.x - 60, handle.y - 20, { steps: 6 })
+  const angle = (locator: Locator) =>
+    locator.evaluate((node) => {
+      const { a, b } = (node as SVGGraphicsElement).getScreenCTM()!
+      return (Math.atan2(b, a) * 180) / Math.PI
+    })
+  // It turns while the handle is still held, and stays that way after.
+  await expect.poll(() => angle(outline)).toBeGreaterThan(20)
+  await bob.page.mouse.up()
+  await expect(status(bob.page)).toHaveText('Saved')
+  const wanted = await angle(bob.page.locator('[data-testid=selection-box]'))
+  await expect.poll(async () => Math.abs((await angle(outline)) - wanted)).toBeLessThan(0.5)
+  await alice.page.screenshot({ path: testInfo.outputPath('turned.png') })
+})
+
 test('others see a drag while it happens', async ({ enter }, testInfo) => {
   const { alice, bob } = await together(enter)
   const [mine, theirs] = [shapes(alice.page).first(), shapes(bob.page).first()]
