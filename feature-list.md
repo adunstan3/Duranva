@@ -43,7 +43,7 @@ Every idea with an `x` in its box is finished, as of version 0.3.0. The others h
 
 ### Documents and sharing
 
-- [x] ★ **9. Classification banners:** every new drawing starts as Unclassified. The marking is a thin strip at the top and bottom of the canvas, and of every section, export and printout. Classifications of your own are kept for every drawing, and can be dragged into order.
+- [x] ★ **9. Classification banners:** every new drawing starts as Unclassified. The marking is a thin strip at the top and bottom of the canvas, and of every section, export and printout. Lowering a drawing deletes saved versions that are higher, after asking. File names get anything above CUI. Classifications of your own are kept for every drawing, and can be dragged into order.
 - [x] ★ **10. Your own library:** save any group as a reusable item, and share packs of items as files.
 - [x] **11. Templates and master pages:** reusable backgrounds, logos, titles and page numbers.
 - [x] **12. Layer sets:** switch groups of objects on or off, such as "friendly", "threat" and "terrain".

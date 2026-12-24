@@ -1,9 +1,10 @@
-const unclassified = 'UNCLASSIFIED'
+/** Files with these don't need them in their names. */
+const unnamed = ['UNCLASSIFIED', 'CUI']
 /** These are replaced when a drawing gets another classification. */
 const usualMarks = ['CUI', 'CONFIDENTIAL', 'SECRET', 'SECRET-REL TO USA, FVEY', 'TOP SECRET']
 const longestMark = 60
 
-/** A classification as it's written in file names. Null if the name doesn't need one. */
+/** A classification as it's written in file names. Null up to CUI, which names don't need. */
 export function fileMark(marking: string | undefined): string | null {
   // Windows doesn't allow these characters, such as in SECRET//NOFORN.
   const mark = (marking ?? '')
@@ -11,15 +12,16 @@ export function fileMark(marking: string | undefined): string | null {
     .replace(/[<>:"/\\|?*\x00-\x1f]+/g, '-')
     .slice(0, longestMark)
     .trim()
-  return mark && mark.toUpperCase() !== unclassified ? mark : null
+  return mark && !unnamed.includes(mark.toUpperCase()) ? mark : null
 }
 
 /**
- * Puts a classification at the end of a file name, in place of another one. Without one the name
- * stays as it is, so that a warning somebody wrote in it is never taken out.
+ * Puts a classification at the end of a file name, in place of another one. Without one, only the
+ * classification that the drawing had before is taken out, never a warning that somebody wrote.
  */
-export function markedName(name: string, mark: string | null): string {
-  if (!mark || name.includes(`(${mark})`)) return name
-  const plain = usualMarks.reduce((left, other) => left.replaceAll(` (${other})`, ''), name)
-  return `${plain} (${mark})`
+export function markedName(name: string, mark: string | null, before: string | null = null): string {
+  if (mark && name.includes(`(${mark})`)) return name
+  const old = [...(mark ? usualMarks : []), ...(before ? [before] : [])]
+  const plain = old.reduce((left, other) => left.replaceAll(` (${other})`, ''), name)
+  return mark ? `${plain} (${mark})` : plain
 }

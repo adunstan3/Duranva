@@ -44,7 +44,7 @@ import { mergeText } from '../live/mergeText'
 import { LocalHistory, type History, type HistoryEntry } from './history'
 import { getPreferences } from './preferences'
 import { isOnline } from './connection'
-import { highestOf, isAccepted, isHigher, isSensitive, markingAdded, sectionsAbove } from '../scene/marking'
+import { highestOf, isAccepted, isHigher, isSensitive, markingAdded, sectionsAbove, versionsAbove } from '../scene/marking'
 import { defaultSettings, type LayerSet, type Marking, type Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { completePatch } from '../text/layout'
@@ -340,11 +340,14 @@ export class Editor {
     this.commit([{ type: 'update', id: section, patch: { marking: null } }])
   }
 
-  /** Changes the classification of a section or, without one, of the drawing. Asks first if the two wouldn't agree. */
+  /**
+   * Changes the classification of a section or, without one, of the drawing. Asks first if the two
+   * wouldn't agree, or if saved versions have to go because they're higher.
+   */
   chooseMarking(marking: Marking, section: ElementId | null): void {
     const { scene } = this.state
     const { classifications } = getPreferences()
-    const disagrees = section ? isHigher(marking, scene.settings.marking, classifications) : sectionsAbove(scene, marking, classifications).length > 0
+    const disagrees = section ? isHigher(marking, scene.settings.marking, classifications) : sectionsAbove(scene, marking, classifications).length > 0 || versionsAbove(scene.settings.versions, marking, classifications).length > 0
     if (disagrees) this.set({ dialog: 'marking-change', markingRequest: { section, marking } })
     else if (section) this.commit([{ type: 'update', id: section, patch: { marking } }])
     else this.changeSettings({ marking })
@@ -365,6 +368,17 @@ export class Editor {
     const { section, marking } = this.state.markingRequest ?? {}
     this.openDialog(null)
     if (section && marking) this.commit([{ type: 'settings', patch: { marking } }, { type: 'update', id: section, patch: { marking } }], this.state.selection, [], isWarned)
+  }
+
+  /** Goes ahead with lowering the drawing, without the saved versions that are higher. */
+  confirmLowering(): void {
+    const { markingRequest, scene } = this.state
+    const marking = markingRequest?.marking
+    this.openDialog(null)
+    if (!marking || markingRequest.section) return
+    const { versions } = scene.settings
+    const above = versionsAbove(versions, marking, getPreferences().classifications)
+    this.changeSettings({ marking, versions: versions.filter((version) => !above.includes(version)) })
   }
 
   undo(): void {
@@ -834,7 +848,11 @@ export class Editor {
     const { versions } = this.state.scene.settings
     const version = versions.find((each) => each.id === id)
     if (!version) return false
-    const wanted = sceneOf(version)
+    const old = sceneOf(version)
+    // How it is now is kept inside the file, so that can't become lower without asking.
+    const { marking } = this.state.scene.settings
+    const isLower = marking && old.settings.marking && isHigher(marking, old.settings.marking, getPreferences().classifications)
+    const wanted = isLower ? { ...old, settings: { ...old.settings, marking } } : old
     return this.goBackTo(wanted, [...versions, this.versionNow(`Before going back to ${version.name}`)])
   }
 

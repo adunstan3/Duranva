@@ -1,6 +1,7 @@
 import type { ElementId, Scene, SceneElement } from './model'
 import { markings, parseMarking, type Marking, type Settings } from './settings'
 import { ancestorsOf } from './tree'
+import type { Version } from './versions'
 
 /** One that the user added. They're listed from lowest to highest. */
 export interface CustomMarking extends Marking {
@@ -100,6 +101,10 @@ export const markableSections = (scene: Scene): SceneElement[] =>
 /** The sections that a drawing with this classification would mark too low. */
 export const sectionsAbove = (scene: Scene, marking: Marking, custom: readonly CustomMarking[] = []): SceneElement[] =>
   markableSections(scene).filter((e) => e.marking && isHigher(e.marking, marking, custom))
+
+/** The saved versions that would leave something higher than this inside the file. */
+export const versionsAbove = (versions: readonly Version[], marking: Marking, custom: readonly CustomMarking[] = []): Version[] =>
+  versions.filter(({ settings, elements }) => [settings.marking, ...elements.map((e) => e.marking)].some((m) => m && isHigher(m, marking, custom)))
 
 /** The first classification that a change brings into a drawing, out of those that need attention. */
 export function markingAdded(before: Scene, after: Scene, needsAttention: (marking: Marking) => boolean): Marking | null {
