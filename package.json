@@ -1,7 +1,7 @@
 {
   "name": "duranva",
   "productName": "Duranva",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "private": true,
   "description": "An offline figure editor",
   "author": "Durandal",
