@@ -4,7 +4,7 @@ import { refreshServer, useServer } from '../document/server'
 import { usePreferences } from '../editor/preferences'
 import { FileRow } from './files/FileRow'
 import { ColumnHeadings } from './files/ColumnHeadings'
-import { changedInside, foldersAround, foldersInOwnOrder, inOwnOrder, markingInside, ownerOf, sortableDrawing, sortBy, type FileItem, type Order, type Shared } from './files/items'
+import { changedInside, foldersAround, foldersInOwnOrder, inOwnOrder, markingInside, ownerOf, sortableDrawing, sortBy, type FileItem, type Order, type Shared, type Sortable } from './files/items'
 import type { SharedFiles } from './files/useShared'
 import { Mentions } from './Mentions'
 import { SignIn } from './SignIn'
@@ -149,60 +149,70 @@ function Lists({ shared, order, onOrder, isFromOthers, itemOf, dragged, onDrag, 
     }
   }
 
-  const rows = (some: readonly DrawingInfo[], folder: string | null) => {
-    const sorted = order ? sortBy(some, order, sortableDrawing, classifications) : inOwnOrder(some)
-    // Also those that aren't shown, so that they keep their places.
-    const all = sorted.map(({ id }) => id)
+  const rowOf = (info: DrawingInfo, folder: string | null, all: readonly string[]) => {
+    const from: Shared = { kind: 'drawing', info }
+    const beside = (side: Side) => side !== 'inside' && onDrop({ folder, beside: { id: info.id, side, all } })
     return (
-      <ul>
-        {sorted.filter((drawing) => folder !== null || isShown(drawing)).map((drawing) => {
-          const from: Shared = { kind: 'drawing', info: drawing }
-          const beside = (side: Side) => side !== 'inside' && onDrop({ folder, beside: { id: drawing.id, side, all } })
-          return (
-            <li key={drawing.id}>
-              <DrawingRow drawing={drawing} item={itemOf(from)} drag={dragOf(from, (part) => (!areAll('drawing') ? null : part < 0.5 ? 'above' : 'below'), beside)} />
-            </li>
-          )
-        })}
-      </ul>
+      <li key={info.id}>
+        <DrawingRow drawing={info} item={itemOf(from)} drag={dragOf(from, (part) => (!areAll('drawing') ? null : part < 0.5 ? 'above' : 'below'), beside)} />
+      </li>
     )
   }
 
-  /** The folders in a folder, or those that aren't in any that this person can see. */
-  const foldersIn = (parent: string | null): ReactNode => {
-    const siblings = folders.filter((folder) => (folder.parent && known.has(folder.parent) ? folder.parent : null) === parent)
-    const sortable = (folder: FolderInfo) => ({ name: folder.name, owner: ownerOf(folder), marking: markingInside(folder.id, folders, present, classifications), changed: changedInside(folder.id, folders, present) })
-    const sorted = order ? sortBy(siblings, order, sortable, classifications) : foldersInOwnOrder(siblings)
-    const all = sorted.map(({ id }) => id)
-    return sorted.filter((folder) => parent !== null || isShown(folder)).map((folder) => {
-      const { id, name } = folder
-      const inside = present.filter((drawing) => drawing.folder === id)
-      const within = folders.filter((each) => each.parent === id)
-      const isOpen = groups.isOpen(id, !isLong)
-      const from: Shared = { kind: 'folder', info: folder }
-      const isInDragged = foldersAround(folders, id).some((each) => isDragged(each.id))
-      const sideOf = (part: number): Side | null => (isInDragged ? null : areAll('folder') && part < 0.25 ? 'above' : areAll('folder') && part > 0.75 ? 'below' : 'inside')
-      const drop = (side: Side) => onDrop(side === 'inside' ? { folder: id } : { folder: parent, beside: { id, side, all } })
-      return (
-        <section key={id} className="shared-folder" aria-label={`Folder ${name}`}>
-          <FileRow
-            item={itemOf(from)}
-            icon="folder"
-            owner={ownerOf(folder)}
-            marking={markingInside(id, folders, present, classifications)}
-            changed={changedInside(id, folders, present)}
-            start={<Toggle name={name} isOpen={isOpen} onToggle={() => groups.toggle(id, !isLong)} />}
-            drag={dragOf(from, sideOf, drop, () => !isOpen && groups.toggle(id, !isLong))}
-          />
-          {isOpen && (
-            <div className="inside">
-              {foldersIn(id)}
-              {inside.length > 0 ? rows(inside, id) : within.length === 0 && <p>Nothing in this folder yet.</p>}
-            </div>
-          )}
-        </section>
-      )
-    })
+  const sectionOf = (info: FolderInfo, parent: string | null, all: readonly string[]) => {
+    const { id, name } = info
+    const isOpen = groups.isOpen(id, !isLong)
+    const from: Shared = { kind: 'folder', info }
+    const isInDragged = foldersAround(folders, id).some((each) => isDragged(each.id))
+    const sideOf = (part: number): Side | null => (isInDragged ? null : areAll('folder') && part < 0.25 ? 'above' : areAll('folder') && part > 0.75 ? 'below' : 'inside')
+    const drop = (side: Side) => onDrop(side === 'inside' ? { folder: id } : { folder: parent, beside: { id, side, all } })
+    return (
+      <section key={id} className="shared-folder" aria-label={`Folder ${name}`}>
+        <FileRow
+          item={itemOf(from)}
+          icon="folder"
+          owner={ownerOf(info)}
+          marking={markingInside(id, folders, present, classifications)}
+          changed={changedInside(id, folders, present)}
+          start={<Toggle name={name} isOpen={isOpen} onToggle={() => groups.toggle(id, !isLong)} />}
+          drag={dragOf(from, sideOf, drop, () => !isOpen && groups.toggle(id, !isLong))}
+        />
+        {isOpen && <div className="inside">{contentsOf(id) ?? <p>Nothing in this folder yet.</p>}</div>}
+      </section>
+    )
+  }
+
+  /** What's in a folder, or what isn't in any that this person can see. Folders come first, unless it's sorted by a column. */
+  const contentsOf = (parent: string | null): ReactNode => {
+    const within = folders.filter((folder) => (folder.parent && known.has(folder.parent) ? folder.parent : null) === parent)
+    const inside = parent === null ? loose : present.filter(({ folder }) => folder === parent)
+    const sortable = ({ kind, info }: Shared): Sortable =>
+      kind === 'drawing'
+        ? sortableDrawing(info)
+        : { name: info.name, owner: ownerOf(info), marking: markingInside(info.id, folders, present, classifications), changed: changedInside(info.id, folders, present) }
+    const all = [...foldersInOwnOrder(within).map((info): Shared => ({ kind: 'folder', info })), ...inOwnOrder(inside).map((info): Shared => ({ kind: 'drawing', info }))]
+    const sorted = order ? sortBy(all, order, sortable, classifications) : all
+    // Also those that aren't shown, so that they keep their places.
+    const idsOf = (kind: Shared['kind']) => sorted.filter((each) => each.kind === kind).map(({ info }) => info.id)
+    const [folderIds, drawingIds] = [idsOf('folder'), idsOf('drawing')]
+    const shown = sorted.filter(({ info }) => parent !== null || isShown(info))
+    if (shown.length === 0) return null
+    // Drawings that follow each other are one list.
+    const lists: ReactNode[] = []
+    let list: ReactNode[] = []
+    const endList = () => {
+      if (list.length > 0) lists.push(<ul key={`list ${lists.length}`}>{list}</ul>)
+      list = []
+    }
+    for (const { kind, info } of shown) {
+      if (kind === 'drawing') list.push(rowOf(info, parent, drawingIds))
+      else {
+        endList()
+        lists.push(sectionOf(info, parent, folderIds))
+      }
+    }
+    endList()
+    return lists
   }
 
   const isEmpty = !loose.some(isShown) && !folders.some(isShown)
@@ -212,8 +222,7 @@ function Lists({ shared, order, onOrder, isFromOthers, itemOf, dragged, onDrag, 
       {!isEmpty && (
         <>
           <ColumnHeadings order={order} onOrder={onOrder} />
-          {foldersIn(null)}
-          {rows(loose, null)}
+          {contentsOf(null)}
         </>
       )}
     </>

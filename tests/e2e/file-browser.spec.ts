@@ -189,6 +189,25 @@ test('places, columns, owners and downloads', async ({ enter, folder }, testInfo
   await expect.poll(() => atTop(page)).toEqual(['Zebra', 'Another', 'From Alice'])
   await page.screenshot({ path: testInfo.outputPath('places.png') })
 
+  // Folders are sorted along with the files.
+  await page.getByRole('button', { name: 'New folder' }).click()
+  await newFolder(page, 'Middle')
+  await heading(page, 'Name').click()
+  await expect.poll(() => atTop(page)).toEqual(['Another', 'From Alice', 'Middle', 'Zebra'])
+  await page.screenshot({ path: testInfo.outputPath('mixed.png') })
+  // One's own come first, or last the other way around.
+  await heading(page, 'Owner').click()
+  await expect.poll(() => atTop(page)).toEqual(['Another', 'Middle', 'Zebra', 'From Alice'])
+  await heading(page, 'Owner').click()
+  await expect.poll(() => atTop(page)).toEqual(['From Alice', 'Another', 'Middle', 'Zebra'])
+  // It stays that way after a restart.
+  await page.reload()
+  await expect.poll(() => atTop(page)).toEqual(['From Alice', 'Another', 'Middle', 'Zebra'])
+  // Without sorting, folders are on top.
+  await heading(page, 'Owner').click()
+  await expect.poll(async () => (await atTop(page))[0]).toBe('Middle')
+  await heading(page, 'Last changed').click()
+
   await openTab(page, 'Shared with me')
   await expect.poll(() => atTop(page)).toEqual(['From Alice'])
   // Someone who can only look may still take a copy.
