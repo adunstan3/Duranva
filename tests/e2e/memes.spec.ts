@@ -17,7 +17,9 @@ test('has joke templates at the very bottom of the library, with words to change
   // Every one of them comes out as a group with words in it.
   for (const [i, name] of names.entries()) {
     await library.getByRole('button', { name, exact: true }).click()
-    await expect(page.locator('.selection-box, .selection').first()).toBeVisible()
+    // It appears without being selected.
+    await expect(shapes(page)).not.toHaveCount(0)
+    await expect(page.locator('.selection')).toHaveCount(0)
     await page.keyboard.press('Shift+1')
     await page.keyboard.press('Escape')
     await page.screenshot({ path: testInfo.outputPath(`meme-${i}.png`), clip: { x: 345, y: 50, width: 1095, height: 830 } })
@@ -28,6 +30,8 @@ test('has joke templates at the very bottom of the library, with words to change
   }
 
   await library.getByRole('button', { name: 'Two buttons' }).dragTo(page.locator('.canvas'), { targetPosition: { x: 600, y: 420 } })
+  await expect(shapes(page)).not.toHaveCount(0)
+  await expect(page.locator('.selection')).toHaveCount(0)
   const words = page.locator('.canvas').getByText('One option')
   await words.dblclick()
   if ((await page.locator('.canvas textarea, textarea.text-editor').count()) === 0) await words.dblclick()

@@ -638,7 +638,7 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const symbol = event.dataTransfer.getData(symbolType)
     const meme = symbol.startsWith(memePrefix) && memes.find(({ id }) => id === symbol.slice(memePrefix.length))
     if (meme) {
-      memeElements(meme).then((elements) => editor.addCopies(elements, centre)).catch(session.report)
+      memeElements(meme).then((elements) => editor.addCopies(elements, centre, false)).catch(session.report)
     } else if (symbol.startsWith(ownPrefix)) {
       const item = findOwnItem(symbol.slice(ownPrefix.length))
       if (item) editor.addCopies(elementsInOrder(item.scene), centre)
