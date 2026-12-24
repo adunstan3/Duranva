@@ -1,5 +1,5 @@
 import type { LiveDocument } from '../renderer/src/live/change'
-import type { Anchor, Answer, DrawingInfo, FolderInfo, Member, Mention, Person, Role, ServerApi, ServerStatus, SharedKind, Thread, VersionInfo } from './sharing'
+import type { Anchor, Answer, DrawingInfo, EditRequest, FolderInfo, Member, Mention, Person, Role, ServerApi, ServerStatus, SharedKind, Thread, VersionInfo } from './sharing'
 
 const longestWait = 30_000
 const longestSilence = 25_000
@@ -225,6 +225,18 @@ export class ServerClient implements ServerApi {
 
   seeMentions(thread: string | null) {
     return this.ask<null>('POST', '/api/mentions/seen', { body: { thread } })
+  }
+
+  askToEdit(id: string) {
+    return this.ask<null>('POST', `${drawing(id)}/requests`)
+  }
+
+  listRequests() {
+    return this.ask<EditRequest[]>('GET', '/api/requests')
+  }
+
+  answerRequest(id: string, person: string, isAllowed: boolean) {
+    return this.ask<null>('PUT', `${drawing(id)}/requests/${encodeURIComponent(person)}`, { body: { isAllowed } })
   }
 
   listFolders() {

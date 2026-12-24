@@ -238,6 +238,52 @@ test('someone who may only look cannot change anything, but can save a copy', as
   expect(await countIn(copy)).toBe(1)
 })
 
+test('says that a drawing is view only, and lets people ask to edit it', async ({ enter }, testInfo) => {
+  const [alice, bob] = await Promise.all([enter('Alice Archer'), enter('Bob Baker')])
+  await alice.page.getByRole('button', { name: 'New drawing' }).click()
+  await draw(alice.page, 'Rectangle', [200, 200], [300, 300])
+  await share(alice.page, 'Look only')
+  await invite(alice.page, 'Bob Baker', 'viewer')
+  await closeDialog(alice.page)
+  await goHome(alice.page)
+
+  const { page } = bob
+  await refresh(page)
+  await openShared(page, 'Look only')
+  const notice = page.getByRole('status', { name: 'View only' })
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 20, box.y + 20)
+  await expect(notice).toHaveCount(0)
+  // As soon as something is dragged.
+  await page.mouse.move(box.x + 20, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 90, box.y + 60, { steps: 4 })
+  await expect(notice).toContainText('This drawing is view only for you.')
+  await page.screenshot({ path: testInfo.outputPath('view-only.png') })
+  await page.mouse.up()
+  expect(await shapes(page).first().boundingBox()).toEqual(box)
+  await notice.getByRole('button', { name: 'Close' }).click()
+  await expect(notice).toHaveCount(0)
+  // Also from the library.
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
+  await page.getByRole('complementary', { name: 'Library' }).locator('.tile').first().dragTo(page.locator('.canvas'), { targetPosition: { x: 600, y: 420 } })
+  await notice.getByRole('button', { name: 'Ask to edit' }).click()
+  await expect(notice).toContainText('The owners can see that you would like to edit')
+  await expect(shapes(page)).toHaveCount(1)
+
+  await refresh(alice.page)
+  await alice.page.getByRole('button', { name: '1 person asks to edit' }).click()
+  await expect(alice.page.getByRole('list', { name: 'Requests to edit' })).toContainText('Bob Baker would like to edit “Look only”')
+  await alice.page.screenshot({ path: testInfo.outputPath('request.png') })
+  await alice.page.getByRole('button', { name: 'Allow' }).click()
+  await expect(alice.page.getByRole('list', { name: 'Requests to edit' })).toHaveCount(0)
+  // At once, without opening it again.
+  await expect(page.getByRole('toolbar', { name: 'Tools' })).toBeVisible()
+  await expect(notice).toHaveCount(0)
+  await draw(page, 'Ellipse', [400, 300], [500, 400])
+  await expect(shapes(page)).toHaveCount(2)
+})
+
 test('keeps classifications that are not allowed off the server', async ({ enter }, testInfo) => {
   const { page } = await enter('Alice Archer')
   const mark = async (name: string) => {

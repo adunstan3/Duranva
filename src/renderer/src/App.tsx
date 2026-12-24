@@ -28,6 +28,7 @@ import { MarkingDialog } from './panels/MarkingDialog'
 import { MarkingStrip } from './panels/MarkingStrip'
 import { OnlineWarning } from './panels/OnlineWarning'
 import { Notices } from './panels/Notices'
+import { ViewOnlyNotice } from './panels/ViewOnlyNotice'
 import { PropertyBar } from './panels/properties/PropertyBar'
 import { RefusedDialog } from './panels/RefusedDialog'
 import { SectionReel } from './panels/SectionReel'
@@ -137,6 +138,7 @@ function Workspace() {
         <HomeScreen />
       )}
       <Notices />
+      <ViewOnlyNotice />
       <RecordingNotice recorder={recorder} />
       {state.location && dialog === 'export' && <ExportDialog />}
       {state.location && dialog === 'marking' && <MarkingDialog />}

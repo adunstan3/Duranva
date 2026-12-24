@@ -98,6 +98,15 @@ export interface Mention {
   readonly isSeen: boolean
 }
 
+/** Someone who can only look at a drawing and would like to edit it. */
+export interface EditRequest {
+  readonly drawing: string
+  /** The name of the drawing. */
+  readonly name: string
+  readonly person: Named
+  readonly time: string
+}
+
 export type SharedKind = 'drawing' | 'folder'
 
 export type ServerStatus =
@@ -150,6 +159,11 @@ export interface ServerApi {
   /** Everyone who can open a drawing, also through its folder. */
   listPeople(drawing: string): Promise<Answer<Person[]>>
   listMentions(): Promise<Answer<Mention[]>>
+  /** Shows the owners that this person would like to edit. */
+  askToEdit(drawing: string): Promise<Answer<null>>
+  /** Those that this person can answer. */
+  listRequests(): Promise<Answer<EditRequest[]>>
+  answerRequest(drawing: string, person: string, isAllowed: boolean): Promise<Answer<null>>
   /** In one thread, or all of them. */
   seeMentions(thread: string | null): Promise<Answer<null>>
 
@@ -173,6 +187,7 @@ export const serverMethods = [
   'connect', 'send', 'disconnect', 'readPicture', 'addPicture',
   'listVersions', 'readVersion', 'saveVersion', 'nameVersion', 'removeVersion',
   'listComments', 'addComment', 'replyToComment', 'resolveComment', 'removeComment', 'listPeople', 'listMentions', 'seeMentions',
+  'askToEdit', 'listRequests', 'answerRequest',
   'listFolders', 'createFolder', 'renameFolder', 'moveFolder', 'removeFolder', 'arrange',
   'listMembers', 'share', 'unshare'
 ] as const satisfies readonly (keyof ServerApi)[]

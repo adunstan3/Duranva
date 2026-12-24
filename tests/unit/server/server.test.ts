@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { openDatabase } from '../../../server/database'
-import type { FolderInfo } from '../../../src/shared/sharing'
+import type { EditRequest, FolderInfo } from '../../../src/shared/sharing'
 import { decodeDrawing } from '../../../src/renderer/src/document/drva'
 import { drawing, marked, picture, startServer } from './setup'
 
@@ -316,4 +316,33 @@ it('takes the versions in a file along, and clears the ones without a name after
   await server.app.close()
   server = await startServer(undefined, server.database)
   expect((await server.as('alice').send('GET', at)).body).toMatchObject([{ name: 'First' }])
+})
+
+it('lets someone who can only look ask for more', async () => {
+  const { alice, bob, carol } = everyone()
+  const { id } = (await alice.upload('Only to look at')).body
+  const requests = async (someone: typeof bob) => ((await someone.send('GET', '/requests')).body as EditRequest[]).filter(({ drawing }) => drawing === id)
+  const ask = async (someone: typeof bob) => (await someone.send('POST', `/drawings/${id}/requests`)).status
+  const answer = async (someone: typeof bob, person: string, isAllowed: boolean) => (await someone.send('PUT', `/drawings/${id}/requests/${person}`, { isAllowed })).status
+
+  expect(await ask(bob)).toBe(404)
+  for (const person of ['bob', 'carol']) await alice.send('PUT', `/drawings/${id}/members/${person}`, { role: 'viewer' })
+  expect([await ask(bob), await ask(bob), await ask(carol)]).toEqual([204, 204, 204])
+  expect((await requests(alice)).map(({ name, person }) => [name, person.name]).sort()).toEqual([['Only to look at', 'Bob Baker'], ['Only to look at', 'Carol Carter']])
+  // Nobody can see or answer it but an owner, and least of all the one who asks.
+  expect(await requests(bob)).toEqual([])
+  expect([await answer(bob, 'bob', true), await answer(carol, 'bob', true), await answer(alice, 'dave', true)]).toEqual([403, 403, 404])
+
+  expect(await answer(alice, 'carol', false)).toBe(204)
+  expect((await carol.send('GET', `/drawings/${id}`)).body.role).toBe('viewer')
+  expect(await answer(alice, 'bob', true)).toBe(204)
+  expect((await bob.send('GET', `/drawings/${id}`)).body.role).toBe('editor')
+  expect(await requests(alice)).toEqual([])
+  // Someone who can edit already has nothing to ask for, and one who lost access doesn't get it back.
+  expect(await ask(bob)).toBe(204)
+  await ask(carol)
+  await alice.send('DELETE', `/drawings/${id}/members/carol`)
+  expect(await requests(alice)).toEqual([])
+  expect(await answer(alice, 'carol', true)).toBe(404)
+  expect((await carol.send('GET', `/drawings/${id}`)).status).toBe(404)
 })
