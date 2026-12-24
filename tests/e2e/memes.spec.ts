@@ -8,7 +8,7 @@ test('has joke templates at the very bottom of the library, with words to change
   test.setTimeout(120_000)
   await page.getByRole('button', { name: 'Library', exact: true }).click()
   const library = page.getByRole('complementary', { name: 'Library' })
-  await expect(library.locator('summary').last()).toHaveText('Templates')
+  await expect(library.locator('summary').last()).toHaveText('Joke templates')
   const tiles = library.locator('details').last().locator('.tile')
   // All of them, in this order.
   await expect(tiles).toHaveText(names)

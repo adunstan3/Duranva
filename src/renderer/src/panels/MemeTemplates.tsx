@@ -33,7 +33,7 @@ export function MemeTemplates({ matches }: { matches: (text: string) => boolean 
   if (shown.length === 0) return null
   return (
     <details open>
-      <summary>Templates</summary>
+      <summary>Joke templates</summary>
       <div className="own-tiles">
         {shown.map((meme) => (
           <MemeTile key={meme.id} meme={meme} />
