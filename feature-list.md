@@ -81,7 +81,7 @@ Every idea with an `x` in its box is finished, as of version 0.3.0. The others h
 - [x] **42. Find your way in shared drawings:** search by name, folder or person, sort, and open or close folders.
 - [x] **43. AI agents:** let an AI program on this computer answer questions about a drawing, draw in it, start new ones, and export sections to a folder. Off until you turn it on in Tools, and closed to anything above UNCLASSIFIED unless you allow it.
 - [x] **44. TikZ for LaTeX:** export a drawing as TikZ code to copy, save, or view and edit in colour, and bring TikZ pictures in as shapes from a .tex file or by pasting.
-- [x] **45. Joke templates:** well-known kinds of memes, drawn for Duranva, at the very bottom of the library, with words to fill in.
+- [x] **45. Joke templates:** 47 well-known kinds of memes, drawn for Duranva, at the very bottom of the library, with words to fill in.
 - [x] **46. Update pop-up:** looks for a new version every minute while the app is open, and says so in the top corner.
 - [x] **47. File browser:** a bar that stays at the top with search, one line for each file, click to select and double-click to open, and a menu on the right mouse button. Drag files into folders, folders into folders, and both into an order of your own. Anything above CUI has a muted red outline.
 
