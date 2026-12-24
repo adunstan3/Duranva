@@ -38,6 +38,9 @@ it('lets each role do what it may, and nothing more', async () => {
     [['GET', `${at}/pictures/${picture.id}`], 200, 200],
     [['GET', `${at}/versions`], 200, 200],
     [['POST', `${at}/versions`, { name: 'Now' }], 403, 204],
+    [['POST', `${at}/comments`, { text: 'Hm', anchor: { element: null, x: 0, y: 0, fallback: { x: 1, y: 2 } } }], 201, 201],
+    [['GET', `${at}/comments`], 200, 200],
+    [['GET', `${at}/people`], 200, 200],
     [['PUT', `${at}/members/dave`, { role: 'viewer' }], 403, 403],
     [['DELETE', `${at}/members/alice`], 403, 403],
     [['POST', `${at}/move`, { folder: null }], 403, 403],
@@ -193,7 +196,7 @@ it('answers strange requests plainly, and keeps names out of its log', async () 
   expect((await alice.send('PUT', `/drawings/${id}/members/nobody`, { role: 'viewer' })).status).toBe(422)
   const { rows } = await server.database.query<{ action: string }>('SELECT * FROM activity')
   expect(new Set(rows.map((row) => row.action))).toEqual(
-    new Set(['create', 'read', 'rename', 'share', 'unshare', 'move', 'delete', 'restore', 'save version', 'refused', 'create folder', 'delete folder'])
+    new Set(['create', 'read', 'rename', 'share', 'unshare', 'move', 'delete', 'restore', 'save version', 'comment', 'refused', 'create folder', 'delete folder'])
   )
   expect(JSON.stringify(rows)).not.toContain('Bluebird')
 })

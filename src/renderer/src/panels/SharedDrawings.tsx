@@ -4,6 +4,7 @@ import { refreshServer, useServer } from '../document/server'
 import { useSession } from '../document/useSession'
 import { Dialog } from './Dialog'
 import { Members } from './Members'
+import { Mentions } from './Mentions'
 import { SignIn } from './SignIn'
 
 const formatDate = (time: string) => new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -19,6 +20,7 @@ export function SharedDrawings() {
         <h2>Shared drawings</h2>
         {server.status === 'signed-in' && (
           <>
+            <Mentions key={server.person.id} />
             <span>{server.person.name}</span>
             <button type="button" onClick={() => void window.duranva.server.signOut().then(refreshServer)}>
               Sign out

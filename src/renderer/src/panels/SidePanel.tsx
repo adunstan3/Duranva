@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { CommentsPanel } from '../comments/CommentsPanel'
+import { useSession } from '../document/useSession'
 import { usePreferences } from '../editor/preferences'
 import { useEditor } from '../editor/useEditor'
 import { categories } from '../library/drawing'
@@ -155,13 +157,16 @@ function LibraryPanel() {
 
 const panels = {
   layers: { name: 'Layers', icon: 'M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5' },
-  library: { name: 'Library', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13l3.5 7h-7z' }
+  library: { name: 'Library', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13l3.5 7h-7z' },
+  /** Only for shared drawings. */
+  comments: { name: 'Comments', icon: 'M4 4h16v12h-9l-5 4v-4H4zM8 8.5h8M8 11.5h5' }
 } as const
 export type Panel = keyof typeof panels
 
 /** Above the tools. Each opens and closes its panel. */
 export function PanelButtons({ panel, onChange }: { panel: Panel | null; onChange: (panel: Panel | null) => void }) {
-  return Object.entries(panels).map(([value, { name, icon }]) => (
+  const { comments } = useSession().state
+  return Object.entries(panels).filter(([value]) => value !== 'comments' || comments).map(([value, { name, icon }]) => (
     <button key={value} type="button" className="panel-button" aria-pressed={panel === value} onMouseDown={(event) => event.preventDefault()} onClick={() => onChange(panel === value ? null : (value as Panel))}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d={icon} />
@@ -173,6 +178,7 @@ export function PanelButtons({ panel, onChange }: { panel: Panel | null; onChang
 
 /** Beside the canvas, on the left. */
 export function SidePanel({ panel, onClose, onMenu }: { panel: Panel; onClose: () => void; onMenu: (position: MenuPosition) => void }) {
+  const { comments } = useSession().state
   return (
     <div className="side-panel">
       <div className="side-header">
@@ -181,7 +187,9 @@ export function SidePanel({ panel, onClose, onMenu }: { panel: Panel; onClose: (
           <CloseIcon />
         </button>
       </div>
-      {panel === 'layers' ? <LayersPanel onMenu={onMenu} /> : <LibraryPanel />}
+      {panel === 'layers' && <LayersPanel onMenu={onMenu} />}
+      {panel === 'library' && <LibraryPanel />}
+      {panel === 'comments' && comments && <CommentsPanel comments={comments} />}
     </div>
   )
 }

@@ -49,6 +49,8 @@ export type FromServer =
   | { readonly type: 'joined'; readonly participant: Participant }
   | ({ readonly type: 'presence'; readonly session: number } & Presence)
   | { readonly type: 'left'; readonly session: number }
+  /** Someone has said something. The comments themselves are asked for separately. */
+  | { readonly type: 'comments' }
   /** Shows that the connection still works. */
   | { readonly type: 'alive' }
   | { readonly type: 'ended'; readonly reason: 'signed-out' | 'gone' | 'outdated' | 'failed'; readonly message: string }

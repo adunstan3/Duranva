@@ -1,16 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import type { LiveDrawing } from '../live/drawing'
-import { colourOf } from '../live/colours'
+import { colourOf, initialsOf } from '../live/colours'
 
 const mostShown = 5
-
-const initialsOf = (name: string) =>
-  name
-    .split(' ')
-    .filter(Boolean)
-    .map((word) => word[0]!.toUpperCase())
-    .slice(0, 2)
-    .join('')
 
 /** Who else has this drawing open. */
 export function PeopleHere({ live }: { live: LiveDrawing }) {

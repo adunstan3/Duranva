@@ -93,6 +93,8 @@ export const commandGroups = [
     { label: 'Cut', shortcut: 'Ctrl+X', isAvailable: hasEditable, run: () => document.execCommand('cut') },
     { label: 'Copy', shortcut: 'Ctrl+C', isAvailable: hasSelection, run: () => document.execCommand('copy') },
     { label: 'Paste', shortcut: 'Ctrl+V', isAvailable: () => true, run: () => void window.duranva.paste() },
+    // Only shared drawings have a list of what's allowed on the server.
+    { label: 'Comment', isAvailable: (e: Editor) => e.getState().limits.accepted !== null, run: (_: Editor, session: DocumentSession) => session.comment() },
     { label: 'Duplicate', shortcut: 'Ctrl+D', isAvailable: hasSelection, run: (e) => e.duplicateSelection() },
     { label: 'Copy style', shortcut: 'Ctrl+Shift+C', isAvailable: hasEditable, run: (e) => e.copyStyle() },
     { label: 'Paste style', shortcut: 'Ctrl+Shift+V', isAvailable: (e) => e.hasCopiedStyle && hasEditable(e), run: (e) => e.pasteStyle() },

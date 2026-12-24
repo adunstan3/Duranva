@@ -57,6 +57,32 @@ const schema = `
     pictures text[] NOT NULL
   );
   CREATE INDEX IF NOT EXISTS versions_of_drawing ON versions (drawing_id, time);
+  CREATE TABLE IF NOT EXISTS comments (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    number bigint GENERATED ALWAYS AS IDENTITY,
+    drawing_id uuid NOT NULL REFERENCES drawings ON DELETE CASCADE,
+    -- Null for the first one of a conversation, which has the place and whether it's resolved.
+    thread_id uuid REFERENCES comments ON DELETE CASCADE,
+    person_id text NOT NULL REFERENCES people,
+    text text NOT NULL,
+    time timestamptz NOT NULL DEFAULT now(),
+    is_resolved boolean NOT NULL DEFAULT false,
+    element_id text,
+    -- Within the element, as a part of its size.
+    x double precision NOT NULL DEFAULT 0,
+    y double precision NOT NULL DEFAULT 0,
+    -- On the canvas, for when there's no element or it's gone.
+    fallback_x double precision NOT NULL DEFAULT 0,
+    fallback_y double precision NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS comments_of_drawing ON comments (drawing_id, number);
+  CREATE TABLE IF NOT EXISTS mentions (
+    comment_id uuid NOT NULL REFERENCES comments ON DELETE CASCADE,
+    person_id text NOT NULL REFERENCES people,
+    is_seen boolean NOT NULL DEFAULT false,
+    PRIMARY KEY (comment_id, person_id)
+  );
+  CREATE INDEX IF NOT EXISTS mentions_of_person ON mentions (person_id);
   CREATE TABLE IF NOT EXISTS drawing_members (
     drawing_id uuid NOT NULL REFERENCES drawings ON DELETE CASCADE,
     person_id text NOT NULL REFERENCES people,

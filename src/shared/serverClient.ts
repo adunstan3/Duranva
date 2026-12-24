@@ -1,5 +1,5 @@
 import type { LiveDocument } from '../renderer/src/live/change'
-import type { Answer, DrawingInfo, FolderInfo, Member, Person, Role, ServerApi, ServerStatus, SharedKind, VersionInfo } from './sharing'
+import type { Anchor, Answer, DrawingInfo, FolderInfo, Member, Mention, Person, Role, ServerApi, ServerStatus, SharedKind, Thread, VersionInfo } from './sharing'
 
 const longestWait = 30_000
 const longestSilence = 25_000
@@ -193,6 +193,38 @@ export class ServerClient implements ServerApi {
 
   removeVersion(id: string, version: string) {
     return this.ask<null>('DELETE', `${drawing(id)}/versions/${encodeURIComponent(version)}`)
+  }
+
+  listComments(id: string) {
+    return this.ask<Thread[]>('GET', `${drawing(id)}/comments`)
+  }
+
+  addComment(id: string, text: string, mentions: readonly string[], anchor: Anchor) {
+    return this.ask<{ id: string }>('POST', `${drawing(id)}/comments`, { body: { text, mentions, anchor } })
+  }
+
+  replyToComment(id: string, thread: string, text: string, mentions: readonly string[]) {
+    return this.ask<null>('POST', `${drawing(id)}/comments/${encodeURIComponent(thread)}/replies`, { body: { text, mentions } })
+  }
+
+  resolveComment(id: string, thread: string, isResolved: boolean) {
+    return this.ask<null>('PUT', `${drawing(id)}/comments/${encodeURIComponent(thread)}/resolved`, { body: { isResolved } })
+  }
+
+  removeComment(id: string, comment: string) {
+    return this.ask<null>('DELETE', `${drawing(id)}/comments/${encodeURIComponent(comment)}`)
+  }
+
+  listPeople(id: string) {
+    return this.ask<Person[]>('GET', `${drawing(id)}/people`)
+  }
+
+  listMentions() {
+    return this.ask<Mention[]>('GET', '/api/mentions')
+  }
+
+  seeMentions(thread: string | null) {
+    return this.ask<null>('POST', '/api/mentions/seen', { body: { thread } })
   }
 
   listFolders() {

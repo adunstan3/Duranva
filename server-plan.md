@@ -83,9 +83,10 @@ These checks only read labels. They can't tell whether an unmarked drawing holds
 
 ### Comments
 
-- A comment goes on an element or a spot on the canvas, with replies underneath. Resolving a thread hides it.
+- A comment goes on an element or a spot on the canvas, with replies underneath. Resolving a thread hides it, and a new reply brings it back.
+- People can delete what they wrote, but not a conversation that others have answered in. Owners can delete anything.
 - If its element is deleted, a comment stays where the element was.
-- Typing `@` offers people who have access. Naming someone else offers to share the drawing with them first.
+- Typing `@` offers people who have access. Owners are also offered others, which shares the drawing with them.
 - A bell on the home screen counts new mentions. Clicking one opens the drawing at the comment.
 - These are separate from the notes in the app today. Notes are part of the drawing, so they stay in `.drva` files.
 
@@ -186,7 +187,7 @@ Each stage is useful by itself and is split into small pull requests.
 4. **First real use.** Microsoft sign-in, the test and real servers on Durandal's own computers with encrypted connections, backups and the activity log. A small group tries it with UNCLASSIFIED drawings, then with CUI once that is approved.
 5. **Live editing.** Combined changes, cursors, reconnecting and undo for each person. *Done in the app and on the website, ahead of stage 4.*
 6. **Version history on the server.** *Done.*
-7. **Comments, mentions and the bell.**
+7. **Comments, mentions and the bell.** *Done.*
 
 Stages 1 to 3 don't depend on the questions at the top. Stage 4 does.
 
