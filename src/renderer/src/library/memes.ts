@@ -51,6 +51,41 @@ const twoRows = (left: string, right = '') => plain(0, 0, 600, 600, '#FFFFFF') +
 
 export const memes: readonly Meme[] = [
   {
+    id: 'once-again', name: 'Asking once again', keywords: 'I am once again asking winter coat request favour', width: 640, height: 640,
+    art: plain(0, 0, 640, 640, '#DCEAF4') + plain(0, 330, 640, 310, '#C9CFB8') + area('M0 430Q160 380 340 420L260 640H0Z', '#EDF2F5') + lines('M90 340V150M90 220L50 170M90 200L130 150M560 340V120M560 200L520 150M560 180L600 130', 9) + block(410, 250, 110, 90, '#B7C3CC') + area('M400 252L465 205L530 252Z', '#5F7480') + `<g transform="translate(320 270) scale(2.1)">${area('M-40 42H40Q66 48 74 84L84 180H-84L-74 84Q-66 48 -40 42Z', '#7A7358')}${lines('M0 60V180M-20 100H-44V130H-20ZM44 100H20V130H44Z', 3)}${ball(0, 0, 36, skin)}${area('M-37 -2Q-46 -34 -22 -36Q0 -52 22 -36Q46 -34 37 -2Q32 -20 18 -26Q0 -32 -18 -26Q-32 -20 -37 -2Z', '#FFFFFF')}${area('M-46 44Q-30 26 0 40Q30 26 46 44L40 64Q0 48 -40 64Z', '#8D8568')}${lines('M-24 -8H-4V6H-24ZM4 -8H24V6H4ZM-4 -2H4', 2)}${dot(-14, -1, 3)}${dot(14, -1, 3)}${lines('M-8 20Q0 16 8 20', 3)}</g>` + plain(0, 510, 640, 130, ink),
+    words: [[40, 518, 560, 50, 'I am once again asking', 34, '#FFFFFF'], [40, 568, 560, 60, 'for you to fill in your timesheet', 28, '#FFFFFF']]
+  },
+  {
+    id: 'wall-of-clues', name: 'Wall of clues', keywords: 'conspiracy explain red string crazy theory board', width: 800, height: 560,
+    art: plain(0, 0, 800, 560, '#8A7358') + [[30, 30, 110, 140], [160, 20, 90, 110], [270, 40, 120, 150], [410, 20, 100, 130], [530, 40, 120, 90], [670, 20, 100, 150], [40, 200, 90, 120], [470, 170, 110, 140], [600, 160, 90, 120], [700, 200, 80, 120], [420, 330, 90, 110], [540, 330, 120, 100]].map(([x, y, w, h], i) => `<g transform="rotate(${(i % 3) * 3 - 3} ${x! + 50} ${y! + 60})">${block(x!, y!, w!, h!, i % 4 === 2 ? '#CFE3F1' : i % 5 === 4 ? yellow : '#FFFFFF')}${lines(`M${x! + 14} ${y! + 24}H${x! + w! - 14}M${x! + 14} ${y! + 44}H${x! + w! - 14}M${x! + 14} ${y! + 64}H${x! + w! - 34}`, 3)}</g>`).join('') + `<path d="M80 100L320 110L460 70L720 90L640 220L520 240L330 60M520 240L460 380L600 370L740 250M80 260L200 70" fill="none" stroke="#C8102E" stroke-width="5"/>` + [[80, 100], [320, 110], [460, 70], [720, 90], [640, 220], [520, 240], [460, 380], [600, 370], [740, 250], [80, 260], [200, 70]].map(([x, y]) => ball(x!, y!, 7, '#C8102E')).join('') + `<g transform="translate(270 280) scale(1.5)">${person(0, 0, blue, 'shocked', 'M-32 62L-78 30L-66 -14M32 62L92 46L130 14', shortHair)}${area('M-5 42H5L9 110L0 122L-9 110Z', '#5B4636')}${lines('M-22 -20L-8 -26M22 -20L8 -26', 4)}</g>` + plain(0, 478, 800, 82, '#4A3B2C'),
+    words: [[40, 486, 720, 66, 'Me, explaining how the build works', 32, '#FFFFFF']]
+  },
+  {
+    id: 'oh-no-anyway', name: 'Oh no! Anyway…', keywords: 'do not care ignore moving on host audience two panels', width: 640, height: 720,
+    art: [0, 360].map((y) => `${plain(0, y, 640, 360, '#3B2F33')}${[[60, 90], [180, 60], [290, 100], [560, 80], [620, 190], [40, 230]].map(([x, dy]) => `<g transform="translate(${x} ${y + dy!}) scale(.7)" opacity="1">${area('M-50 90Q-46 34 0 34Q46 34 50 90Z', '#4F5B66')}${ball(0, 0, 30, '#A58C7C')}</g>`).join('')}<g transform="translate(420 ${y + 150}) scale(1.9)">${area('M-40 42H40Q66 48 74 84L80 112H-80L-74 84Q-66 48 -40 42Z', '#22303B')}${area('M-16 42L0 84L16 42Z', blue)}${ball(0, 0, 36, skin)}${area('M-38 0Q-48 -26 -34 -34Q-26 -52 -8 -44Q8 -56 20 -42Q44 -40 38 0Q32 -22 16 -24Q-10 -28 -24 -20Q-32 -14 -38 0Z', '#A79C8C')}${dot(-12, -4, 3)}${dot(12, -4, 3)}${y ? lines('M-20 -13H-6M6 -16L20 -12M-10 16Q2 20 12 12', 3) : lines('M-20 -10L-6 -16M20 -10L6 -16', 3) + `<ellipse cx="0" cy="17" rx="8" ry="6" fill="#8F2F22"/>`}</g>`).join('') + block(20, 40, 230, 150, '#FFFFFF', 6) + block(20, 400, 230, 150, '#FFFFFF', 6) + lines('M0 360H640', 6),
+    words: [[30, 48, 210, 134, 'Something bad happens', 26], [30, 408, 210, 134, 'What I was already doing', 26], [180, 285, 440, 65, 'OH NO!', 44, '#FFFFFF'], [180, 645, 440, 65, 'ANYWAY…', 44, '#FFFFFF']]
+  },
+  {
+    id: 'plan-board', name: 'Wait, what?', keywords: 'plan presentation board four panels mistake realise', width: 760, height: 640,
+    art: plain(0, 0, 760, 640, '#E6EDF1') + [[0, 0, 'happy'], [380, 0, 'happy'], [0, 320, 'happy'], [380, 320, 'shocked']].map(([x, y, face]) => person((x as number) + 86, (y as number) + 160, grey, face as 'happy' | 'shocked', 'M-32 62L-48 120M32 62L66 40L82 6', '') + block((x as number) + 170, (y as number) + 30, 190, 220, '#FFFFFF', 4) + lines(`M${(x as number) + 200} ${(y as number) + 250}L${(x as number) + 180} ${(y as number) + 310}M${(x as number) + 330} ${(y as number) + 250}L${(x as number) + 350} ${(y as number) + 310}`, 7)).join('') + lines('M380 0V640M0 320H760', 5),
+    words: [[180, 45, 170, 190, 'Make a plan', 26], [560, 45, 170, 190, 'Follow the plan', 26], [180, 365, 170, 190, 'It goes wrong', 26], [560, 365, 170, 190, 'It goes wrong', 26]]
+  },
+  {
+    id: 'three-heads', name: 'One of these three', keywords: 'dragon hydra silly odd one out serious', width: 760, height: 560,
+    art: plain(0, 0, 760, 560, '#DDEBD3') + area('M180 560C190 440 150 360 130 240H200C220 330 280 380 340 390L345 200H415L420 390C480 380 540 330 560 240H630C610 360 570 440 580 560Z', '#7FAE7B') + [[165, 190, 'cross'], [380, 150, 'cross'], [595, 190, 'happy']].map(([x, y, face]) => `<g transform="translate(${x} ${y})">${area('M-44 -30L-62 -78L-18 -50ZM44 -30L62 -78L18 -50Z', yellow)}${area('M-56 -34Q0 -72 56 -34Q66 20 34 52Q0 72 -34 52Q-66 20 -56 -34Z', '#9CCB9A')}<g transform="scale(1.5)">${faces[face as 'cross' | 'happy']}</g>${face === 'happy' ? area('M-6 27V46Q6 58 14 44V26Z', red) : area('M-14 27L-9 38L-4 26ZM4 26L9 38L14 27Z', '#FFFFFF')}</g>`).join(''),
+    words: [[60, 20, 210, 80, 'Serious', 28], [275, 6, 210, 60, 'Also serious', 28], [490, 20, 210, 80, 'This one', 28], [260, 450, 240, 80, 'The team', 30]]
+  },
+  {
+    id: 'last-exit', name: 'Sudden exit', keywords: 'exit ramp highway car swerve left turn', width: 640, height: 640,
+    art: plain(0, 0, 640, 640, '#CFE3F1') + plain(0, 300, 640, 340, '#A9C99B') + area('M200 640L290 300H350L380 640Z', '#77838C') + area('M345 400C400 420 500 380 640 390V500C520 480 420 520 372 560Z', '#77838C') + `<path d="M292 620L304 540M308 500L315 440M318 410L321 350" fill="none" stroke="#FFFFFF" stroke-width="6"/>` + lines('M180 40V310M460 40V310', 10) + block(60, 30, 250, 190, '#2F7D4F', 10) + block(330, 30, 250, 190, '#2F7D4F', 10) + `<path d="M185 212V178M185 178L173 192M185 178L197 192M440 205L470 180M470 180H452M470 180V198" fill="none" stroke="#FFFFFF" stroke-width="6"/>` + `<g transform="translate(450 470) rotate(-14)">${area('M-80 20V-6Q-78 -18 -52 -20L-30 -48H26L50 -20Q78 -18 80 0V20Z', red)}${area('M-36 -20L-22 -40H-4V-20ZM6 -20V-40H22L36 -20Z', '#DCEAF4')}${ball(-46, 22, 17, '#3A464F')}${ball(46, 22, 17, '#3A464F')}</g>` + lines('M300 580Q330 520 370 500M330 600Q352 548 386 528', 6),
+    words: [[70, 40, 230, 130, 'Finish my current task', 26, '#FFFFFF'], [340, 40, 230, 130, 'Rewrite it all from scratch', 26, '#FFFFFF'], [340, 540, 220, 60, 'Me', 32]]
+  },
+  {
+    id: 'mistaken', name: 'Is this a…?', keywords: 'butterfly pigeon confused wrong mistaken question', width: 700, height: 560,
+    art: plain(0, 0, 700, 560, '#DDEBD3') + plain(0, 400, 700, 160, '#A9C99B') + block(30, 70, 120, 330, '#EFE6D2') + block(54, 110, 72, 84, '#CFE3F1') + person(270, 210, yellow, 'right', 'M-32 62L-58 124M32 62L92 76L132 24', shortHair) + lines('M256 206H282M288 206H304', 3) + `<g transform="translate(480 160)">${area('M0 0C-12 -52 -66 -56 -58 -14C-54 8 -26 12 0 4C-26 14 -36 48 -14 48C0 46 2 20 0 4Z', '#F0A64E')}${area('M4 0C16 -52 70 -56 62 -14C58 8 30 12 4 4C30 14 40 48 18 48C4 46 2 20 4 4Z', '#F0A64E')}${lines('M2 -10V32M2 -10L-8 -28M2 -10L12 -28', 5)}</g>`,
+    words: [[180, 350, 190, 50, 'Me', 28], [400, 220, 170, 70, 'A rough guess', 24], [60, 470, 580, 70, 'Is this a firm deadline?', 34]]
+  },
+  {
     id: 'no-yes', name: 'No, yes', keywords: 'reject approve prefer dislike like two panels', width: 600, height: 600,
     art: twoRows(person(130, 110, red, 'cross', 'M-32 62L-66 118M32 62L78 78L88 20', shortHair) + lines('M88 20L80 2M88 20L90 0M88 20L100 3', 5).replace('<path', '<path transform="translate(130 110)"') + person(130, 410, red, 'happy', 'M-32 62L-66 118M32 62L70 92L92 44', shortHair) + lines('M222 454V430M222 454L208 448', 6)),
     words: [[300, 40, 280, 220, 'The old way', 34], [300, 340, 280, 220, 'The better way', 34]]
@@ -89,19 +124,9 @@ export const memes: readonly Meme[] = [
     words: [[110, 425, 540, 50, 'Everything is fine.', 32]]
   },
   {
-    id: 'last-exit', name: 'Sudden exit', keywords: 'exit ramp highway car swerve left turn', width: 640, height: 640,
-    art: plain(0, 0, 640, 640, '#CFE3F1') + plain(0, 300, 640, 340, '#A9C99B') + area('M200 640L290 300H350L380 640Z', '#77838C') + area('M345 400C400 420 500 380 640 390V500C520 480 420 520 372 560Z', '#77838C') + `<path d="M292 620L304 540M308 500L315 440M318 410L321 350" fill="none" stroke="#FFFFFF" stroke-width="6"/>` + lines('M180 40V310M460 40V310', 10) + block(60, 30, 250, 190, '#2F7D4F', 10) + block(330, 30, 250, 190, '#2F7D4F', 10) + `<path d="M185 212V178M185 178L173 192M185 178L197 192M440 205L470 180M470 180H452M470 180V198" fill="none" stroke="#FFFFFF" stroke-width="6"/>` + `<g transform="translate(450 470) rotate(-14)">${area('M-80 20V-6Q-78 -18 -52 -20L-30 -48H26L50 -20Q78 -18 80 0V20Z', red)}${area('M-36 -20L-22 -40H-4V-20ZM6 -20V-40H22L36 -20Z', '#DCEAF4')}${ball(-46, 22, 17, '#3A464F')}${ball(46, 22, 17, '#3A464F')}</g>` + lines('M300 580Q330 520 370 500M330 600Q352 548 386 528', 6),
-    words: [[70, 40, 230, 130, 'Finish my current task', 26, '#FFFFFF'], [340, 40, 230, 130, 'Rewrite it all from scratch', 26, '#FFFFFF'], [340, 540, 220, 60, 'Me', 32]]
-  },
-  {
     id: 'agreement', name: 'Agreement', keywords: 'handshake epic arms both sides common', width: 760, height: 480,
     art: plain(0, 0, 760, 480, '#F6E3B5') + area('M0 480V330C100 300 180 240 300 150L380 90L430 150L390 200C300 280 200 380 130 480Z', skin) + area('M760 480V330C660 300 580 240 470 160L390 96L340 130L330 160L380 210C460 280 560 380 630 480Z', '#B98258') + area('M0 480V330L70 302L150 452L130 480Z', blue) + area('M760 480V330L690 302L610 452L630 480Z', green) + lines('M340 160L372 190M356 140L392 172M374 124L410 156', 4),
     words: [[20, 130, 200, 80, 'Developers', 28], [540, 130, 200, 80, 'Project managers', 28], [210, 14, 340, 70, 'Moving the deadline', 28]]
-  },
-  {
-    id: 'mistaken', name: 'Is this a…?', keywords: 'butterfly pigeon confused wrong mistaken question', width: 700, height: 560,
-    art: plain(0, 0, 700, 560, '#DDEBD3') + plain(0, 400, 700, 160, '#A9C99B') + block(30, 70, 120, 330, '#EFE6D2') + block(54, 110, 72, 84, '#CFE3F1') + person(270, 210, yellow, 'right', 'M-32 62L-58 124M32 62L92 76L132 24', shortHair) + lines('M256 206H282M288 206H304', 3) + `<g transform="translate(480 160)">${area('M0 0C-12 -52 -66 -56 -58 -14C-54 8 -26 12 0 4C-26 14 -36 48 -14 48C0 46 2 20 0 4Z', '#F0A64E')}${area('M4 0C16 -52 70 -56 62 -14C58 8 30 12 4 4C30 14 40 48 18 48C4 46 2 20 4 4Z', '#F0A64E')}${lines('M2 -10V32M2 -10L-8 -28M2 -10L12 -28', 5)}</g>`,
-    words: [[180, 350, 190, 50, 'Me', 28], [400, 220, 170, 70, 'A rough guess', 24], [60, 470, 580, 70, 'Is this a firm deadline?', 34]]
   },
   {
     id: 'same-thing', name: 'They’re the same', keywords: 'same picture compare difference identical corporate', width: 700, height: 730,
@@ -122,11 +147,6 @@ export const memes: readonly Meme[] = [
     words: [[20, 40, 210, 130, 'What people see', 28], [180, 400, 290, 130, 'All the work behind it', 30]]
   },
   {
-    id: 'three-heads', name: 'One of these three', keywords: 'dragon hydra silly odd one out serious', width: 760, height: 560,
-    art: plain(0, 0, 760, 560, '#DDEBD3') + area('M180 560C190 440 150 360 130 240H200C220 330 280 380 340 390L345 200H415L420 390C480 380 540 330 560 240H630C610 360 570 440 580 560Z', '#7FAE7B') + [[165, 190, 'cross'], [380, 150, 'cross'], [595, 190, 'happy']].map(([x, y, face]) => `<g transform="translate(${x} ${y})">${area('M-44 -30L-62 -78L-18 -50ZM44 -30L62 -78L18 -50Z', yellow)}${area('M-56 -34Q0 -72 56 -34Q66 20 34 52Q0 72 -34 52Q-66 20 -56 -34Z', '#9CCB9A')}<g transform="scale(1.5)">${faces[face as 'cross' | 'happy']}</g>${face === 'happy' ? area('M-6 27V46Q6 58 14 44V26Z', red) : area('M-14 27L-9 38L-4 26ZM4 26L9 38L14 27Z', '#FFFFFF')}</g>`).join(''),
-    words: [[60, 20, 210, 80, 'Serious', 28], [275, 6, 210, 60, 'Also serious', 28], [490, 20, 210, 80, 'This one', 28], [260, 450, 240, 80, 'The team', 30]]
-  },
-  {
     id: 'always-was', name: 'It always was', keywords: 'astronaut space earth always has been secret', width: 800, height: 480,
     art: plain(0, 0, 800, 480, '#101C2C') + [[60, 60], [180, 130], [300, 40], [700, 50], [760, 180], [620, 130], [40, 260], [480, 60]].map(([x, y]) => dot(x!, y!, 3, '#FFFFFF')).join('') + ball(150, 210, 95, blue) + area('M95 160Q130 130 160 150Q180 180 140 200Q100 210 95 160ZM170 230Q210 210 226 236Q214 276 180 280Q160 256 170 230Z', '#9CCB9A') + area('M0 480V430Q400 340 800 430V480Z', grey) + [[380, 300, 'M-32 62L-56 116M32 62L52 118'], [610, 280, 'M-32 62L-108 58M32 62L52 118']].map(([x, y, arms]) => `<g transform="translate(${x} ${y})">${block(-52, 40, 104, 84, '#B7C3CC', 12)}${area('M-26 40H26Q40 42 42 62L44 130H-44L-42 62Q-40 42 -26 40Z', '#FFFFFF')}${lines(arms as string, 9)}${ball(0, 0, 46, '#FFFFFF')}${block(-36, -22, 66, 46, '#F0A64E', 20)}</g>`).join('') + block(466, 324, 40, 24, red, 4) + lines('M500 336H512', 8),
     words: [[250, 150, 240, 80, 'Wait, it’s all like this?', 26, '#FFFFFF'], [530, 130, 240, 80, 'It always was.', 26, '#FFFFFF']]
@@ -135,11 +155,6 @@ export const memes: readonly Meme[] = [
     id: 'still-waiting', name: 'Still waiting', keywords: 'skeleton bench waiting forever late answer', width: 600, height: 620,
     art: plain(0, 0, 600, 620, '#DDEBD3') + plain(0, 480, 600, 140, '#A9C99B') + lines('M90 300H510M90 340H510', 14) + block(80, 390, 440, 22, '#A9774A', 4) + lines('M110 280V520M490 280V520', 10) + `<g transform="translate(300 210)">${area('M-38 -8Q-40 -50 0 -50Q40 -50 38 -8Q36 14 20 18V36H-20V18Q-36 14 -38 -8Z', '#FFFFFF')}${dot(-14, -8, 9)}${dot(14, -8, 9)}${lines('M-8 26V36M0 26V36M8 26V36', 3)}</g>` + `<path d="M300 246V390M262 280Q300 262 338 280M266 306Q300 290 334 306M270 332Q300 318 330 332M262 280L236 350L280 386M338 280L364 350L320 386M300 390L260 396L250 510M300 390L340 396L350 510M250 510H228M350 510H372" fill="none" stroke="#FFFFFF" stroke-width="13"/><path d="M262 280Q300 262 338 280M266 306Q300 290 334 306M270 332Q300 318 330 332" fill="none" stroke-width="3"/>` + lines('M430 380Q470 330 420 320M150 470Q170 440 160 420', 3),
     words: [[40, 20, 520, 110, 'Me, waiting for an answer', 34]]
-  },
-  {
-    id: 'plan-board', name: 'Wait, what?', keywords: 'plan presentation board four panels mistake realise', width: 760, height: 640,
-    art: plain(0, 0, 760, 640, '#E6EDF1') + [[0, 0, 'happy'], [380, 0, 'happy'], [0, 320, 'happy'], [380, 320, 'shocked']].map(([x, y, face]) => person((x as number) + 86, (y as number) + 160, grey, face as 'happy' | 'shocked', 'M-32 62L-48 120M32 62L66 40L82 6', '') + block((x as number) + 170, (y as number) + 30, 190, 220, '#FFFFFF', 4) + lines(`M${(x as number) + 200} ${(y as number) + 250}L${(x as number) + 180} ${(y as number) + 310}M${(x as number) + 330} ${(y as number) + 250}L${(x as number) + 350} ${(y as number) + 310}`, 7)).join('') + lines('M380 0V640M0 320H760', 5),
-    words: [[180, 45, 170, 190, 'Make a plan', 26], [560, 45, 170, 190, 'Follow the plan', 26], [180, 365, 170, 190, 'It goes wrong', 26], [560, 365, 170, 190, 'It goes wrong', 26]]
   },
   {
     id: 'trade-offer', name: 'Trade offer', keywords: 'deal receive exchange negotiate suit', width: 640, height: 640,
@@ -201,11 +216,6 @@ export const memes: readonly Meme[] = [
     words: [[20, 690, 680, 100, 'Me, when someone asks who broke it', 34]]
   },
   {
-    id: 'once-again', name: 'Asking once again', keywords: 'I am once again asking winter coat request favour', width: 640, height: 640,
-    art: plain(0, 0, 640, 640, '#DCEAF4') + plain(0, 330, 640, 310, '#C9CFB8') + area('M0 430Q160 380 340 420L260 640H0Z', '#EDF2F5') + lines('M90 340V150M90 220L50 170M90 200L130 150M560 340V120M560 200L520 150M560 180L600 130', 9) + block(410, 250, 110, 90, '#B7C3CC') + area('M400 252L465 205L530 252Z', '#5F7480') + `<g transform="translate(320 270) scale(2.1)">${area('M-40 42H40Q66 48 74 84L84 180H-84L-74 84Q-66 48 -40 42Z', '#7A7358')}${lines('M0 60V180M-20 100H-44V130H-20ZM44 100H20V130H44Z', 3)}${ball(0, 0, 36, skin)}${area('M-37 -2Q-46 -34 -22 -36Q0 -52 22 -36Q46 -34 37 -2Q32 -20 18 -26Q0 -32 -18 -26Q-32 -20 -37 -2Z', '#FFFFFF')}${area('M-46 44Q-30 26 0 40Q30 26 46 44L40 64Q0 48 -40 64Z', '#8D8568')}${lines('M-24 -8H-4V6H-24ZM4 -8H24V6H4ZM-4 -2H4', 2)}${dot(-14, -1, 3)}${dot(14, -1, 3)}${lines('M-8 20Q0 16 8 20', 3)}</g>` + plain(0, 510, 640, 130, ink),
-    words: [[40, 518, 560, 50, 'I am once again asking', 34, '#FFFFFF'], [40, 568, 560, 60, 'for you to fill in your timesheet', 28, '#FFFFFF']]
-  },
-  {
     id: 'take-my-money', name: 'Take my money', keywords: 'shut up buy cash want it now', width: 680, height: 680,
     art: plain(0, 0, 680, 680, '#C5D6D4') + plain(0, 0, 680, 100, ink) + plain(0, 580, 680, 100, ink) + `<g transform="translate(210 320) scale(2.1)">${area('M-44 42H40Q56 50 62 74L110 66L112 92L62 104L64 124H-92L-84 76Q-70 48 -44 42Z', red)}${area('M-22 42H18L10 124H-26Z', '#FFFFFF')}${ball(0, 0, 38, skin)}${area('M-39 6Q-52 -20 -36 -34L-44 -48L-22 -46L-16 -66L4 -50L22 -68L28 -48Q48 -44 38 -16Q20 -28 -10 -22Q-30 -18 -39 6Z', '#E8813A')}${dot(6, -4, 4)}${dot(26, -4, 4)}${lines('M-4 -16L12 -10M34 -16L20 -10', 3)}${area('M-2 14H28Q24 32 12 30Q0 28 -2 14Z', '#8F2F22')}</g>` + `<g transform="translate(480 440)">${[-50, -30, -10, 12, 34].map((angle) => `<g transform="rotate(${angle})">${block(-30, -210, 60, 190, '#7FB57A', 3)}${ball(0, -130, 16, '#A9CFA3')}</g>`).join('')}${area('M-44 -52Q-50 -74 -20 -70H34Q56 -60 50 -30Q52 20 16 34H-24Q-52 20 -44 -52Z', skin)}${lines('M-6 -44H48M-4 -20H50M-4 4H44', 4)}</g>`,
     words: [[20, 15, 640, 70, 'SOMETHING I REALLY WANT', 34, '#FFFFFF'], [20, 595, 640, 70, 'TAKE MY MONEY', 42, '#FFFFFF']]
@@ -214,11 +224,6 @@ export const memes: readonly Meme[] = [
     id: 'fancy-bear', name: 'The fancier version', keywords: 'bear tuxedo classy polite posh two rows', width: 720, height: 520,
     art: plain(0, 0, 720, 520, '#FFFFFF') + [0, 260].map((y) => `${plain(0, y, 310, 260, '#B7C3CC')}${area(`M20 ${y + 260}Q10 ${y + 40} 150 ${y + 30}Q300 ${y + 40} 296 ${y + 260}Z`, '#4F79A6')}<g transform="translate(160 ${y + 120})">${area('M-90 140Q-90 60 -40 54H40Q90 60 90 140Z', y ? '#2B3640' : red)}${y ? area('M-22 54L0 140L22 54Z', '#FFFFFF') + area('M0 70L-24 58V84ZM0 70L24 58V84Z', '#2B3640') : ''}${ball(-42, -52, 20, '#C68A45')}${ball(42, -52, 20, '#C68A45')}<ellipse cx="0" cy="0" rx="62" ry="60" fill="#C68A45"/><ellipse cx="0" cy="22" rx="30" ry="22" fill="#E3B878"/><ellipse cx="0" cy="10" rx="10" ry="7" fill="${ink}"/>${y ? lines('M-34 -12Q-24 -4 -14 -12M14 -12Q24 -4 34 -12M-38 -30Q-26 -40 -12 -32M12 -32Q26 -40 38 -30M-16 28Q2 42 18 26', 4) : lines('M-34 -10H-14M14 -10H34M-12 32H12', 4)}</g>`).join('') + lines('M0 260H720M310 0V520'),
     words: [[330, 20, 370, 220, 'I drew some boxes', 32], [330, 280, 370, 220, 'I designed the architecture', 32]]
-  },
-  {
-    id: 'wall-of-clues', name: 'Wall of clues', keywords: 'conspiracy explain red string crazy theory board', width: 800, height: 560,
-    art: plain(0, 0, 800, 560, '#8A7358') + [[30, 30, 110, 140], [160, 20, 90, 110], [270, 40, 120, 150], [410, 20, 100, 130], [530, 40, 120, 90], [670, 20, 100, 150], [40, 200, 90, 120], [470, 170, 110, 140], [600, 160, 90, 120], [700, 200, 80, 120], [420, 330, 90, 110], [540, 330, 120, 100]].map(([x, y, w, h], i) => `<g transform="rotate(${(i % 3) * 3 - 3} ${x! + 50} ${y! + 60})">${block(x!, y!, w!, h!, i % 4 === 2 ? '#CFE3F1' : i % 5 === 4 ? yellow : '#FFFFFF')}${lines(`M${x! + 14} ${y! + 24}H${x! + w! - 14}M${x! + 14} ${y! + 44}H${x! + w! - 14}M${x! + 14} ${y! + 64}H${x! + w! - 34}`, 3)}</g>`).join('') + `<path d="M80 100L320 110L460 70L720 90L640 220L520 240L330 60M520 240L460 380L600 370L740 250M80 260L200 70" fill="none" stroke="#C8102E" stroke-width="5"/>` + [[80, 100], [320, 110], [460, 70], [720, 90], [640, 220], [520, 240], [460, 380], [600, 370], [740, 250], [80, 260], [200, 70]].map(([x, y]) => ball(x!, y!, 7, '#C8102E')).join('') + `<g transform="translate(270 280) scale(1.5)">${person(0, 0, blue, 'shocked', 'M-32 62L-78 30L-66 -14M32 62L92 46L130 14', shortHair)}${area('M-5 42H5L9 110L0 122L-9 110Z', '#5B4636')}${lines('M-22 -20L-8 -26M22 -20L8 -26', 4)}</g>` + plain(0, 478, 800, 82, '#4A3B2C'),
-    words: [[40, 486, 720, 66, 'Me, explaining how the build works', 32, '#FFFFFF']]
   },
   {
     id: 'confusing-maths', name: 'Doing the maths', keywords: 'calculating confused lady formulas thinking', width: 720, height: 600,
@@ -244,11 +249,6 @@ export const memes: readonly Meme[] = [
     id: 'empty-stand', name: 'If I had one', keywords: 'trophy pedestal this is where I would put my missing', width: 720, height: 800,
     art: [0, 400].map((y) => `${plain(0, y, 720, 400, y ? '#A8862F' : '#D9B24A')}${plain(0, y + 310, 720, 90, '#8F3B33')}${[330, 460, 590].map((x) => area(`M${x} ${y}L${x - 60} ${y + 310}H${x + 60}Z`, y ? '#C2A04A' : '#F5D988') + block(x - 20, y, 40, 26, '#5F6B72', 4)).join('')}${block(400, y + 200, 120, 130, '#FFFFFF')}${block(384, y + 184, 152, 22, '#EDF2F5', 3)}${lines(`M340 ${y + 230}V${y + 350}M580 ${y + 230}V${y + 350}`, 9)}${ball(340, y + 224, 10, yellow)}${ball(580, y + 224, 10, yellow)}${lines(`M340 ${y + 244}Q460 ${y + 320} 580 ${y + 244}`, 6)}<g transform="translate(150 ${y + 170}) scale(1.7)">${person(0, 0, '#FFFFFF', y ? 'cross' : 'happy', y ? 'M-32 62L-10 96L20 84M32 62L60 90L84 74' : 'M-32 62L-50 120M32 62L88 30', shortHair)}${area('M-6 42H6L9 92L0 102L-9 92Z', ink)}${y ? `<ellipse cx="0" cy="17" rx="16" ry="11" fill="#8F2F22"/>` : ''}</g>${plain(0, y + 344, 720, 56, ink)}`).join(''),
     words: [[20, 344, 680, 56, 'This is where I’d put the test results', 30, '#FFFFFF'], [20, 744, 680, 56, 'If I had any!', 34, '#FFFFFF']]
-  },
-  {
-    id: 'oh-no-anyway', name: 'Oh no! Anyway…', keywords: 'do not care ignore moving on host audience two panels', width: 640, height: 720,
-    art: [0, 360].map((y) => `${plain(0, y, 640, 360, '#3B2F33')}${[[60, 90], [180, 60], [290, 100], [560, 80], [620, 190], [40, 230]].map(([x, dy]) => `<g transform="translate(${x} ${y + dy!}) scale(.7)" opacity="1">${area('M-50 90Q-46 34 0 34Q46 34 50 90Z', '#4F5B66')}${ball(0, 0, 30, '#A58C7C')}</g>`).join('')}<g transform="translate(420 ${y + 150}) scale(1.9)">${area('M-40 42H40Q66 48 74 84L80 112H-80L-74 84Q-66 48 -40 42Z', '#22303B')}${area('M-16 42L0 84L16 42Z', blue)}${ball(0, 0, 36, skin)}${area('M-38 0Q-48 -26 -34 -34Q-26 -52 -8 -44Q8 -56 20 -42Q44 -40 38 0Q32 -22 16 -24Q-10 -28 -24 -20Q-32 -14 -38 0Z', '#A79C8C')}${dot(-12, -4, 3)}${dot(12, -4, 3)}${y ? lines('M-20 -13H-6M6 -16L20 -12M-10 16Q2 20 12 12', 3) : lines('M-20 -10L-6 -16M20 -10L6 -16', 3) + `<ellipse cx="0" cy="17" rx="8" ry="6" fill="#8F2F22"/>`}</g>`).join('') + block(20, 40, 230, 150, '#FFFFFF', 6) + block(20, 400, 230, 150, '#FFFFFF', 6) + lines('M0 360H640', 6),
-    words: [[30, 48, 210, 134, 'Something bad happens', 26], [30, 408, 210, 134, 'What I was already doing', 26], [180, 285, 440, 65, 'OH NO!', 44, '#FFFFFF'], [180, 645, 440, 65, 'ANYWAY…', 44, '#FFFFFF']]
   },
   {
     id: 'quiz-question', name: 'Quiz question', keywords: 'millionaire game show answers a b c d sweating question', width: 800, height: 560,
