@@ -2,12 +2,13 @@ import { randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { WebSocketServer, type WebSocket } from 'ws'
-import { applyChange, isEqual, isNothing, type Change, type LiveDocument } from '../src/renderer/src/live/change'
+import { boundsOf } from '../src/renderer/src/scene/geometry'
+import { applyChange, isEqual, isNothing, own, type Change, type LiveDocument } from '../src/renderer/src/live/change'
 import { checkChange, withRepairs } from '../src/renderer/src/live/check'
 import { liveVersion, type FromServer, type Participant, type ToServer } from '../src/renderer/src/live/messages'
 import type { DrawingInfo } from '../src/shared/sharing'
 import { checkMarkings } from './classification'
-import type { Drawings, Snapshot, Stored } from './drawings'
+import type { Drawings, Gone, Snapshot, Stored } from './drawings'
 import type { People, Person } from './people'
 import { Problem } from './problem'
 
@@ -78,6 +79,8 @@ class Room {
   private latest: { readonly time: Date; readonly revision: number } | null
   /** Versions that are stored with the next save. */
   private versions: readonly Snapshot[] = []
+  /** Elements that were removed since the last save. */
+  private gone: readonly Gone[] = []
   private timer: ReturnType<typeof setTimeout> | undefined
   private saving: Promise<void> = Promise.resolve()
 
@@ -149,6 +152,8 @@ class Room {
     const change = withRepairs(this.document, checked, this.accepted, (seen as number) < this.revision)
     if (!isNothing(change)) {
       this.keepVersion()
+      const { elements } = this.document
+      this.gone = [...this.gone, ...change.removed.flatMap((id) => (own(elements, id) ? [{ element: id, ...boundsOf(elements[id]!) }] : []))]
       this.document = applyChange(this.document, change)
       this.revision++
       this.changedBy = connection.person.id
@@ -212,18 +217,25 @@ class Room {
     clearTimeout(this.timer)
     this.timer = undefined
     const saved = this.saving.then(async () => {
-      const { document, revision, versions } = this
+      const { document, revision, versions, gone } = this
       if (revision === this.savedRevision) return
-      await this.drawings.saveLive(this.id, { document, revision, person: this.changedBy }, versions)
+      await this.drawings.saveLive(this.id, { document, revision, person: this.changedBy }, versions, gone)
+      this.gone = this.gone.filter((each) => !gone.includes(each))
       this.versions = this.versions.filter((version) => !versions.includes(version))
       this.savedRevision = revision
       this.broadcast({ type: 'saved', revision })
+      if (gone.length > 0) this.tellComments()
     })
     this.saving = saved.catch(() => {
       console.error("A drawing couldn't be stored. Trying again.")
       this.saveSoon()
     })
     return saved
+  }
+
+  /** Everyone asks for the comments again. */
+  tellComments(): void {
+    this.broadcast({ type: 'comments' })
   }
 
   tidy(): Promise<void> {
@@ -343,6 +355,11 @@ export class Live {
   /** Stores the latest changes to a drawing, before it's read in another way. */
   async save(id: string): Promise<void> {
     await (await this.rooms.get(id))?.save()
+  }
+
+  /** After someone has said something. */
+  async tellComments(id: string): Promise<void> {
+    ;(await this.rooms.get(id))?.tellComments()
   }
 
   /** Removes the pictures that nothing needs any more, now or once everyone has left. */

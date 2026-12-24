@@ -48,6 +48,49 @@ export interface VersionInfo {
   readonly marking: string
 }
 
+/** Where a comment is. */
+export interface Anchor {
+  /** What it's about, or null for a spot on the canvas. */
+  readonly element: string | null
+  /** Within the element, as a part of its size, so that it moves along. */
+  readonly x: number
+  readonly y: number
+  /** On the canvas, for when there's no element or it's gone. */
+  readonly fallback: { readonly x: number; readonly y: number }
+}
+
+type Named = Pick<Person, 'id' | 'name'>
+
+export interface Comment {
+  readonly id: string
+  readonly person: Named
+  readonly text: string
+  readonly time: string
+  readonly mentions: readonly Named[]
+}
+
+/** A comment with its replies. Has the ID of the first one. */
+export interface Thread {
+  readonly id: string
+  readonly anchor: Anchor
+  readonly isResolved: boolean
+  readonly comments: readonly Comment[]
+}
+
+/** Somewhere that someone was called by name. */
+export interface Mention {
+  readonly comment: string
+  readonly thread: string
+  readonly drawing: string
+  /** The name of the drawing. */
+  readonly name: string
+  /** Who wrote it. */
+  readonly person: string
+  readonly text: string
+  readonly time: string
+  readonly isSeen: boolean
+}
+
 export type SharedKind = 'drawing' | 'folder'
 
 export type ServerStatus =
@@ -91,6 +134,18 @@ export interface ServerApi {
   nameVersion(drawing: string, version: string, name: string): Promise<Answer<null>>
   removeVersion(drawing: string, version: string): Promise<Answer<null>>
 
+  listComments(drawing: string): Promise<Answer<Thread[]>>
+  /** `mentions` are the IDs of people. Those who can't see the drawing are left out. */
+  addComment(drawing: string, text: string, mentions: readonly string[], anchor: Anchor): Promise<Answer<{ readonly id: string }>>
+  replyToComment(drawing: string, thread: string, text: string, mentions: readonly string[]): Promise<Answer<null>>
+  resolveComment(drawing: string, thread: string, isResolved: boolean): Promise<Answer<null>>
+  removeComment(drawing: string, comment: string): Promise<Answer<null>>
+  /** Everyone who can open a drawing, also through its folder. */
+  listPeople(drawing: string): Promise<Answer<Person[]>>
+  listMentions(): Promise<Answer<Mention[]>>
+  /** In one thread, or all of them. */
+  seeMentions(thread: string | null): Promise<Answer<null>>
+
   listFolders(): Promise<Answer<FolderInfo[]>>
   createFolder(name: string): Promise<Answer<FolderInfo>>
   removeFolder(id: string): Promise<Answer<null>>
@@ -106,6 +161,7 @@ export const serverMethods = [
   'listDrawings', 'createDrawing', 'renameDrawing', 'moveDrawing', 'removeDrawing', 'restoreDrawing',
   'connect', 'send', 'disconnect', 'readPicture', 'addPicture',
   'listVersions', 'readVersion', 'saveVersion', 'nameVersion', 'removeVersion',
+  'listComments', 'addComment', 'replyToComment', 'resolveComment', 'removeComment', 'listPeople', 'listMentions', 'seeMentions',
   'listFolders', 'createFolder', 'removeFolder',
   'listMembers', 'share', 'unshare'
 ] as const satisfies readonly (keyof ServerApi)[]

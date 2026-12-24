@@ -1,5 +1,7 @@
 import type { IncomingMessage } from 'node:http'
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
+import type { Anchor } from '../src/shared/sharing'
+import { Comments } from './comments'
 import type { Database } from './database'
 import { Drawings } from './drawings'
 import { Live } from './live'
@@ -19,6 +21,8 @@ export interface Options {
 
 const maximumUpload = 64 * 1024 * 1024
 const maximumName = 200
+const longestComment = 5000
+const mostMentions = 100
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -29,6 +33,7 @@ declare module 'fastify' {
 type WithId = { Params: { id: string } }
 type WithPicture = { Params: { id: string; picture: string } }
 type WithVersion = { Params: { id: string; version: string } }
+type WithComment = { Params: { id: string; comment: string } }
 type WithMember = { Params: { id: string; person: string } }
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -45,6 +50,22 @@ function folderFrom(value: unknown): string | null {
   if (value === null || value === undefined || value === '') return null
   if (typeof value !== 'string' || !uuid.test(value)) throw new Problem(400, "That isn't a folder.")
   return value
+}
+
+function wordsFrom(request: FastifyRequest): { text: string; mentions: string[] } {
+  const { text, mentions } = fieldsOf(request)
+  const words = typeof text === 'string' ? text.trim() : ''
+  if (!words || words.length > longestComment) throw new Problem(400, `Write a comment of up to ${longestComment} letters.`)
+  return { text: words, mentions: Array.isArray(mentions) ? mentions.filter((id): id is string => typeof id === 'string').slice(0, mostMentions) : [] }
+}
+
+function anchorFrom(value: unknown): Anchor {
+  const { element, x, y, fallback } = (value ?? {}) as Partial<Record<keyof Anchor, unknown>>
+  const place = (fallback ?? {}) as Record<string, unknown>
+  const numbers = [x, y, place.x, place.y]
+  const isElement = element === null || (typeof element === 'string' && element.length <= maximumName)
+  if (!isElement || !numbers.every((number) => Number.isFinite(number))) throw new Problem(400, "That isn't a place for a comment.")
+  return { element: element as string | null, x: x as number, y: y as number, fallback: { x: place.x as number, y: place.y as number } }
 }
 
 function contentFrom({ body }: FastifyRequest): Uint8Array {
@@ -70,6 +91,7 @@ function isFromHere({ headers: { origin, host } }: IncomingMessage): boolean {
 export function createApp({ database, people, accepted, website }: Options): FastifyInstance {
   const app = fastify({ bodyLimit: maximumUpload })
   const drawings = new Drawings(database, people, accepted)
+  const comments = new Comments(database, drawings)
   const live = new Live(drawings, people, accepted)
 
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, body, done) => done(null, body))
@@ -99,8 +121,8 @@ export function createApp({ database, people, accepted, website }: Options): Fas
         if (method !== 'GET' && reply.statusCode < 300) await live.recheck()
       })
       api.addHook('preHandler', async (request) => {
-        const { id, version } = (request.params ?? {}) as { id?: string; version?: string }
-        if ([id, version].some((each) => each !== undefined && !uuid.test(each))) throw new Problem(404, "This doesn't exist, or it isn't shared with you.")
+        const { id, version, comment } = (request.params ?? {}) as { id?: string; version?: string; comment?: string }
+        if ([id, version, comment].some((each) => each !== undefined && !uuid.test(each))) throw new Problem(404, "This doesn't exist, or it isn't shared with you.")
       })
 
       api.get('/me', async ({ person }) => ({ person, accepted }))
@@ -157,6 +179,38 @@ export function createApp({ database, people, accepted, website }: Options): Fas
       })
       api.put<WithPicture>('/drawings/:id/pictures/:picture', async (request, reply) => {
         await drawings.addPicture(request.person, request.params.id, request.params.picture, contentFrom(request))
+        return reply.code(204).send()
+      })
+
+      api.get<WithId>('/drawings/:id/people', ({ person, params }) => comments.people(person, params.id))
+      api.get<WithId>('/drawings/:id/comments', ({ person, params }) => comments.list(person, params.id))
+      api.post<WithId>('/drawings/:id/comments', async (request, reply) => {
+        const { text, mentions } = wordsFrom(request)
+        const added = await comments.add(request.person, request.params.id, text, mentions, anchorFrom(fieldsOf(request).anchor))
+        await live.tellComments(request.params.id)
+        return reply.code(201).send(added)
+      })
+      api.post<WithComment>('/drawings/:id/comments/:comment/replies', async (request, reply) => {
+        const { text, mentions } = wordsFrom(request)
+        await comments.reply(request.person, request.params.id, request.params.comment, text, mentions)
+        await live.tellComments(request.params.id)
+        return reply.code(204).send()
+      })
+      api.put<WithComment>('/drawings/:id/comments/:comment/resolved', async (request, reply) => {
+        await comments.resolve(request.person, request.params.id, request.params.comment, fieldsOf(request).isResolved === true)
+        await live.tellComments(request.params.id)
+        return reply.code(204).send()
+      })
+      api.delete<WithComment>('/drawings/:id/comments/:comment', async ({ person, params }, reply) => {
+        await comments.remove(person, params.id, params.comment)
+        await live.tellComments(params.id)
+        return reply.code(204).send()
+      })
+      api.get('/mentions', ({ person }) => comments.mentions(person))
+      api.post('/mentions/seen', async (request, reply) => {
+        const { thread } = fieldsOf(request)
+        if (thread !== null && (typeof thread !== 'string' || !uuid.test(thread))) throw new Problem(400, "That isn't a comment.")
+        await comments.see(request.person, thread)
         return reply.code(204).send()
       })
 

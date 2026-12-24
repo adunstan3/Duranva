@@ -2870,3 +2870,283 @@ input.document-name {
   border: 0;
   visibility: hidden;
 }
+
+.comment-pins {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Its lower left corner is at the spot. */
+.comment-pin {
+  position: absolute;
+  top: -28px;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 14px 14px 14px 2px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: auto;
+}
+
+.comment-pin[aria-expanded='true'] {
+  outline: 2px solid var(--primary);
+}
+
+.comment-place {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  pointer-events: auto;
+}
+
+.comment-place p {
+  width: max-content;
+  margin: 12px auto;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--topBar);
+  color: var(--topBarText);
+}
+
+.comment-card {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+  pointer-events: auto;
+}
+
+.comment-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 0 12px;
+}
+
+.comment-card > p {
+  margin: 8px 12px 0;
+}
+
+.comment-card .icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  border: 0;
+  place-items: center;
+}
+
+.comment-card .icon svg {
+  width: 100%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+}
+
+.comment-card ol {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.comment-card li div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.comment-card li span {
+  flex: 1;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.comment-card li p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.comment-field {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+
+.comment-field textarea {
+  resize: none;
+  font: inherit;
+}
+
+.comment-field button {
+  justify-self: end;
+}
+
+.comment-field p {
+  margin: 0;
+}
+
+.comment-field ul {
+  position: absolute;
+  right: 12px;
+  bottom: calc(100% - 6px);
+  left: 12px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  list-style: none;
+}
+
+.comment-field li {
+  display: grid;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.comment-field li span {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.comment-field li[aria-selected='true'] {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.comments-panel {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 8px 12px 16px;
+  overflow-y: auto;
+}
+
+.comments-panel ul,
+.mentions ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comments-panel li button,
+.mentions li button {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  text-align: left;
+}
+
+.comments-panel li span,
+.mentions li span {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.comments-panel li p,
+.mentions li p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
+.mentions > button {
+  position: relative;
+  padding: 5px 8px;
+}
+
+.mentions > button svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+}
+
+.mentions .count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #c8102e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.mentions .popover {
+  right: 0;
+  left: auto;
+  width: 340px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.mentions .see-all {
+  margin-bottom: 8px;
+}
+
+.mentions li .new {
+  border-left: 4px solid var(--primary);
+}
+
+.comments-panel button,
+.comment-card header > button:not(.icon),
+.comment-field button {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.comments-panel button.primary,
+.comment-field button.primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
+.comment-field button.primary:disabled {
+  opacity: 0.5;
+}
+
+.comments-panel li button[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: inherit;
+}
+
+.comment-field textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+}

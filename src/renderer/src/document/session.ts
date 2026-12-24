@@ -7,6 +7,9 @@ import type { FromServer } from '../live/messages'
 import { emptyScene, type Scene } from '../scene/model'
 import { defaultSettings } from '../scene/settings'
 import { refusalIn } from '../scene/marking'
+import { boundsOf } from '../scene/geometry'
+import { drawablesIn } from '../scene/tree'
+import { anchorAt, Comments } from './comments'
 import { getServer, refreshServer } from './server'
 import { decodeDrawing, encodeDrawing, UnreadableFileError } from './drva'
 
@@ -28,6 +31,7 @@ export interface SessionState {
   readonly message: string | null
   /** The connection to a shared drawing. */
   readonly live: LiveDrawing | null
+  readonly comments: Comments | null
 }
 
 const autosaveDelay = 1500
@@ -43,7 +47,7 @@ const failed = (error: unknown) => ({ status: 'failed' as const, message: String
 
 /** Opens, saves and autosaves the drawing in the editor. */
 export class DocumentSession {
-  private state: SessionState = { location: null, status: 'saved', error: null, message: null, live: null }
+  private state: SessionState = { location: null, status: 'saved', error: null, message: null, live: null, comments: null }
   private savedScene: Scene = emptyScene
   private lastSeen: Scene = emptyScene
   private timer: ReturnType<typeof setTimeout> | undefined
@@ -167,7 +171,7 @@ export class DocumentSession {
       if ('shared' in location && !saved) this.showLiveStatus()
       if ('shared' in location && saved) {
         this.closeLive()
-        this.set({ live: null, error: null })
+        this.set({ live: null, comments: null, error: null })
         this.editor.load(this.editor.getState().scene)
       }
       if (saved && 'draftId' in location) await this.api.removeDraft(location.draftId, false)
@@ -300,7 +304,7 @@ export class DocumentSession {
   }
 
   /** Returns why it couldn't be opened, if so. */
-  async openShared(id: string): Promise<string | null> {
+  async openShared(id: string, thread: string | null = null): Promise<string | null> {
     if (!(await this.leave())) return this.state.error
     const { server } = this.api
     const link: Link = {
@@ -318,6 +322,7 @@ export class DocumentSession {
         this.editor.setLimits(this.limitsOf(live))
       },
       onStatus: () => this.showLiveStatus(),
+      onComments: () => void this.state.comments?.refresh(),
       onRefused: (message) => this.set({ error: `Your last change was taken back. ${message}` }),
       onEnded: (message) => void this.endShared(message)
     })
@@ -329,7 +334,19 @@ export class DocumentSession {
       return problem
     }
     this.show({ shared: live.info }, live.scene, live)
+    await this.state.comments?.refresh()
+    if (thread && this.live === live) this.state.comments?.open(thread)
     return null
+  }
+
+  /** Starts a comment on what's selected, or lets the user click where it should go. */
+  comment(): void {
+    const { comments } = this.state
+    const { scene, selection } = this.editor.getState()
+    const [element] = drawablesIn(scene, selection.slice(0, 1))
+    if (!element) return comments?.choosePlace()
+    const { x, y, width } = boundsOf(element)
+    comments?.start(anchorAt(scene, element.id, { x: x + width, y }))
   }
 
   /** After signing in again. */
@@ -431,7 +448,7 @@ export class DocumentSession {
     this.closeLive(live)
     this.savedScene = scene
     this.lastSeen = scene
-    this.set({ location, status: 'saved', error: null, live })
+    this.set({ location, status: 'saved', error: null, live, comments: live && new Comments(live.info.id, this.api.server) })
     if (live) this.editor.load(live.scene, this.limitsOf(live), live)
     else this.editor.load(scene)
   }

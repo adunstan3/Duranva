@@ -22,6 +22,8 @@ export interface Listener {
   onInfo(info: DrawingInfo): void
   /** Whether everything is stored, and whether the server can be reached. */
   onStatus(): void
+  /** There may be new ones. */
+  onComments(): void
   onRefused(message: string): void
   onEnded(message: string): void
 }
@@ -212,6 +214,8 @@ export class LiveDrawing implements History {
       case 'info':
         this.info = message.info
         return this.listener.onInfo(message.info)
+      case 'comments':
+        return this.listener.onComments()
       case 'joined':
         return this.setPeople([...this.people, message.participant])
       case 'left':
@@ -249,6 +253,7 @@ export class LiveDrawing implements History {
     } else {
       this.rebase()
       this.listener.onInfo(info)
+      this.listener.onComments()
     }
     this.sendPresence()
     void this.sendPending()

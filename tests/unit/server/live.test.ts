@@ -59,10 +59,12 @@ async function join(person: string, id: string) {
   }
   const editor = new Editor()
   const said: string[] = []
+  const heard = { count: 0 }
   const live = new LiveDrawing(id, link, {
     onScene: (scene) => editor.receive(scene),
     onInfo: ({ role }) => editor.setLimits({ isReadOnly: role === 'viewer', accepted: live.accepted }),
     onStatus: () => {},
+    onComments: () => heard.count++,
     onRefused: (message) => said.push(message),
     onEnded: (message) => said.push(message)
   })
@@ -73,7 +75,7 @@ async function join(person: string, id: string) {
     isCut = value
     if (value) for (const socket of sockets.values()) socket.terminate()
   }
-  return { live, editor, said, problem, cut, scene: () => editor.getState().scene }
+  return { live, editor, said, heard, problem, cut, scene: () => editor.getState().scene }
 }
 
 const until = async (check: () => boolean, what = 'it') => {
@@ -351,4 +353,19 @@ it('keeps the pictures of a version until it is deleted', async () => {
   const versions = (await send('GET', `${at}/versions`)).body as VersionInfo[]
   for (const version of versions) expect((await send('DELETE', `${at}/versions/${version.id}`)).status).toBe(204)
   expect(await pictures()).toBe(0)
+})
+
+it('keeps a comment where its element was', async () => {
+  const id = await shared()
+  const [alice, bob] = [await join('alice', id), await join('bob', id)]
+  alice.editor.addShape('ellipse', { x: 100, y: 1000, width: 200, height: 100 })
+  const [ellipse] = alice.editor.getState().selection
+  await quiet(alice, bob)
+  const at = `/drawings/${id}/comments`
+  const { send } = server.as('bob')
+  await send('POST', at, { text: 'Too big', anchor: { element: ellipse, x: 0.5, y: 1, fallback: { x: 0, y: 0 } } })
+  await until(() => alice.heard.count === 1 && bob.heard.count === 1, 'Hearing about it')
+  alice.editor.deleteSelection()
+  await until(() => bob.heard.count === 2, 'Hearing that it moved')
+  expect((await send('GET', at)).body).toMatchObject([{ anchor: { element: ellipse, fallback: { x: 200, y: 1100 } } }])
 })

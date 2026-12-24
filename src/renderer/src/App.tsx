@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { LivePeople } from './canvas/LivePeople'
+import { CommentPins } from './comments/CommentPins'
 import { followAddress } from './document/address'
 import { refreshServer } from './document/server'
 import { DocumentSession } from './document/session'
@@ -100,12 +101,13 @@ function Workspace() {
             <PanelButtons panel={panel} onChange={setPanel} />
             {!limits.isReadOnly && <Toolbar />}
           </div>
-          {panel && <SidePanel panel={panel} onClose={() => setPanel(null)} onMenu={setMenu} />}
+          {panel && (panel !== 'comments' || state.comments) && <SidePanel panel={panel} onClose={() => setPanel(null)} onMenu={setMenu} />}
           <main className="workspace" aria-label="Canvas">
             <MarkingStrip canChange={!limits.isReadOnly} />
             <div className="canvas-area">
               <Canvas onMenu={setMenu} />
               {state.live && <LivePeople live={state.live} />}
+              {state.live && state.comments && <CommentPins key={state.comments.drawing} comments={state.comments} isOwner={state.live.info.role === 'owner'} />}
               {!limits.isReadOnly && <PropertyBar />}
               {map && <OverviewMap />}
               <ZoomIndicator zoom={camera.zoom} />

@@ -3,6 +3,7 @@ import type { DrawingInfo, FolderInfo, Member, Role, SharedKind, VersionInfo } f
 import { detectType, isAssetId } from '../src/renderer/src/document/assets'
 import { encodeDrawing } from '../src/renderer/src/document/drva'
 import { documentOf, picturesOf, sceneOfDocument, type LiveDocument } from '../src/renderer/src/live/change'
+import type { Bounds } from '../src/renderer/src/scene/geometry'
 import { parseSettings } from '../src/renderer/src/scene/settings'
 import { parseElements } from '../src/renderer/src/scene/validate'
 import { sceneOf } from '../src/renderer/src/scene/versions'
@@ -26,6 +27,9 @@ export interface Snapshot {
   readonly time: Date
   readonly person: string
 }
+
+/** Where an element was when it was removed. */
+export type Gone = Bounds & { readonly element: string }
 
 export interface Stored extends Snapshot {
   /** When a version was last kept, and of which revision. */
@@ -164,10 +168,18 @@ export class Drawings {
   }
 
   /** Together with how it was at times worth going back to. */
-  saveLive(id: string, { document, revision, person }: Omit<Snapshot, 'time'>, versions: readonly Snapshot[]): Promise<void> {
+  saveLive(id: string, { document, revision, person }: Omit<Snapshot, 'time'>, versions: readonly Snapshot[], gone: readonly Gone[]): Promise<void> {
     return this.database.transaction(async (change) => {
       for (const version of versions) await this.keep(change, id, { ...version, name: null, isAutomatic: true })
       await change.query('UPDATE drawings SET document = $2, marking = $3, revision = $4, changed_at = now(), changed_by = $5 WHERE id = $1', [id, JSON.stringify(document), markingTextOf(document), revision, person])
+      if (gone.length === 0) return
+      // Comments on something that's gone stay where it was.
+      await change.query(
+        `UPDATE comments c SET fallback_x = g.x + c.x * g.width, fallback_y = g.y + c.y * g.height
+         FROM jsonb_to_recordset($2::jsonb) AS g(element text, x float8, y float8, width float8, height float8)
+         WHERE c.drawing_id = $1 AND c.element_id = g.element`,
+        [id, JSON.stringify(gone)]
+      )
     })
   }
 
@@ -413,7 +425,7 @@ export class Drawings {
   }
 
   /** Finds a drawing if the person may do this with it. Others wait until the change is done. */
-  private async drawing(change: Change, person: Person, id: string, needed: Role, isDeleted = false): Promise<DrawingRow> {
+  async drawing(change: Change, person: Person, id: string, needed: Role, isDeleted = false): Promise<DrawingRow> {
     await change.query('SELECT 1 FROM drawings WHERE id = $1 FOR UPDATE', [id])
     const { rows } = await change.query<DrawingRow>(`SELECT ${drawingColumns} FROM ${drawingTables} WHERE d.id = $1 AND a.person_id = $2`, [id, person.id])
     const row = rows[0]
