@@ -13,7 +13,10 @@ test('starts new drawings from a saved template', async ({ page }, testInfo) => 
   await expect(page.getByText('with your templates')).toBeVisible()
   // A template isn't something to add to a drawing.
   await page.getByRole('button', { name: 'Library', exact: true }).click()
-  await expect(page.locator('.own-tile')).toHaveCount(0)
+  const own = page.locator('details', { has: page.getByText('My library', { exact: true }) })
+  await expect(own).toBeVisible()
+  await expect(own.locator('.own-tile')).toHaveCount(0)
+  await expect(page.getByRole('complementary', { name: 'Library' }).getByRole('button', { name: 'Briefing' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Your files' }).click()
   await page.screenshot({ path: testInfo.outputPath('home.png') })
