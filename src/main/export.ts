@@ -5,7 +5,7 @@ import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { channels, type ExportFile, type ExportResult, type ExportType } from '../shared/api'
 import { explain, markedPath, startingFolder, writeSafely } from './files'
 
-const typeNames: Record<ExportType, string> = { png: 'PNG image', pdf: 'PDF document', svg: 'SVG drawing', pptx: 'PowerPoint presentation', tex: 'LaTeX file', drvapack: 'Duranva library pack', zip: 'Feedback report' }
+const typeNames: Record<ExportType, string> = { drva: 'Duranva drawing', png: 'PNG image', pdf: 'PDF document', svg: 'SVG drawing', pptx: 'PowerPoint presentation', tex: 'LaTeX file', drvapack: 'Duranva library pack', zip: 'Feedback report' }
 
 /** Removes characters that Windows doesn't allow in file names. */
 const safeName = (name: string) =>
@@ -22,7 +22,7 @@ async function chooseFile(window: BrowserWindow, name: string, type: ExportType,
 }
 
 /** Finds a name that isn't taken, so exporting several pages never replaces anything. */
-export async function freePath(folder: string, name: string, type: ExportType | 'drva', taken = new Set<string>()): Promise<string> {
+export async function freePath(folder: string, name: string, type: ExportType, taken = new Set<string>()): Promise<string> {
   for (let i = 1; ; i++) {
     const path = join(folder, `${safeName(name)}${i > 1 ? ` (${i})` : ''}.${type}`)
     const exists = await stat(path).then(() => true, () => false)

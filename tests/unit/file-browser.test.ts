@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { changedInside, foldersAround, foldersInOwnOrder, formatDay, inOwnOrder, isAboveCui, markingInside, nextOrder, ownerOf, pathOf, placedBeside, sortableDrawing, sortBy, type Column } from '../../src/renderer/src/panels/files/items'
-import { markInName } from '../../src/shared/fileNames'
+import { changedInside, commonActions, foldersAround, foldersInOwnOrder, formatDay, innermostFirst, inOwnOrder, isAboveCui, markingInside, nextOrder, outermost, ownerOf, pathOf, placedBeside, selectionAfter, sortableDrawing, sortBy, type Column, type FileItem, type Shared } from '../../src/renderer/src/panels/files/items'
+import { copyName, markInName } from '../../src/shared/fileNames'
 import type { DrawingInfo, FolderInfo } from '../../src/shared/sharing'
 
 const drawing = (name: string, place: number | null) => ({ id: name, name, place }) as DrawingInfo
@@ -41,9 +41,10 @@ it('says who owns something', () => {
 })
 
 it('puts something above or below another, from the same list or elsewhere', () => {
-  expect(placedBeside(['a', 'b', 'c'], 'c', 'a', 'above')).toEqual(['c', 'a', 'b'])
-  expect(placedBeside(['a', 'b', 'c'], 'a', 'b', 'below')).toEqual(['b', 'a', 'c'])
-  expect(placedBeside(['a', 'b'], 'x', 'b', 'below')).toEqual(['a', 'b', 'x'])
+  expect(placedBeside(['a', 'b', 'c'], ['c'], 'a', 'above')).toEqual(['c', 'a', 'b'])
+  expect(placedBeside(['a', 'b', 'c'], ['a'], 'b', 'below')).toEqual(['b', 'a', 'c'])
+  expect(placedBeside(['a', 'b'], ['x'], 'b', 'below')).toEqual(['a', 'b', 'x'])
+  expect(placedBeside(['a', 'b', 'c', 'd'], ['a', 'c'], 'd', 'below')).toEqual(['b', 'd', 'a', 'c'])
 })
 
 it('knows what is around a folder, even if something is wrong', () => {
@@ -80,4 +81,45 @@ it('points out what is above CUI', () => {
   expect(['UNCLASSIFIED', 'CUI', 'SECRET', 'SECRET//NOFORN'].map(isAboveCui)).toEqual([false, false, true, true])
   expect(isAboveCui(null)).toBe(false)
   expect(['Plan', 'Plan (CUI)', 'Plan (SECRET)', 'Plan (TOP SECRET-SI) (2)', 'Plan (SECRETARY)'].map(markInName)).toEqual([null, null, 'SECRET', 'TOP SECRET-SI', null])
+})
+
+it('selects one, several apart, or everything between two', () => {
+  const all = ['a', 'b', 'c', 'd', 'e']
+  const [plain, ctrl, shift, both] = [[false, false], [true, false], [false, true], [true, true]].map(([ctrlKey, shiftKey]) => ({ ctrlKey: ctrlKey!, shiftKey: shiftKey! }))
+  expect(selectionAfter(all, ['a', 'b'], 'a', 'd', plain!)).toEqual(['d'])
+  expect(selectionAfter(all, ['a'], 'a', 'd', ctrl!)).toEqual(['a', 'd'])
+  expect(selectionAfter(all, ['a', 'd'], 'a', 'a', ctrl!)).toEqual(['d'])
+  expect(selectionAfter(all, ['b'], 'b', 'd', shift!)).toEqual(['b', 'c', 'd'])
+  expect(selectionAfter(all, ['d'], 'd', 'b', shift!)).toEqual(['b', 'c', 'd'])
+  expect(selectionAfter(all, ['a', 'c'], 'c', 'd', both!)).toEqual(['a', 'c', 'd'])
+  // Without a start, or if that's gone.
+  expect(selectionAfter(all, [], null, 'c', shift!)).toEqual(['c'])
+  expect(selectionAfter(all, ['x'], 'x', 'c', shift!)).toEqual(['c'])
+})
+
+it('only offers what can be done with everything that is selected', () => {
+  const done: string[] = []
+  const [remove, move] = [(items: readonly FileItem[]) => void done.push(items.map(({ key }) => key).join()), () => {}]
+  const item = (key: string, ...actions: FileItem['actions'][number][]): FileItem => ({ key, name: key, actions })
+  const [run, a, b] = [() => {}, 'a', 'b']
+  const items = [item(a, { label: 'People', run }, { label: 'Move', run, runAll: move }, { label: 'Delete', run, runAll: remove }), item(b, { label: 'People', run }, { label: 'Delete', run, runAll: remove })]
+  const actions = commonActions(items)
+  expect(actions.map(({ label }) => label)).toEqual(['Delete'])
+  actions[0]!.run()
+  expect(done).toEqual(['a,b'])
+  // The same word for something else, such as a draft.
+  expect(commonActions([items[0]!, item('c', { label: 'Delete', run, runAll: () => {} })])).toEqual([])
+})
+
+it('moves folders with what is in them, and empties them before they go', () => {
+  const folders = [folder('Project'), folder('Photos', 'Project'), folder('Other')]
+  const inFolder = (name: string, place: string | null): Shared => ({ kind: 'drawing', info: { ...drawing(name, null), folder: place } })
+  const some: Shared[] = [{ kind: 'folder', info: folders[0]! }, { kind: 'folder', info: folders[1]! }, inFolder('pier', 'Photos'), inFolder('loose', null)]
+  const ids = (all: readonly Shared[]) => all.map(({ info }) => info.id)
+  expect(ids(outermost(some, folders))).toEqual(['Project', 'loose'])
+  expect(ids(innermostFirst(some, folders))).toEqual(['pier', 'loose', 'Photos', 'Project'])
+})
+
+it('names copies, with the classification at the end', () => {
+  expect([copyName('Plan', 1), copyName('Plan', 2), copyName('Plan (SECRET)', 1), copyName('Plan (SECRET)', 3)]).toEqual(['Plan copy', 'Plan copy 2', 'Plan copy (SECRET)', 'Plan copy 3 (SECRET)'])
 })

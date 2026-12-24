@@ -1,4 +1,4 @@
-import type { DuranvaApi, FileInfo, SaveRequest, SaveResult } from '../../../shared/api'
+import type { ExportFile, DuranvaApi, FileInfo, SaveRequest, SaveResult } from '../../../shared/api'
 import { fileMark, markedName } from '../../../shared/fileNames'
 import type { DrawingInfo } from '../../../shared/sharing'
 import type { Editor, Limits } from '../editor/editor'
@@ -192,6 +192,19 @@ export class DocumentSession {
     const mark = fileMark(marking)
     const result = await this.write({ path: null, suggestedName: markedName(name.replace(/[\\/:*?"<>|]/g, '-'), mark), mark, data: answer.value })
     if (result.status === 'saved') this.tell(this.api.isWebsite ? `A copy was downloaded as “${result.file.name}”.` : `A copy is now in the file “${result.file.name}”.`)
+    else if (result.status === 'failed') this.report(new Error(result.message))
+  }
+
+  /** Saves copies of several shared drawings, in a folder or as one packed file. `mark` is their highest classification. */
+  async downloadAll(drawings: readonly Pick<DrawingInfo, 'id' | 'name' | 'marking'>[], mark: string | null): Promise<void> {
+    const files: ExportFile[] = []
+    for (const { id, name, marking } of drawings) {
+      const answer = await this.api.server.downloadDrawing(id)
+      if (!answer.ok) return this.report(new Error(`“${name}” couldn't be downloaded, so nothing was saved. ${answer.message}`))
+      files.push({ name: markedName(name, fileMark(marking)), data: answer.value })
+    }
+    const result = await this.api.exportFiles('drva', files, fileMark(mark ?? undefined))
+    if (result.status === 'done') this.tell(this.api.isWebsite ? `${files.length} drawings were downloaded together as “${result.path}”.` : `${files.length} copies are now in “${result.path}”.`)
     else if (result.status === 'failed') this.report(new Error(result.message))
   }
 

@@ -29,6 +29,7 @@ interface Props {
 export function FileRow({ item, icon = 'drawing', place, owner, marking = null, person, changed, note, title, start, drag }: Props) {
   const { selected, renaming, select, startRenaming, openMenu } = useFiles()
   const { key, name } = item
+  const isSelected = selected.includes(key)
   const isRenaming = renaming === key
   const { className = '', ...handlers } = drag ?? {}
   const finish = (value: string) => {
@@ -73,10 +74,11 @@ export function FileRow({ item, icon = 'drawing', place, owner, marking = null, 
     <div
       {...handlers}
       draggable={drag?.draggable && !isRenaming}
-      className={`file-row ${place === undefined ? '' : 'with-place '}${owner === undefined ? '' : 'with-owner '}${className}${selected === key ? ' selected' : ''}${isAboveCui(marking) ? ' above-cui' : ''}`}
+      className={`file-row ${place === undefined ? '' : 'with-place '}${owner === undefined ? '' : 'with-owner '}${className}${isSelected ? ' selected' : ''}${isAboveCui(marking) ? ' above-cui' : ''}`}
       onContextMenu={(event) => {
         event.preventDefault()
-        select(key)
+        // One of several keeps them all selected, so that the menu is about all of them.
+        if (!isSelected) select(key)
         openMenu(item, { x: event.clientX, y: event.clientY })
       }}
     >
@@ -87,15 +89,15 @@ export function FileRow({ item, icon = 'drawing', place, owner, marking = null, 
         <button
           type="button"
           className="file"
-          aria-pressed={selected === key}
+          aria-pressed={isSelected}
           title={title}
-          onClick={() => select(key)}
+          onClick={(event) => select(key, { ctrlKey: event.ctrlKey || event.metaKey, shiftKey: event.shiftKey })}
           data-key={key}
           onKeyDown={(event) => {
             if (event.key === 'F2' && item.rename) startRenaming(key)
             if (event.key !== 'Enter') return
             event.preventDefault()
-            item.open()
+            item.open?.()
           }}
         >
           {cells}

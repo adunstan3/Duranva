@@ -21,7 +21,7 @@ export interface AgentState extends AgentSettings {
   readonly problem: string | null
 }
 
-export type AgentFileType = Exclude<ExportType, 'tex' | 'drvapack' | 'zip'> | 'drva'
+export type AgentFileType = Exclude<ExportType, 'tex' | 'drvapack' | 'zip'>
 
 /** One message of the Model Context Protocol, which is JSON-RPC. */
 export interface AgentMessage {

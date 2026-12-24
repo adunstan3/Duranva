@@ -117,11 +117,13 @@ test('the page cannot reach files the user has not chosen', async ({ page, folde
     async (path) => [
       await window.duranva.openFile(path),
       await window.duranva.saveFile({ path, suggestedName: 'x', data: new Uint8Array([1]) }),
+      await window.duranva.duplicateFile(path),
       await window.duranva.readDraft('../../secret').catch(() => 'refused')
     ],
     secret
   )
   expect(results).toEqual([
+    expect.objectContaining({ status: 'failed' }),
     expect.objectContaining({ status: 'failed' }),
     expect.objectContaining({ status: 'failed' }),
     'refused'

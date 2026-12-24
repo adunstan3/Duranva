@@ -317,7 +317,7 @@ test('team folders share everything in them, and deleted drawings come back', as
   await page.getByRole('textbox', { name: 'Folder name' }).fill('Antennas')
   await page.keyboard.press('Enter')
   await fileRow(page, 'Antennas').click()
-  await page.getByRole('button', { name: 'People' }).click()
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
   await invite(page, 'Bob Baker', 'editor')
   await closeDialog(page)
 
@@ -338,7 +338,8 @@ test('team folders share everything in them, and deleted drawings come back', as
   await refresh(bob.page)
   await expect(bob.page.getByRole('region', { name: 'Folder Antennas' })).not.toContainText('Mast')
   await openTab(page, 'Deleted')
-  await page.getByRole('button', { name: 'Restore Mast' }).click()
+  await fileRow(page, 'Mast').click()
+  await page.getByRole('button', { name: 'Restore' }).click()
   await openTab(page, 'Home')
   await expect(page.getByRole('region', { name: 'Folder Antennas' })).toContainText('Mast')
 })

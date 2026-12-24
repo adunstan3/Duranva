@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DraftInfo, FileInfo } from '../../../shared/api'
-import { markInName } from '../../../shared/fileNames'
-import type { SharedKind } from '../../../shared/sharing'
+import { copyName, markInName } from '../../../shared/fileNames'
+import type { Answer, DrawingInfo, SharedKind } from '../../../shared/sharing'
 import { useServer } from '../document/server'
 import { useSession } from '../document/useSession'
 import { usePreferences } from '../editor/preferences'
@@ -11,9 +11,10 @@ import { Demo } from './Demo'
 import { Dialog } from './Dialog'
 import { ColumnHeadings } from './files/ColumnHeadings'
 import { FileRow } from './files/FileRow'
-import { allActions, FilesBar, type Tab } from './files/FilesBar'
-import { FilesContext, keyOfDrawing, keyOfFolder, pathOf, placedBeside, sortableDrawing, sortBy, type FileItem, type Order, type Shared } from './files/items'
+import { actionsOf, FilesBar, type Tab } from './files/FilesBar'
+import { FilesContext, highestText, innermostFirst, keyOfDrawing, keyOfFolder, outermost, pathOf, placedBeside, selectionAfter, sortableDrawing, sortBy, type FileItem, type Files, type Order, type Shared } from './files/items'
 import { MoveDialog } from './files/MoveDialog'
+import { ShareDialog } from './files/ShareDialog'
 import { useShared } from './files/useShared'
 import { ImportButton } from './ImportButton'
 import { Members } from './Members'
@@ -34,7 +35,8 @@ const last: { tab: Tab } = { tab: 'home' }
 
 type Open =
   | { readonly kind: 'people'; readonly of: SharedKind; readonly id: string }
-  | { readonly kind: 'move'; readonly item: Shared }
+  | { readonly kind: 'move'; readonly items: readonly Shared[] }
+  | { readonly kind: 'share'; readonly items: readonly Shared[] }
   /** Inside a folder, or at the top. */
   | { readonly kind: 'new folder'; readonly parent: string | null }
 
@@ -53,13 +55,25 @@ export function HomeScreen() {
   const shared = useShared()
   const { drawings, folders, run } = shared
   const groups = useGroups()
-  const [selected, select] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<readonly string[]>([])
+  /** Where a selection with Shift starts. */
+  const anchor = useRef<string | null>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const select: Files['select'] = (key, keys = { ctrlKey: false, shiftKey: false }) => {
+    const all = [...(list.current?.querySelectorAll<HTMLElement>('button.file') ?? [])].flatMap(({ dataset }) => dataset.key ?? [])
+    setChosen(selectionAfter(all, selected.map((item) => item.key), anchor.current, key, keys))
+    if (!keys.shiftKey || !anchor.current || !all.includes(anchor.current)) anchor.current = key
+  }
+  const clearSelection = () => {
+    setChosen([])
+    anchor.current = null
+  }
   const clicked = useRef<string | null>(null)
   const [renaming, startRenaming] = useState<string | null>(null)
-  const [menu, setMenu] = useState<{ item: FileItem; position: MenuPosition } | null>(null)
+  const [menu, setMenu] = useState<{ items: readonly FileItem[]; position: MenuPosition } | null>(null)
   const [search, setSearch] = useState('')
   const [order, setOrder] = useState(readOrder)
-  const [dragged, setDragged] = useState<Shared | null>(null)
+  const [dragged, setDragged] = useState<readonly Shared[]>([])
   const [open, setOpen] = useState<Open | null>(null)
   const chooseOrder = (next: Order | null) => {
     setOrder(next)
@@ -73,74 +87,147 @@ export function HomeScreen() {
     last.tab = next
     setTab(next)
     setSearch('')
-    select(null)
+    clearSelection()
   }
 
-  const move = async (item: Shared, { folder, beside }: Drop) => {
-    const { id, name, role } = item.info
-    const now = item.kind === 'drawing' ? item.info.folder : item.info.parent
-    const isElsewhere = folder !== now && (folder !== null || folders.some((each) => each.id === now))
-    if (isElsewhere && role !== 'owner') return session.tell(`Only an owner of “${name}” can move it to another place.`)
+  const placeOf = ({ kind, info }: Shared) => (kind === 'drawing' ? info.folder : info.parent)
+  const move = async (some: readonly Shared[], { folder, beside }: Drop) => {
+    const moved = outermost(some, folders)
+    const elsewhere = moved.filter((item) => folder !== placeOf(item) && (folder !== null || folders.some(({ id }) => id === placeOf(item))))
+    const locked = elsewhere.find(({ info }) => info.role !== 'owner')
+    if (locked) return session.tell(`Only an owner of “${locked.info.name}” can move it to another place.`)
     const isDone = await run(
-      ...(isElsewhere ? [() => (item.kind === 'drawing' ? api.moveDrawing(id, folder) : api.moveFolder(id, folder))] : []),
-      ...(beside ? [() => api.arrange(placedBeside(beside.all, id, beside.id, beside.side))] : [])
+      ...elsewhere.map(({ kind, info }) => () => (kind === 'drawing' ? api.moveDrawing(info.id, folder) : api.moveFolder(info.id, folder))),
+      ...(beside ? [() => api.arrange(placedBeside(beside.all, moved.map(({ info }) => info.id), beside.id, beside.side))] : [])
     )
     if (!isDone) return
     // Otherwise it would jump back to where it was.
     if (beside) chooseOrder(null)
-    if (isElsewhere) session.tell(folder ? `“${name}” is now in “${folders.find((each) => each.id === folder)?.name}”. The people of that folder can open it.` : `“${name}” is no longer in a folder.`)
+    const [first] = elsewhere
+    if (!first) return
+    const [what, are, their] = elsewhere.length === 1 ? [`“${first.info.name}”`, 'is', 'a folder'] : [`${elsewhere.length} items`, 'are', 'folders']
+    session.tell(folder ? `${what} ${are} now in “${folders.find((each) => each.id === folder)?.name}”. The people of that folder can open ${elsewhere.length === 1 ? 'it' : 'them'}.` : `${what} ${are} no longer in ${their}.`)
   }
 
   const present = drawings.filter(({ deletedAt }) => !deletedAt)
   const isLong = present.length > fewDrawings
+  const sharedOf = (some: readonly FileItem[]) => some.flatMap((item) => item.shared ?? [])
+  const drawingsOf = (some: readonly FileItem[]) => sharedOf(some).flatMap((item) => (item.kind === 'drawing' ? [item.info] : []))
+
+  /** A copy of one's own, in the same folder if that's possible. */
+  const duplicate = (some: readonly DrawingInfo[]) => {
+    const names = new Set(present.map(({ name }) => name))
+    return run(
+      ...some.map(({ id, name, folder }) => async () => {
+        const file = await api.downloadDrawing(id)
+        if (!file.ok) return file
+        let number = 1
+        while (names.has(copyName(name, number))) number++
+        const free = copyName(name, number)
+        names.add(free)
+        const canAdd = folders.some((each) => each.id === folder && each.role !== 'viewer')
+        return api.createDrawing(free, file.value, canAdd ? folder : null)
+      })
+    )
+  }
+  const duplicateFiles = async (paths: readonly string[]) => {
+    for (const path of paths) {
+      const result = await window.duranva.duplicateFile(path)
+      if (result.status === 'failed') session.report(new Error(result.message))
+    }
+    refresh()
+  }
+  // What can be done to several at once. Things go together if they have the same one of these.
+  const bulk = {
+    share: (some: readonly FileItem[]) => setOpen({ kind: 'share', items: sharedOf(some) }),
+    download: (some: readonly FileItem[]) => void session.downloadAll(drawingsOf(some), highestText(drawingsOf(some).map(({ marking }) => marking), classifications)),
+    duplicate: (some: readonly FileItem[]) => void duplicate(drawingsOf(some)),
+    move: (some: readonly FileItem[]) => setOpen({ kind: 'move', items: outermost(sharedOf(some), folders) }),
+    remove: (some: readonly FileItem[]) => void run(...innermostFirst(sharedOf(some), folders).map(({ kind, info }) => () => (kind === 'drawing' ? api.removeDrawing(info.id) : api.removeFolder(info.id)))),
+    restore: (some: readonly FileItem[]) => void run(...drawingsOf(some).map(({ id }) => () => api.restoreDrawing(id))),
+    duplicateFiles: (some: readonly FileItem[]) => void duplicateFiles(some.flatMap(({ path }) => path ?? [])),
+    forget: async (some: readonly FileItem[]) => {
+      for (const { path } of some) if (path) await window.duranva.forgetRecent(path)
+      refresh()
+    },
+    removeDrafts: async (some: readonly FileItem[]) => {
+      for (const { draft } of some) if (draft) await window.duranva.removeDraft(draft, true)
+      refresh()
+    }
+  }
+
   const itemOf = (item: Shared): FileItem => {
     const { id, name, role } = item.info
     const [canEdit, isOwner] = [role !== 'viewer', role === 'owner']
-    const people = { label: 'People', title: 'See who can use it', run: () => setOpen({ kind: 'people', of: item.kind, id }) }
-    const moving = isOwner ? [{ label: 'Move', title: 'Put it in a folder, or take it out', run: () => setOpen({ kind: 'move', item }) }] : []
+    const openPeople = () => setOpen({ kind: 'people', of: item.kind, id })
+    const people = isOwner ? { label: 'Share', title: 'Add people, or change what they can do', run: openPeople, runAll: bulk.share } : { label: 'People', title: 'See who can use it', run: openPeople }
+    const moving = isOwner ? [{ label: 'Move', title: 'Put it in a folder, or take it out', run: () => setOpen({ kind: 'move', items: [item] }), runAll: bulk.move }] : []
+    const removing = (title: string, remove: () => Promise<Answer<null>>) => (isOwner ? [{ label: 'Delete', title, run: () => void run(remove), runAll: bulk.remove }] : [])
     if (item.kind === 'drawing') {
       return {
         key: keyOfDrawing(id),
         name,
+        shared: item,
         open: () => void session.openShared(id),
         rename: canEdit ? (next) => void run(() => api.renameDrawing(id, next)) : undefined,
-        actions: [{ label: 'Download', title: 'Save a copy as a file', run: () => void session.download(item.info).then(refresh) }, people, ...moving, ...(isOwner ? [{ label: 'Delete', title: 'It can be brought back for 30 days.', run: () => void run(() => api.removeDrawing(id)) }] : [])]
+        actions: [
+          people,
+          { label: 'Download', title: 'Save a copy as a file', run: () => void session.download(item.info).then(refresh), runAll: bulk.download },
+          { label: 'Duplicate', title: 'Make a copy of your own on the server', run: () => void duplicate([item.info]), runAll: bulk.duplicate },
+          ...moving,
+          ...removing('It can be brought back for 30 days.', () => api.removeDrawing(id))
+        ]
       }
     }
     return {
       key: keyOfFolder(id),
       name,
+      shared: item,
       open: () => groups.toggle(id, !isLong),
       rename: isOwner ? (next) => void run(() => api.renameFolder(id, next)) : undefined,
       actions: [
         ...(canEdit ? [{ label: 'New folder inside', run: () => setOpen({ kind: 'new folder', parent: id }) }] : []),
         people,
         ...moving,
-        ...(isOwner ? [{ label: 'Delete', title: 'Only an empty folder can be deleted.', run: () => void run(() => api.removeFolder(id)) }] : [])
+        ...removing('Only an empty folder can be deleted.', () => api.removeFolder(id))
       ]
     }
   }
+  const itemOfDeleted = (info: DrawingInfo): FileItem => ({
+    key: keyOfDrawing(info.id),
+    name: info.name,
+    shared: { kind: 'drawing', info },
+    actions: [{ label: 'Restore', title: 'Put it back where it was', run: () => void run(() => api.restoreDrawing(info.id)), runAll: bulk.restore }]
+  })
   const itemOfFile = ({ path, name }: FileInfo): FileItem => ({
     key: `file ${path}`,
     name,
+    path,
     open: () => void session.open(path),
-    actions: [{ label: 'Remove from list', title: 'Take this off the list. The file stays where it is.', run: () => void window.duranva.forgetRecent(path).then(refresh) }]
+    actions: [
+      { label: 'Duplicate', title: 'Make a copy next to it', run: () => void duplicateFiles([path]), runAll: bulk.duplicateFiles },
+      { label: 'Remove from list', title: 'Take this off the list. The file stays where it is.', run: () => void window.duranva.forgetRecent(path).then(refresh), runAll: bulk.forget }
+    ]
   })
   const itemOfDraft = ({ id }: DraftInfo): FileItem => ({
     key: `draft ${id}`,
     name: 'Untitled',
+    draft: id,
     open: () => void session.openDraft(id),
-    actions: [{ label: 'Delete', title: isWebsite ? 'Delete this draft for good' : 'Move this draft to the Recycle Bin', run: () => void window.duranva.removeDraft(id, true).then(refresh) }]
+    // Not several at once where they would be gone for good.
+    actions: [{ label: 'Delete', title: isWebsite ? 'Delete this draft for good' : 'Move this draft to the Recycle Bin', run: () => void window.duranva.removeDraft(id, true).then(refresh), runAll: isWebsite ? undefined : bulk.removeDrafts }]
   })
 
   const items = [
     ...present.map((info) => itemOf({ kind: 'drawing', info })),
     ...folders.map((info) => itemOf({ kind: 'folder', info })),
+    ...drawings.filter(({ deletedAt }) => deletedAt).map(itemOfDeleted),
     ...(files?.recent.map(itemOfFile) ?? []),
     ...(files?.drafts.map(itemOfDraft) ?? [])
   ]
   const sortableFile = ({ name, modified }: FileInfo) => ({ name, owner: null, marking: markInName(name), changed: modified })
   const sortFiles = (some: readonly FileInfo[]) => (order ? sortBy(some, order, sortableFile, classifications) : some)
+  const selected = chosen.flatMap((key) => items.find((item) => item.key === key) ?? [])
   const recentRow = (file: FileInfo, owner?: string) => (
     <li key={file.path}>
       <FileRow item={itemOfFile(file)} title={file.path} owner={owner} marking={markInName(file.name)} place={file.path.replace(/[\\/][^\\/]*$/, '')} changed={file.modified} />
@@ -157,11 +244,10 @@ export function HomeScreen() {
   const managed = open?.kind === 'people' ? (open.of === 'folder' ? folders : drawings).find(({ id }) => id === open.id) : undefined
   const around = open?.kind === 'people' && open.of === 'folder' ? folders.find(({ id }) => id === folders.find((each) => each.id === open.id)?.parent) : undefined
   const close = () => setOpen(null)
-  const from = dragged && (dragged.kind === 'drawing' ? dragged.info.folder : dragged.info.parent)
-  const canComeOut = !!from && dragged?.info.role === 'owner' && folders.some(({ id }) => id === from)
+  const canComeOut = dragged.some((item) => folders.some(({ id }) => id === placeOf(item))) && dragged.every(({ info }) => info.role === 'owner')
 
   return (
-    <FilesContext value={{ selected, renaming, select, startRenaming, openMenu: (item, position) => setMenu({ item, position }) }}>
+    <FilesContext value={{ selected: chosen, renaming, select, startRenaming, openMenu: (item, position) => setMenu({ items: chosen.includes(item.key) ? selected : [item], position }) }}>
       <main
         className="home"
         aria-label="Home"
@@ -170,15 +256,15 @@ export function HomeScreen() {
           // The bar just grew, so the second click of a double click can be on something else.
           else if (clicked.current) event.stopPropagation()
         }}
-        onDoubleClickCapture={() => items.find(({ key }) => key === clicked.current)?.open()}
-        onClick={(event) => !(event.target as Element).closest('.file-row, .files-bar, dialog, .context-menu') && select(null)}
-        onKeyDown={(event) => event.key === 'Escape' && select(null)}
+        onDoubleClickCapture={() => items.find(({ key }) => key === clicked.current)?.open?.()}
+        onClick={(event) => !(event.target as Element).closest('.file-row, .files-bar, dialog, .context-menu') && clearSelection()}
+        onKeyDown={(event) => event.key === 'Escape' && clearSelection()}
       >
         {canStart && (
           <FilesBar
             search={search}
             onSearch={setSearch}
-            selected={items.find(({ key }) => key === selected) ?? null}
+            selected={selected}
             person={<SignedIn />}
             shown={tabs}
             tab={tab}
@@ -186,8 +272,8 @@ export function HomeScreen() {
             onTakeOut={
               canComeOut
                 ? () => {
-                    setDragged(null)
-                    void move(dragged!, { folder: null })
+                    setDragged([])
+                    void move(dragged, { folder: null })
                   }
                 : undefined
             }
@@ -214,7 +300,7 @@ export function HomeScreen() {
           </FilesBar>
         )}
 
-        <div className="home-files">
+        <div className="home-files" ref={list}>
           {canStart && words.length > 0 && (
             <section aria-label="Found files">
               <p role="status">{count === 0 ? 'Nothing found. Try fewer words.' : `${count} found`}</p>
@@ -274,16 +360,20 @@ export function HomeScreen() {
               isFromOthers={tab === 'shared'}
               itemOf={itemOf}
               dragged={dragged}
-              onDrag={setDragged}
+              onDrag={([one]) => {
+                // One of several takes the others along.
+                const together = sharedOf(selected)
+                setDragged(one && together.some(({ info }) => info.id === one.info.id) ? together : one ? [one] : [])
+              }}
               onDrop={(drop) => {
-                setDragged(null)
-                if (dragged) void move(dragged, drop)
+                setDragged([])
+                if (dragged.length > 0) void move(dragged, drop)
               }}
               groups={groups}
             />
           )}
 
-          {words.length === 0 && tab === 'deleted' && <DeletedDrawings shared={shared} />}
+          {words.length === 0 && tab === 'deleted' && <DeletedDrawings shared={shared} order={order} onOrder={chooseOrder} itemOf={itemOfDeleted} />}
 
           {words.length === 0 && tab === 'local' && files && (
             <section aria-label="Local files">
@@ -299,8 +389,8 @@ export function HomeScreen() {
       </main>
 
       {menu && (
-        <MenuAt position={menu.position} height={allActions(menu.item, startRenaming).length * 32 + 12} onClose={() => setMenu(null)}>
-          {allActions(menu.item, startRenaming).map(({ label, title, run }) => (
+        <MenuAt position={menu.position} height={actionsOf(menu.items, startRenaming).length * 32 + 12} onClose={() => setMenu(null)}>
+          {actionsOf(menu.items, startRenaming).map(({ label, title, run }) => (
             <button
               key={label}
               type="button"
@@ -318,12 +408,21 @@ export function HomeScreen() {
       )}
       {open?.kind === 'move' && (
         <MoveDialog
-          item={open.item}
+          items={open.items}
           folders={folders}
           onClose={close}
           onMove={(folder) => {
             close()
-            void move(open.item, { folder })
+            void move(open.items, { folder })
+          }}
+        />
+      )}
+      {open?.kind === 'share' && (
+        <ShareDialog
+          items={open.items}
+          onClose={() => {
+            close()
+            void shared.refresh()
           }}
         />
       )}

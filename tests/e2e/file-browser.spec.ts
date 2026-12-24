@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect } from './fixtures'
@@ -38,8 +39,8 @@ test('a click selects a file, and a double click opens it', async ({ enter }, te
   await create(page, 'Radar plan')
   await fileRow(page, 'Radar plan').click()
   await expect(fileRow(page, 'Radar plan')).toHaveAttribute('aria-pressed', 'true')
-  const selected = bar(page).getByRole('group', { name: 'Selected: Radar plan' })
-  await expect(selected.getByRole('button')).toHaveText(['Open', 'Rename', 'Download', 'People', 'Move', 'Delete'])
+  const selected = bar(page).getByRole('group', { name: 'Selected' })
+  await expect(selected.getByRole('button')).toHaveText(['Open', 'Rename', 'Share', 'Download', 'Duplicate', 'Move', 'Delete'])
   await expect(rowOf(page, 'Radar plan').locator('.cell').first()).toHaveText('me')
   // Who and when belong together, without the time or this year.
   await expect(rowOf(page, 'Radar plan').locator('.cell').last()).toHaveText(new RegExp(`^Alice Archer · (?!.*(${new Date().getFullYear()}|:)).+$`))
@@ -54,11 +55,12 @@ test('a click selects a file, and a double click opens it', async ({ enter }, te
   await expect(rowOf(page, 'Radar plan, north')).toBeVisible()
 
   await fileRow(page, 'Radar plan, north').click({ button: 'right' })
-  await expect(page.getByRole('menuitem')).toHaveText(['Open', 'Rename', 'Download', 'People', 'Move', 'Delete'])
+  await expect(page.getByRole('menuitem')).toHaveText(['Open', 'Rename', 'Share', 'Download', 'Duplicate', 'Move', 'Delete'])
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await expect(rowOf(page, 'Radar plan, north')).toHaveCount(0)
   await openTab(page, 'Deleted')
-  await page.getByRole('button', { name: 'Restore Radar plan, north' }).click()
+  await fileRow(page, 'Radar plan, north').click()
+  await selected.getByRole('button', { name: 'Restore' }).click()
   await openTab(page, 'Home')
   // The keyboard does the same.
   await fileRow(page, 'Radar plan, north').press('Enter')
@@ -199,9 +201,82 @@ test('places, columns, owners and downloads', async ({ enter, folder }, testInfo
   await openTab(page, 'Local files')
   await expect(rowOf(page, 'copy')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('local.png') })
+  await fileRow(page, 'copy').click()
+  await bar(page).getByRole('button', { name: 'Duplicate' }).click()
+  await expect(rowOf(page, 'copy copy')).toBeVisible()
+  expect(await countIn(join(folder, 'copy copy.drva'))).toBe(0)
   // Back from a drawing, it's still the same place.
   await fileRow(page, 'copy').dblclick()
   await expect(status(page)).toHaveText('Saved')
   await goHome(page)
   await expect(page.getByRole('tab', { name: 'Local files' })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('does things to several files at once', async ({ enter, folder }, testInfo) => {
+  test.slow()
+  const { app, page } = await enter('Alice Archer')
+  for (const name of ['One', 'Two', 'Three', 'Four']) await create(page, name)
+  await page.getByRole('button', { name: 'New folder' }).click()
+  await newFolder(page, 'Alpha')
+  await heading(page, 'Name').click()
+  await expect.poll(() => atTop(page)).toEqual(['Alpha', 'Four', 'One', 'Three', 'Two'])
+  const selected = bar(page).getByRole('group', { name: 'Selected' })
+  const act = (name: string) => selected.getByRole('button', { name }).click()
+
+  await fileRow(page, 'Four').click()
+  await expect(selected).toContainText('1 selected')
+  await fileRow(page, 'Three').click({ modifiers: ['Shift'] })
+  await expect(selected.getByRole('status')).toHaveText('3 selected')
+  await expect(selected.getByRole('button')).toHaveText(['Share', 'Download', 'Duplicate', 'Move', 'Delete'])
+  await fileRow(page, 'One').click({ modifiers: ['Control'] })
+  await expect(selected.getByRole('status')).toHaveText('2 selected')
+  await page.screenshot({ path: testInfo.outputPath('several.png') })
+
+  // Everyone gets both, and nobody loses anything.
+  await act('Share')
+  const dialog = page.getByRole('dialog', { name: 'Share 2 items' })
+  await dialog.getByRole('textbox', { name: 'Find people' }).fill('Bob')
+  await dialog.getByRole('button', { name: 'Share with Bob Baker' }).click()
+  await expect(dialog).toContainText('Bob Baker can now edit all 2.')
+  await dialog.getByRole('combobox').selectOption('viewer')
+  await dialog.getByRole('textbox', { name: 'Find people' }).fill('Bob')
+  await dialog.getByRole('button', { name: 'Share with Bob Baker' }).click()
+  await expect(dialog).toContainText('Bob Baker can already look at all 2.')
+  await page.screenshot({ path: testInfo.outputPath('sharing.png') })
+  await closeDialog(page)
+  const bob = await enter('Bob Baker')
+  await expect(rowOf(bob.page, 'Four')).toBeVisible()
+  await expect(rowOf(bob.page, 'Three')).toBeVisible()
+  await expect(rowOf(bob.page, 'One')).toHaveCount(0)
+  await expect(sharedIn(bob.page)).not.toContainText('View only')
+
+  await chooseFile(app, folder)
+  await act('Download')
+  await expect(page.getByText('2 copies are now in')).toBeVisible()
+  expect((await readdir(folder)).filter((name) => name.endsWith('.drva')).sort()).toEqual(['Four.drva', 'Three.drva'])
+
+  await act('Duplicate')
+  await expect.poll(() => drawingsAtTop(page)).toEqual(['Four', 'Four copy', 'One', 'Three', 'Three copy', 'Two'])
+
+  // Dragging one of them takes the others along.
+  await drag(page, 'Three', 'Alpha', 0.5)
+  await expect(page.getByText('2 items are now in “Alpha”')).toBeVisible()
+  await expect.poll(() => names(page, 'Folder Alpha')).toEqual(['Alpha', 'Four', 'Three'])
+
+  // A folder goes after what's in it.
+  await fileRow(page, 'Alpha').click()
+  await fileRow(page, 'Three').click({ modifiers: ['Shift'] })
+  await expect(selected.getByRole('status')).toHaveText('3 selected')
+  await expect(selected.getByRole('button')).toHaveText(['Share', 'Move', 'Delete'])
+  // The menu is about all of them as well.
+  await fileRow(page, 'Four').click({ button: 'right' })
+  await expect(page.getByRole('menuitem')).toHaveText(['Share', 'Move', 'Delete'])
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await expect.poll(() => atTop(page)).toEqual(['Four copy', 'One', 'Three copy', 'Two'])
+  await openTab(page, 'Deleted')
+  await fileRow(page, 'Four').click()
+  await fileRow(page, 'Three').click({ modifiers: ['Shift'] })
+  await act('Restore')
+  await openTab(page, 'Home')
+  await expect.poll(() => drawingsAtTop(page)).toEqual(['Four', 'Four copy', 'One', 'Three', 'Three copy', 'Two'])
 })
