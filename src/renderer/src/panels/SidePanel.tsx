@@ -16,6 +16,7 @@ import {
 import { useOwnItems } from '../library/ownItems'
 import { SymbolArt } from '../library/SymbolArt'
 import { useFavouriteMenu } from './FavouriteMenu'
+import { MemeTemplates } from './MemeTemplates'
 import { OwnLibrary, ownPrefix, OwnTile } from './OwnLibrary'
 import { symbolType } from './symbolType'
 import { CloseIcon } from './CloseIcon'
@@ -150,6 +151,7 @@ function LibraryPanel() {
           ))}
         </>
       )}
+      <MemeTemplates matches={matches} />
       {found.length === 0 && military.length === 0 && <p>Nothing matches “{query}”.</p>}
     </aside>
   )

@@ -33,6 +33,7 @@ import { cellAt, cellsFor, type CellPlace } from '../text/table'
 import { ArrowOverlay, SnapOverlay } from './ArrowOverlay'
 import { CellEditor } from './CellEditor'
 import { findOwnItem } from '../library/ownItems'
+import { memeElements, memePrefix, memes } from '../library/memes'
 import { ownPrefix } from '../panels/OwnLibrary'
 import { symbolType } from '../panels/symbolType'
 import type { MenuPosition } from '../panels/ContextMenu'
@@ -635,7 +636,10 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
     const { left, top } = svg.current!.getBoundingClientRect()
     const centre = toCanvas(camera, { x: event.clientX - left, y: event.clientY - top })
     const symbol = event.dataTransfer.getData(symbolType)
-    if (symbol.startsWith(ownPrefix)) {
+    const meme = symbol.startsWith(memePrefix) && memes.find(({ id }) => id === symbol.slice(memePrefix.length))
+    if (meme) {
+      memeElements(meme).then((elements) => editor.addCopies(elements, centre)).catch(session.report)
+    } else if (symbol.startsWith(ownPrefix)) {
       const item = findOwnItem(symbol.slice(ownPrefix.length))
       if (item) editor.addCopies(elementsInOrder(item.scene), centre)
     }

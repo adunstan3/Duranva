@@ -13,4 +13,4 @@
 | [Fastify](https://github.com/fastify/fastify), [ws](https://github.com/websockets/ws) | The local server | MIT |
 | [React](https://react.dev), [Electron](https://www.electronjs.org), [fflate](https://github.com/101arrowz/fflate) | The app itself | MIT |
 
-The antenna, radio, radar, soldier and terrain drawings, and some of the vehicles, were drawn for Duranva.
+The antenna, radio, radar, soldier and terrain drawings, the joke templates, and some of the vehicles, were drawn for Duranva.
