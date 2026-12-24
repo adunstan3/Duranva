@@ -1,11 +1,11 @@
-import { getAsset } from '../document/assets'
+import { addAsset, getAsset } from '../document/assets'
 import { importImages } from '../images/importImages'
 import type { SceneElement } from '../scene/model'
 import { parseElements } from '../scene/validate'
 import { readCells } from '../text/table'
+import { copiedType, picturesType } from '../../../shared/clipboard'
 import type { Editor } from './editor'
 
-const elementsType = 'application/x-duranva'
 const step = 20
 
 /** Handles the browser's own copy and paste events, so the clipboard is only read when asked to. */
@@ -19,7 +19,10 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
     const elements = editor.copySelection()
     if (isTyping() || elements.length === 0 || !event.clipboardData) return false
     event.preventDefault()
-    event.clipboardData.setData(elementsType, JSON.stringify(elements))
+    event.clipboardData.setData(copiedType, JSON.stringify(elements))
+    // Another window doesn't have them.
+    const pictures = packPictures(elements)
+    if (pictures) event.clipboardData.setData(picturesType, pictures)
     event.clipboardData.setData('text/plain', textOf(elements))
     pasteCount = 0
     return true
@@ -35,7 +38,8 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
 
   function onPaste(event: ClipboardEvent): void {
     if (isTyping() || !event.clipboardData) return
-    const data = event.clipboardData.getData(elementsType)
+    const data = event.clipboardData.getData(copiedType)
+    const pictures = event.clipboardData.getData(picturesType)
     const files = [...event.clipboardData.files]
     const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').trimEnd()
     if (!data) {
@@ -48,13 +52,23 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
       return
     }
     event.preventDefault()
+    let elements: SceneElement[]
     try {
-      const elements = parseElements(JSON.parse(data)).filter((e) => !e.asset || getAsset(e.asset))
-      pasteCount++
-      editor.paste(elements, { x: pasteCount * step, y: pasteCount * step })
+      elements = parseElements(JSON.parse(data))
     } catch {
       // Not something we wrote, so there's nothing to paste.
+      return
     }
+    const finish = () => {
+      const { length } = elements
+      const complete = elements.filter((e) => !e.asset || getAsset(e.asset))
+      pasteCount++
+      editor.paste(complete, { x: pasteCount * step, y: pasteCount * step })
+      if (complete.length < length) report(new Error("A picture couldn't be copied from the other drawing. Copy it by itself, or add its file."))
+    }
+    const missing = elements.some((e) => e.asset && !getAsset(e.asset))
+    if (missing && pictures) unpackPictures(pictures).then(finish, finish)
+    else finish()
   }
 
   const onCopy = (event: ClipboardEvent) => void copy(event)
@@ -66,6 +80,28 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
     document.removeEventListener('cut', onCut)
     document.removeEventListener('paste', onPaste)
   }
+}
+
+/** The clipboard isn't made for more than this. */
+const mostPictures = 100 * 1024 * 1024
+
+function packPictures(elements: readonly SceneElement[]): string | null {
+  const ids = [...new Set(elements.flatMap((e) => (e.asset && getAsset(e.asset) ? [e.asset] : [])))]
+  const size = ids.reduce((sum, id) => sum + getAsset(id)!.bytes.length, 0)
+  return ids.length === 0 || size > mostPictures ? null : JSON.stringify(ids.map((id) => toBase64(getAsset(id)!.bytes)))
+}
+
+/** Pictures get their names from what's in them again, so nothing can pass for another one. */
+async function unpackPictures(data: string): Promise<void> {
+  const pictures: unknown = JSON.parse(data)
+  if (!Array.isArray(pictures)) return
+  for (const picture of pictures) if (typeof picture === 'string') await addAsset(Uint8Array.from(atob(picture), (letter) => letter.charCodeAt(0)))
+}
+
+function toBase64(bytes: Uint8Array): string {
+  const parts: string[] = []
+  for (let i = 0; i < bytes.length; i += 0x8000) parts.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000)))
+  return btoa(parts.join(''))
 }
 
 function textOf(elements: readonly SceneElement[]): string {

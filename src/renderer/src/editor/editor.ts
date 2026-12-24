@@ -910,7 +910,14 @@ export class Editor {
       x: view.x + view.width / 2 - bounds.x - bounds.width / 2,
       y: view.y + view.height / 2 - bounds.y - bounds.height / 2
     }
-    this.insertCopies(elements, isVisible ? offset : centred, false)
+    // What comes from another drawing can't use the layer sets and masters there.
+    const { scene } = this.state
+    const own = elements.map((e) => ({
+      ...e,
+      layerSet: scene.settings.layerSets.some(({ id }) => id === e.layerSet) ? e.layerSet : null,
+      master: e.master && scene.elements[e.master] ? e.master : null
+    }))
+    this.insertCopies(own, isVisible ? offset : centred, false)
   }
 
   /** Adds a key to what's on the page, or replaces the one that's there. Returns whether there was anything to explain. */

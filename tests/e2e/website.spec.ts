@@ -152,3 +152,45 @@ test('removes the background of an image on the website', async ({ visit }) => {
   expect(front).toBeGreaterThan(0.9)
   expect(outside).toEqual([])
 })
+
+test('copies between two tabs with different drawings, with pictures', async ({ visit }, testInfo) => {
+  const first = await visit('Alice Archer')
+  const second = await first.context().newPage()
+  await second.goto(first.url())
+  await second.getByRole('button', { name: 'Sign in as Alice Archer' }).click()
+  for (const page of [first, second]) await page.getByRole('button', { name: 'New drawing' }).click()
+  await draw(first, 'Rectangle', [200, 200], [300, 300])
+  await first.getByLabel('Image files').setInputFiles({ name: 'Mast.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#8EC5E8"/></svg>') })
+  await expect(shapes(first)).toHaveCount(2)
+  await first.locator('.canvas').press('Control+a')
+  // Never the real clipboard of whoever runs the tests.
+  const copied = await first.evaluate(() => {
+    const data = new DataTransfer()
+    document.body.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: data }))
+    return data.types.map((type) => [type, data.getData(type)] as const)
+  })
+  await second.evaluate((copied) => {
+    const data = new DataTransfer()
+    for (const [type, value] of copied) data.setData(type, value)
+    document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }))
+  }, copied)
+  await expect(shapes(second)).toHaveCount(2)
+  await expect(second.locator('.canvas image')).toHaveCount(1)
+  await expect(status(second)).toHaveText('Saved')
+
+  // Paste in the menu, for which a browser only gives plain text.
+  const pasteFromMenu = async (text: string) => {
+    await second.evaluate((text) => {
+      const item = { types: text ? ['text/plain'] : [], getType: async () => new Blob([text]) }
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: async () => (text ? [item] : []) } })
+    }, text)
+    await second.evaluate(() => window.duranva.paste())
+  }
+  await pasteFromMenu('')
+  await expect(shapes(second)).toHaveCount(4)
+  await second.screenshot({ path: testInfo.outputPath('pasted.png') })
+  // Something else was copied since.
+  await pasteFromMenu('From elsewhere')
+  await expect(shapes(second)).toHaveCount(5)
+  await expect(second.locator('.canvas')).toContainText('From elsewhere')
+})
