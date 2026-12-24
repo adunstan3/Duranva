@@ -78,7 +78,7 @@ function UploadDialog({ onClose, startName, accepted }: { onClose: () => void; s
           if (name.trim() && !busy) void upload()
         }}
       >
-        <p>This puts a copy on the server and opens it. The one on this computer stays as it is.</p>
+        <p>{window.duranva.isWebsite ? 'This puts the drawing on the server.' : 'This puts a copy on the server and opens it. The one on this computer stays as it is.'}</p>
         <label className="stacked">
           Name
           <input type="text" autoFocus maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />

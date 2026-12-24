@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { LivePeople } from './canvas/LivePeople'
+import { followAddress } from './document/address'
 import { refreshServer } from './document/server'
 import { DocumentSession } from './document/session'
 import { SessionContext, useSession } from './document/useSession'
@@ -50,7 +51,8 @@ const recorder = new Recorder(window.duranva, (message) => session.tell(message)
 window.duranva.onClosing(async () => {
   await recorder.stop()
   await session.close()
-})
+}, () => session.isSafe)
+if (window.duranva.isWebsite) followAddress(session)
 
 async function openRequestedFile(): Promise<void> {
   const path = await window.duranva.takeRequestedFile()

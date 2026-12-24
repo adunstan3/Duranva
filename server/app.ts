@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http'
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import type { Database } from './database'
 import { Drawings } from './drawings'
@@ -5,12 +6,15 @@ import { Live } from './live'
 import type { People, Person } from './people'
 import { Problem } from './problem'
 import { isRole } from './roles'
+import { addWebsite } from './website'
 
 export interface Options {
   readonly database: Database
   readonly people: People
   /** The classifications that may be on this server, in capitals. */
   readonly accepted: readonly string[]
+  /** The folder with the built website, if this serves one. */
+  readonly website?: string
 }
 
 const maximumUpload = 64 * 1024 * 1024
@@ -56,8 +60,13 @@ function headerOf(request: FastifyRequest, name: string): string {
   }
 }
 
+/** Other websites can't use someone's browser to get in. The desktop app doesn't say where it's from. */
+function isFromHere({ headers: { origin, host } }: IncomingMessage): boolean {
+  return !origin || (URL.canParse(origin) && new URL(origin).host === host)
+}
+
 /** The server without a way to sign in, which the caller has to bring. */
-export function createApp({ database, people, accepted }: Options): FastifyInstance {
+export function createApp({ database, people, accepted, website }: Options): FastifyInstance {
   const app = fastify({ bodyLimit: maximumUpload })
   const drawings = new Drawings(database, people, accepted)
   const live = new Live(drawings, people, accepted)
@@ -160,8 +169,9 @@ export function createApp({ database, people, accepted }: Options): FastifyInsta
     { prefix: '/api' }
   )
 
+  if (website) addWebsite(app, website)
   app.server.on('upgrade', (request, socket, head) => {
-    if (request.url === '/api/live') live.upgrade(request, socket, head)
+    if (request.url === '/api/live' && isFromHere(request)) live.upgrade(request, socket, head)
     else socket.destroy()
   })
   // Before the server waits for its connections to end.

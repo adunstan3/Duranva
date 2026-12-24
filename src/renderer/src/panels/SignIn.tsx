@@ -10,7 +10,7 @@ export function SignIn() {
   if (server.status === 'unreachable') {
     return (
       <div className="sign-in">
-        <p>The server can&apos;t be reached. Everything on this computer still works.</p>
+        <p>The server can&apos;t be reached.{!window.duranva.isWebsite && ' Everything on this computer still works.'}</p>
         <button type="button" onClick={() => void refreshServer()}>
           Try again
         </button>

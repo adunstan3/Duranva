@@ -12,6 +12,12 @@ const hexOf = (parts: Uint8ClampedArray) =>
  * or come back to the panel they started from.
  */
 export async function pickColour(panel: Element): Promise<string | null> {
+  // A page can't take a picture of itself, but some browsers can pick a colour for it.
+  if (window.duranva.isWebsite) {
+    const { EyeDropper } = window as { EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> } }
+    if (!EyeDropper) throw new Error("This browser can't pick colours from the screen. Edge and Chrome can.")
+    return new EyeDropper().open().then(({ sRGBHex }) => sRGBHex.toUpperCase(), () => null)
+  }
   const picture = await createImageBitmap(new Blob([await window.duranva.captureWindow()]))
   const canvas = document.createElement('canvas')
   canvas.width = picture.width

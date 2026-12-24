@@ -11,17 +11,36 @@ interface Request {
   readonly headers?: Record<string, string>
 }
 
+/** Where the sign-in is kept. */
+export interface SignInStore {
+  read(): string | null
+  write(token: string | null): void
+}
+
+function memory(): SignInStore {
+  let token: string | null = null
+  return { read: () => token, write: (next) => void (token = next) }
+}
+
 /** Talks to the server. The desktop app uses this outside the page, so that the page never holds the sign-in. */
 export class ServerClient implements ServerApi {
-  private token: string | null = null
   private readonly sockets = new Map<string, WebSocket>()
 
   constructor(
     private readonly address: string | null,
     private readonly fetch: Fetch,
     /** Hears what arrives on a connection, and when it's closed. */
-    private readonly onLive: (key: string, message: object) => void
+    private readonly onLive: (key: string, message: object) => void,
+    private readonly signInStore: SignInStore = memory()
   ) {}
+
+  private get token(): string | null {
+    return this.signInStore.read()
+  }
+
+  private set token(token: string | null) {
+    this.signInStore.write(token)
+  }
 
   private async request(method: string, path: string, { body, file, headers }: Request = {}): Promise<Answer<Response>> {
     if (!this.address) return { ok: false, status: 0, message: "This copy of Duranva isn't connected to a server." }

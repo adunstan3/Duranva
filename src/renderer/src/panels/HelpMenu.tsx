@@ -72,32 +72,38 @@ export function HelpMenu() {
               {shortcutOf(command) && <kbd>{shortcutOf(command)}</kbd>}
             </button>
           ))}
-          <button type="button" aria-expanded={showsVersion} onClick={() => setShowsVersion(!showsVersion)}>
-            <span>Version and updates</span>
-            <span aria-hidden="true">{showsVersion ? '▾' : '▸'}</span>
-          </button>
-          {showsVersion && (
-            <section className="version" aria-label="Version and updates">
-              <b>Duranva {version}</b>
-              <p role="status">{describe(state)}</p>
-              {/* These stay put, so that a click on one never lands on another that took its place. */}
-              <button type="button" disabled={isBusy} onClick={() => void api.checkForUpdates(false)}>
-                Check for updates
+          {api.isWebsite ? (
+            <p className="website-version">Duranva {version}</p>
+          ) : (
+            <>
+              <button type="button" aria-expanded={showsVersion} onClick={() => setShowsVersion(!showsVersion)}>
+                <span>Version and updates</span>
+                <span aria-hidden="true">{showsVersion ? '▾' : '▸'}</span>
               </button>
-              <button type="button" disabled={isBusy} onClick={() => void api.installUpdateFile()}>
-                Install from a file
-              </button>
-              {previous && (
-                <button type="button" disabled={isBusy} onClick={() => void api.installPreviousVersion()}>
-                  Return to version {previous}
-                </button>
+              {showsVersion && (
+                <section className="version" aria-label="Version and updates">
+                  <b>Duranva {version}</b>
+                  <p role="status">{describe(state)}</p>
+                  {/* These stay put, so that a click on one never lands on another that took its place. */}
+                  <button type="button" disabled={isBusy} onClick={() => void api.checkForUpdates(false)}>
+                    Check for updates
+                  </button>
+                  <button type="button" disabled={isBusy} onClick={() => void api.installUpdateFile()}>
+                    Install from a file
+                  </button>
+                  {previous && (
+                    <button type="button" disabled={isBusy} onClick={() => void api.installPreviousVersion()}>
+                      Return to version {previous}
+                    </button>
+                  )}
+                  {state.status === 'available' && (
+                    <button type="button" className="primary" onClick={() => void api.installUpdate()}>
+                      Update and restart
+                    </button>
+                  )}
+                </section>
               )}
-              {state.status === 'available' && (
-                <button type="button" className="primary" onClick={() => void api.installUpdate()}>
-                  Update and restart
-                </button>
-              )}
-            </section>
+            </>
           )}
         </div>
       )}

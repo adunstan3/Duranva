@@ -7,7 +7,7 @@ import type { FromServer } from '../live/messages'
 import { emptyScene, type Scene } from '../scene/model'
 import { defaultSettings } from '../scene/settings'
 import { refusalIn } from '../scene/marking'
-import { refreshServer } from './server'
+import { getServer, refreshServer } from './server'
 import { decodeDrawing, encodeDrawing, UnreadableFileError } from './drva'
 
 /** Where the open drawing is kept: in a file, on the server, or as a draft until the user picks one. */
@@ -158,8 +158,9 @@ export class DocumentSession {
       const mark = markOf(scene)
       const suggestedName = markedName(locationName(location) ?? name, mark)
       const result = await this.write({ path: null, suggestedName, mark, data: encodeDrawing(scene) })
-      if ('shared' in location && result.status === 'saved' && this.state.status !== 'conflict' && this.state.status !== 'failed') {
-        this.tell(`A copy is now in the file “${result.file.name}”. This is still the shared drawing.`)
+      const { isWebsite } = this.api
+      if (result.status === 'saved' && (isWebsite || ('shared' in location && this.state.status !== 'failed'))) {
+        this.tell(isWebsite ? `A copy was downloaded as “${result.file.name}”.` : `A copy is now in the file “${result.file.name}”. This is still the shared drawing.`)
         return true
       }
       const saved = this.handleSave(result, scene)
@@ -178,6 +179,7 @@ export class DocumentSession {
   async rename(name: string): Promise<void> {
     if (!name) return
     const { location } = this.state
+    if (location && 'draftId' in location && this.api.isWebsite) return this.editor.openDialog('share')
     if (location && 'draftId' in location) return void (await this.saveAs(name.replace(/[\\/:*?"<>|]/g, '-')))
     if (!(await this.flush())) return
     if (location && 'shared' in location) {
@@ -198,6 +200,10 @@ export class DocumentSession {
   async save(): Promise<boolean> {
     this.editor.finishEditing()
     const { location } = this.state
+    if (location && 'draftId' in location && this.api.isWebsite) {
+      this.editor.openDialog('share')
+      return false
+    }
     if (location && 'draftId' in location) return this.saveAs()
     if (!(await this.flush())) return false
     // The classification may have changed since the file got its name.
@@ -268,8 +274,10 @@ export class DocumentSession {
   /** Starts a drawing, blank or from a template. */
   async createNew(template?: Scene): Promise<void> {
     if (!(await this.leave())) return
+    const scene = template && { ...template, settings: { ...template.settings, template: null, marking: template.settings.marking ?? defaultSettings.marking } }
+    if (this.api.isWebsite) return this.createOnServer('Untitled', scene ?? emptyScene)
     this.show({ draftId: crypto.randomUUID() }, emptyScene)
-    if (template) this.editor.load({ ...template, settings: { ...template.settings, template: null, marking: template.settings.marking ?? defaultSettings.marking } })
+    if (scene) this.editor.load(scene)
   }
 
   /** Opens a known file, or asks for one. */
@@ -277,14 +285,18 @@ export class DocumentSession {
     if (!(await this.leave())) return
     const result = await this.api.openFile(path).catch(failed)
     if (result.status === 'failed') this.set({ error: `That drawing couldn't be opened. ${result.message}` })
-    if (result.status === 'opened') this.load(result.data, { file: result.file })
+    if (result.status !== 'opened') return
+    const scene = this.read(result.data)
+    if (scene && this.api.isWebsite) await this.createOnServer(result.file.name, scene)
+    else if (scene) this.show({ file: result.file }, scene)
   }
 
   async openDraft(id: string): Promise<void> {
     if (!(await this.leave())) return
     const data = await this.api.readDraft(id)
-    if (data) this.load(data, { draftId: id })
-    else this.set({ error: "That draft couldn't be opened." })
+    if (!data) return this.set({ error: "That draft couldn't be opened." })
+    const scene = this.read(data)
+    if (scene) this.show({ draftId: id }, scene)
   }
 
   /** Returns why it couldn't be opened, if so. */
@@ -380,21 +392,37 @@ export class DocumentSession {
   /** Puts a copy on the server and opens that. Returns why it couldn't, if so. */
   async upload(name: string, folder: string | null, accepted: readonly string[]): Promise<string | null> {
     if (!(await this.leave())) return "Your latest changes couldn't be saved on this computer first."
-    const { scene } = this.editor.getState()
+    const { location } = this.state
+    const problem = await this.send(name, folder, accepted, this.editor.getState().scene)
+    // A browser only keeps what isn't on the server.
+    if (!problem && this.api.isWebsite && location && 'draftId' in location) await this.api.removeDraft(location.draftId, false)
+    return problem
+  }
+
+  private async send(name: string, folder: string | null, accepted: readonly string[], scene: Scene): Promise<string | null> {
     // Checked before anything is sent.
     const refusal = refusalIn(scene, accepted)
     if (refusal) return refusal
-    const data = encodeDrawing(scene)
-    const answer = await this.api.server.createDrawing(name, data, folder)
+    const answer = await this.api.server.createDrawing(name, encodeDrawing(scene), folder)
     return answer.ok ? this.openShared(answer.value.id) : answer.message
   }
 
-  private load(data: Uint8Array, location: Location): void {
+  /** On the website, where a drawing is on the server from the start. */
+  private async createOnServer(name: string, scene: Scene): Promise<void> {
+    const server = getServer()
+    if (server.status !== 'signed-in') return this.set({ error: 'Sign in first.' })
+    const problem = await this.send(name, null, server.accepted, scene)
+    if (problem) this.set({ error: problem })
+  }
+
+  /** Null if it can't be read, which the user is told. */
+  private read(data: Uint8Array): Scene | null {
     try {
-      this.show(location, decodeDrawing(data))
+      return decodeDrawing(data)
     } catch (error) {
       if (!(error instanceof UnreadableFileError)) throw error
       this.set({ error: error.message })
+      return null
     }
   }
 
@@ -413,6 +441,11 @@ export class DocumentSession {
     this.opening = next
     // Whatever it was for is stored elsewhere by now.
     void this.forgetRescue()
+  }
+
+  /** Whether nothing would be lost if the app stopped now. */
+  get isSafe(): boolean {
+    return this.live ? this.live.isStored : !this.hasChanges
   }
 
   /** Called as the window closes. Throws if the latest changes aren't safe. */
