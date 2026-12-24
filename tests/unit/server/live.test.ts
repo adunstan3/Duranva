@@ -369,3 +369,22 @@ it('keeps a comment where its element was', async () => {
   await until(() => bob.heard.count === 2, 'Hearing that it moved')
   expect((await send('GET', at)).body).toMatchObject([{ anchor: { element: ellipse, fallback: { x: 200, y: 1100 } } }])
 })
+
+it('gives everyone in a drawing a colour of their own, which stays the same', async () => {
+  const id = await shared({ bob: 'editor', carol: 'viewer', dave: 'editor' })
+  const everyone = ['dave', 'alice', 'carol', 'bob']
+  const people: Someone[] = []
+  for (const person of everyone) people.push(await join(person, id))
+  const colours = () => Object.fromEntries(people[1]!.live.getPeople().map(({ person, colour }) => [person, colour]))
+  await until(() => people[1]!.live.getPeople().length === 3, 'Joining')
+  expect(colours()).toEqual({ dave: 0, carol: 2, bob: 3 })
+  // Coming back, or having it open twice, changes nothing.
+  people[0]!.live.close()
+  await until(() => people[1]!.live.getPeople().length === 2, 'Leaving')
+  await Promise.all([join('dave', id), join('bob', id)])
+  await until(() => people[1]!.live.getPeople().length === 4, 'Coming back')
+  expect(colours()).toEqual({ dave: 0, carol: 2, bob: 3 })
+  // Comments have the same colours.
+  await server.as('bob').send('POST', `/drawings/${id}/comments`, { text: 'Hello', mentions: [], anchor: { element: null, x: 0, y: 0, fallback: { x: 0, y: 0 } } })
+  expect((await server.as('alice').send('GET', `/drawings/${id}/comments`)).body[0].comments[0].person).toEqual({ id: 'bob', name: 'Bob Baker', colour: 3 })
+})

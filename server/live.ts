@@ -34,11 +34,12 @@ class Connection {
     readonly session: number,
     readonly person: Person,
     readonly client: string,
+    private readonly colour: number,
     private readonly socket: WebSocket
   ) {}
 
   get participant(): Participant {
-    return { session: this.session, person: this.person.id, name: this.person.name, ...this.presence }
+    return { session: this.session, person: this.person.id, name: this.person.name, colour: this.colour, ...this.presence }
   }
 
   send(message: FromServer | string): void {
@@ -287,7 +288,7 @@ export class Live {
       const gone = "This drawing was deleted, or it isn't shared with you."
       if (typeof drawing !== 'string' || !uuid.test(drawing) || !(await this.drawings.look(person, drawing))) return refuse('gone', gone)
       const room = await this.room(drawing)
-      const connection = new Connection(++this.sessions, person, client, socket)
+      const connection = new Connection(++this.sessions, person, client, await this.drawings.colourOf(person, drawing), socket)
       // Asked again now that nothing else has to be waited for, in case it has just changed.
       const info = await this.drawings.look(person, drawing)
       if (!info) return refuse('gone', gone)

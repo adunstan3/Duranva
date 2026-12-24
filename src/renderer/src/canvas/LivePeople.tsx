@@ -6,6 +6,17 @@ import { colourOf } from '../live/colours'
 import { boundsOf, unionBounds } from '../scene/geometry'
 import { drawablesIn } from '../scene/tree'
 
+const dash = 14
+
+/** When several people have the same selected, their colours take turns along the outline. */
+function dashesOf({ width, height }: { width: number; height: number }, turn: number, turns: number) {
+  if (turns < 2) return {}
+  const around = 2 * (width + height)
+  // Stretched a little, so that the colours also take turns where the outline closes.
+  const length = around / (turns * Math.max(1, Math.round(around / (turns * dash))))
+  return { strokeDasharray: `${length} ${length * (turns - 1)}`, strokeDashoffset: -length * turn }
+}
+
 /** In screen pixels, so that it doesn't cover this person's own outline of the same thing. */
 const outside = 4
 
@@ -32,19 +43,29 @@ export function LivePeople({ live }: { live: LiveDrawing }) {
     }
   }, [editor, live])
 
+  const chosenBy = new Map<string, string[]>()
+  const keyOf = (ids: readonly string[]) => ids.filter((id) => scene.elements[id]).toSorted().join(' ')
+  for (const { person, selection } of people) {
+    const key = keyOf(selection)
+    const others = chosenBy.get(key) ?? []
+    if (!others.includes(person)) chosenBy.set(key, [...others, person])
+  }
+
   return (
     <svg ref={root} className="live-people" aria-hidden="true">
-      {people.map(({ session, person, name, cursor, selection }) => {
-        const colour = colourOf(person)
+      {people.map(({ session, person, name, colour: number, cursor, selection }) => {
+        const colour = colourOf(number)
         const there = selection.filter((id) => scene.elements[id])
         // Where things are now, also while this person is still dragging them.
         const bounds = unionBounds(drawablesIn(scene, there).map((element) => boundsOf({ ...element, ...preview[element.id] })))
         const box = bounds && toScreen(camera, bounds)
+        const outline = box && { x: box.x - outside, y: box.y - outside, width: box.width + outside * 2, height: box.height + outside * 2 }
+        const sharers = chosenBy.get(keyOf(selection))!
         const place = cursor && toScreen(camera, { ...cursor, width: 0, height: 0 })
         const [firstName] = name.split(' ')
         return (
           <g key={session} data-person={person}>
-            {box && <rect className="their-selection" x={box.x - outside} y={box.y - outside} width={box.width + outside * 2} height={box.height + outside * 2} stroke={colour} />}
+            {outline && <rect className="their-selection" {...outline} {...dashesOf(outline, sharers.indexOf(person), sharers.length)} stroke={colour} />}
             {place && (
               <g className="their-cursor" style={{ transform: `translate(${place.x}px, ${place.y}px)` }}>
                 <path d="M0 0v16l4.5-4h6.5z" fill={colour} stroke="#fff" />

@@ -12,8 +12,8 @@ export function PeopleHere({ live }: { live: LiveDrawing }) {
   if (others.length === 0) return null
   return (
     <ul className="people-here" aria-label="Also here">
-      {others.slice(0, mostShown).map(({ person, name }) => (
-        <li key={person} title={name} aria-label={name} style={{ background: colourOf(person) }}>
+      {others.slice(0, mostShown).map(({ person, name, colour }) => (
+        <li key={person} title={name} aria-label={name} style={{ background: colourOf(colour) }}>
           {initialsOf(name)}
         </li>
       ))}

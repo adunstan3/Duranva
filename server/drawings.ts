@@ -193,6 +193,20 @@ export class Drawings {
     return rows[0] ? infoOf(rows[0]) : null
   }
 
+  /** The number of someone's colour in a drawing. It stays the same. */
+  colourOf(person: Person, id: string): Promise<number> {
+    return this.database.transaction(async (change) => {
+      // One at a time, so that two people never get the same one.
+      await change.query('SELECT 1 FROM drawings WHERE id = $1 FOR UPDATE', [id])
+      await change.query(
+        'INSERT INTO drawing_colours SELECT $1::uuid, $2::text, coalesce(max(number) + 1, 0) FROM drawing_colours WHERE drawing_id = $1::uuid ON CONFLICT (drawing_id, person_id) DO NOTHING',
+        [id, person.id]
+      )
+      const { rows } = await change.query<{ number: number }>('SELECT number FROM drawing_colours WHERE drawing_id = $1 AND person_id = $2', [id, person.id])
+      return rows[0]!.number
+    })
+  }
+
   // Pictures
 
   async addPicture(person: Person, id: string, picture: string, content: Uint8Array): Promise<void> {

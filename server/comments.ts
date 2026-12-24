@@ -12,6 +12,7 @@ interface Row {
   thread_id: string | null
   person_id: string
   name: string
+  colour: number
   text: string
   time: Date
   element_id: string | null
@@ -32,14 +33,14 @@ export class Comments {
   list(person: Person, drawing: string): Promise<Thread[]> {
     return this.database.transaction(async (change) => {
       await this.drawings.drawing(change, person, drawing, 'viewer')
-      const { rows } = await change.query<Row>('SELECT c.*, p.name FROM comments c JOIN people p ON p.id = c.person_id WHERE c.drawing_id = $1 ORDER BY c.number', [drawing])
+      const { rows } = await change.query<Row>('SELECT c.*, p.name, coalesce(o.number, 0) AS colour FROM comments c JOIN people p ON p.id = c.person_id LEFT JOIN drawing_colours o ON o.drawing_id = c.drawing_id AND o.person_id = c.person_id WHERE c.drawing_id = $1 ORDER BY c.number', [drawing])
       const mentions = await change.query<{ comment_id: string; id: string; name: string }>(
         'SELECT m.comment_id, p.id, p.name FROM mentions m JOIN people p ON p.id = m.person_id JOIN comments c ON c.id = m.comment_id WHERE c.drawing_id = $1',
         [drawing]
       )
       const commentOf = (row: Row): Comment => ({
         id: row.id,
-        person: { id: row.person_id, name: row.name },
+        person: { id: row.person_id, name: row.name, colour: row.colour },
         text: row.text,
         time: row.time.toISOString(),
         mentions: mentions.rows.filter(({ comment_id }) => comment_id === row.id).map(({ id, name }) => ({ id, name }))
