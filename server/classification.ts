@@ -15,6 +15,12 @@ export function checkMarkings(scene: Scene, accepted: readonly string[]): void {
   if (refusal) throw new Problem(422, refusal)
 }
 
+/** What a drawing can have: the list, and those out of `kept` that it already has. */
+export function acceptedIn({ elements, settings }: Pick<Scene, 'elements' | 'settings'>, accepted: readonly string[], kept: readonly string[]): readonly string[] {
+  const used = new Set([settings.marking, ...Object.values(elements).map(({ marking }) => marking)].map((marking) => keyOf(marking?.text ?? '')))
+  return [...accepted, ...kept.filter((text) => used.has(text) && !accepted.includes(text))]
+}
+
 export const markingTextOf = ({ settings }: Pick<Scene, 'settings'>): string => keyOf(settings.marking?.text ?? '')
 
 /** Unpacks an uploaded drawing. */

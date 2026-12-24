@@ -126,7 +126,7 @@ test('a demo comes with the work of a small company, which is easy to find your 
   const folderOf = shared.getByRole('region', { name: 'Folder Harbor Watch' })
   await expect(folderOf.getByRole('listitem')).toHaveCount(0)
   await folderOf.getByRole('button', { name: /^Harbor Watch/ }).dblclick()
-  await expect(folderOf.getByRole('listitem')).toHaveCount(10)
+  await expect(folderOf.getByRole('listitem')).toHaveCount(6)
   await expect(shared.getByRole('region', { name: 'Folder Sales and Briefings' })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('folders.png') })
 
@@ -139,5 +139,27 @@ test('a demo comes with the work of a small company, which is easy to find your 
   await expect(shapes(page).first()).toBeVisible()
   await expect(page.locator('.canvas')).toContainText('North radar')
   await goHome(page)
-  await expect(folderOf.getByRole('listitem')).toHaveCount(10)
+  await expect(folderOf.getByRole('listitem')).toHaveCount(6)
+
+  // A folder in a folder.
+  await folderOf.getByRole('button', { name: /^Installation/ }).dblclick()
+  await expect(shared.getByRole('region', { name: 'Folder Installation' }).getByRole('listitem')).toHaveCount(4)
+
+  // Every classification, and what's above CUI stands out.
+  const examples = shared.getByRole('region', { name: 'Folder Classification Examples' })
+  await examples.getByRole('button', { name: /^Classification Examples/ }).dblclick()
+  await expect(examples.getByRole('listitem')).toHaveCount(5)
+  await expect(examples.locator('.above-cui')).toHaveCount(3)
+  await examples.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: testInfo.outputPath('classified.png') })
+  await openShared(page, 'Example - Secret briefing with lower pages')
+  await expect(page.locator('.canvas')).toContainText('An invented island')
+  // It can be worked on, although nobody could bring a drawing like this to the demo.
+  const count = await shapes(page).count()
+  await page.keyboard.press('Shift+1')
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: testInfo.outputPath('lower-pages.png') })
+  await draw(page, 'Rectangle', [420, 640], [480, 690])
+  await expect(shapes(page)).toHaveCount(count + 1)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

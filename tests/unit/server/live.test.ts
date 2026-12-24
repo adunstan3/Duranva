@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
+import { Drawings } from '../../../server/drawings'
 import { decodeDrawing, encodeDrawing } from '../../../src/renderer/src/document/drva'
 import { addAsset, getAsset } from '../../../src/renderer/src/document/assets'
 import { Editor } from '../../../src/renderer/src/editor/editor'
@@ -206,6 +207,41 @@ it('refuses other classifications, whatever the app says', async () => {
   expect((await server.as('bob').send('GET', `/drawings/${id}`)).body.marking).toBe('CUI')
   const { rows } = await server.database.query<{ action: string }>("SELECT action FROM activity WHERE action = 'refused'")
   expect(rows).toHaveLength(2)
+})
+
+it('lets people work on the classified samples of a demo, without letting anything else in', async () => {
+  await server.close()
+  server = await startServer(['UNCLASSIFIED'], undefined, undefined, ['UNCLASSIFIED', 'CUI', 'SECRET'])
+  port = 0
+  await listen()
+  const secret = drawing((editor) => editor.changeSettings({ marking: marked('SECRET') }))
+  expect((await server.as('alice').upload('Secret', secret)).status).toBe(422)
+
+  const { database, people } = server
+  const alicePerson = (await people.identify(people.signIn('alice')!))!
+  const drawings = new Drawings(database, people, ['UNCLASSIFIED', 'SECRET'])
+  await drawings.remember(alicePerson)
+  const { id } = await drawings.create(alicePerson, 'Sample', secret, null)
+  const alice = await join('alice', id)
+  expect(alice.live.accepted).toEqual(['UNCLASSIFIED', 'SECRET'])
+  const section = alice.scene().order[0]!
+  alice.editor.addShape('rectangle', rectangle(0))
+  alice.editor.commit([{ type: 'update', id: section, patch: { marking: marked('UNCLASSIFIED') } }])
+  await quiet(alice)
+  expect(alice.said).toEqual([])
+  // One that this drawing doesn't have.
+  alice.editor.setLimits({ isReadOnly: false, accepted: null })
+  alice.editor.commit([{ type: 'update', id: section, patch: { marking: marked('CUI') } }])
+  await until(() => alice.said.length === 1)
+  expect(alice.said[0]).toContain('is marked CUI')
+
+  // Any other drawing stays as strict as before.
+  const other = await join('alice', await shared({}))
+  expect(other.live.accepted).toEqual(['UNCLASSIFIED'])
+  other.editor.setLimits({ isReadOnly: false, accepted: null })
+  other.editor.changeSettings({ marking: marked('SECRET') })
+  await until(() => other.said.length === 1)
+  expect(other.said[0]).toContain('is marked SECRET')
 })
 
 it('follows changes to who may do what at once', async () => {

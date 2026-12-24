@@ -21,10 +21,10 @@ export function drawing(edit: (editor: Editor) => void = () => {}): Uint8Array {
   return encodeDrawing(editor.getState().scene)
 }
 
-export async function startServer(accepted = ['UNCLASSIFIED'], database?: Database, people = new MadeUpPeople()) {
+export async function startServer(accepted = ['UNCLASSIFIED'], database?: Database, people = new MadeUpPeople(), kept: readonly string[] = []) {
   database ??= await openDatabase()
   const stored = database
-  const app = createApp({ database: stored, people, accepted })
+  const app = createApp({ database: stored, people, accepted, kept })
   addMadeUpSignIn(app, people)
   await app.ready()
 
