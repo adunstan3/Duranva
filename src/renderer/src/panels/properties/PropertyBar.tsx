@@ -10,6 +10,7 @@ import { fontFamilies } from '../../text/fonts'
 import { AlignButton } from './AlignButton'
 import { ColourButton } from './ColourButton'
 import { Field } from './Field'
+import { keepSnug } from './keepSnug'
 import { LiveInput } from './LiveInput'
 import { LockButton } from './LockButton'
 import { PenProperties } from './PenProperties'
@@ -130,6 +131,7 @@ export function PropertyBar() {
 
   return (
     <div
+      ref={keepSnug}
       className="properties"
       role="toolbar"
       aria-label="Properties"
