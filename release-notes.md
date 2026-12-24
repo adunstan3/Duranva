@@ -1,7 +1,6 @@
-# 0.3.9
+# 0.3.10
 
-- For testers: try working on one drawing together. Start a demo at the bottom of the home screen, and open its website to be a second person. Use only made-up drawings.
-- Others on your network can join your demo from Duranva or a browser, if you allow it.
-- In a demo you can share drawings, see each other's changes and cursors, comment, mention people, and go back to earlier versions.
-- The bar above the canvas is no wider than it has to be when it needs two rows.
-- Marking something SECRET, or with a classification of your own, asks first when the computer is connected to the internet.
+- Moving or changing things in a shared drawing now also reaches the others when the drawing was made in an older version.
+- In a shared drawing, you see things move while someone else is still dragging them.
+- Copy in one open drawing and paste in another, with pictures. That also works between tabs of the website.
+- When you start a demo, it's clearer whether others on your network can join.
