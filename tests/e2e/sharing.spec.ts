@@ -194,7 +194,8 @@ test('keeps changes while the server is away', async ({ enter, server, folder })
   // Work goes on, and is sent once the server is back. A local server forgets who was signed in.
   await draw(page, 'Ellipse', [400, 200], [500, 300])
   await server.start()
-  await expect(page.getByRole('alert')).toContainText('Sign in again')
+  // It tries again every five seconds, and each try takes a moment.
+  await expect(page.getByRole('alert')).toContainText('Sign in again', { timeout: 15_000 })
   await page.getByRole('button', { name: 'Share', exact: true }).click()
   await page.getByRole('button', { name: 'Sign in as Alice Archer' }).click()
   await closeDialog(page)
@@ -235,4 +236,47 @@ test('keeps unsent changes as a draft if the app stops', async ({ enter, server 
   const again = await enter('Alice Archer')
   await again.page.getByRole('button', { name: /^Untitled/ }).click()
   await expect(shapes(again.page)).toHaveCount(1)
+})
+
+test('goes back to an earlier version of a shared drawing for everyone', async ({ enter }, testInfo) => {
+  const { alice, bob } = await together(enter, 'viewer')
+  const open = async (page: Page) => {
+    await page.getByRole('button', { name: 'Tools', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Version history', exact: true }).click()
+    return page.getByRole('dialog', { name: 'Version history' })
+  }
+  let versions = await open(alice.page)
+  await versions.getByLabel('Version name').fill('Sent for review')
+  await alice.page.keyboard.press('Enter')
+  await expect(versions.getByText('Sent for review')).toBeVisible()
+  await versions.getByRole('button', { name: 'Close' }).click()
+  await draw(alice.page, 'Ellipse', [400, 200], [500, 300])
+  await expect(shapes(bob.page)).toHaveCount(2)
+
+  // A viewer sees them, and can use one for a drawing of their own.
+  const theirs = await open(bob.page)
+  await expect(theirs.getByRole('button', { name: /^Restore/ })).toHaveCount(0)
+  await expect(theirs.locator('.version-picture svg')).toHaveCount(1)
+  await theirs.getByRole('button', { name: 'Close' }).click()
+
+  versions = await open(alice.page)
+  await versions.getByRole('button', { name: 'Restore Sent for review' }).click()
+  await expect(shapes(bob.page)).toHaveCount(1)
+  await expect(shapes(alice.page)).toHaveCount(1)
+  versions = await open(alice.page)
+  await expect(versions.getByText('Before going back to Sent for review')).toBeVisible()
+  await versions.getByRole('button', { name: 'Name Before going back' }).click()
+  await versions.getByLabel('New name').fill('With a circle')
+  await alice.page.keyboard.press('Enter')
+  await expect(versions.getByText('With a circle')).toBeVisible()
+  await versions.getByRole('button', { name: /^Look at With a circle/ }).click()
+  await alice.page.screenshot({ path: testInfo.outputPath('shared-versions.png') })
+  await versions.getByRole('button', { name: 'Delete Sent for review' }).click()
+  await expect(versions.getByText('Sent for review', { exact: true })).toHaveCount(0)
+  await versions.getByRole('button', { name: 'Close' }).click()
+
+  await (await open(bob.page)).getByRole('button', { name: 'Open With a circle as a new drawing' }).click()
+  await expect(shapes(bob.page)).toHaveCount(2)
+  await expect(bob.page.getByRole('list', { name: 'Also here' })).toHaveCount(0)
+  await expect(shapes(alice.page)).toHaveCount(1)
 })

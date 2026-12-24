@@ -28,6 +28,7 @@ declare module 'fastify' {
 
 type WithId = { Params: { id: string } }
 type WithPicture = { Params: { id: string; picture: string } }
+type WithVersion = { Params: { id: string; version: string } }
 type WithMember = { Params: { id: string; person: string } }
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -98,8 +99,8 @@ export function createApp({ database, people, accepted, website }: Options): Fas
         if (method !== 'GET' && reply.statusCode < 300) await live.recheck()
       })
       api.addHook('preHandler', async (request) => {
-        const { id } = (request.params ?? {}) as { id?: string }
-        if (id !== undefined && !uuid.test(id)) throw new Problem(404, "This doesn't exist, or it isn't shared with you.")
+        const { id, version } = (request.params ?? {}) as { id?: string; version?: string }
+        if ([id, version].some((each) => each !== undefined && !uuid.test(each))) throw new Problem(404, "This doesn't exist, or it isn't shared with you.")
       })
 
       api.get('/me', async ({ person }) => ({ person, accepted }))
@@ -131,6 +132,24 @@ export function createApp({ database, people, accepted, website }: Options): Fas
       api.get<WithId>('/drawings/:id/content', async ({ person, params }, reply) => {
         await live.save(params.id)
         return reply.type('application/octet-stream').send(Buffer.from(await drawings.download(person, params.id)))
+      })
+      api.get<WithId>('/drawings/:id/versions', ({ person, params }) => drawings.listVersions(person, params.id))
+      api.post<WithId>('/drawings/:id/versions', async (request, reply) => {
+        const { name, isAutomatic } = fieldsOf(request)
+        // What people see now, which can be ahead of what's stored.
+        await live.save(request.params.id)
+        await drawings.saveVersion(request.person, request.params.id, nameFrom(name), isAutomatic === true)
+        return reply.code(204).send()
+      })
+      api.get<WithVersion>('/drawings/:id/versions/:version', ({ person, params }) => drawings.readVersion(person, params.id, params.version))
+      api.patch<WithVersion>('/drawings/:id/versions/:version', async (request, reply) => {
+        await drawings.nameVersion(request.person, request.params.id, request.params.version, nameFrom(fieldsOf(request).name))
+        return reply.code(204).send()
+      })
+      api.delete<WithVersion>('/drawings/:id/versions/:version', async ({ person, params }, reply) => {
+        await drawings.removeVersion(person, params.id, params.version)
+        await live.tidy(params.id)
+        return reply.code(204).send()
       })
       api.get<WithPicture>('/drawings/:id/pictures/:picture', async ({ person, params }, reply) => {
         // Never as a picture, because an SVG that's opened by itself could run something.
@@ -176,8 +195,12 @@ export function createApp({ database, people, accepted, website }: Options): Fas
   })
   // Before the server waits for its connections to end.
   app.addHook('preClose', () => live.close())
-  app.addHook('onReady', () => drawings.clearDeleted())
-  const daily = setInterval(() => void drawings.clearDeleted().catch(() => console.error("Deleted drawings couldn't be cleared.")), 24 * 60 * 60 * 1000)
+  const clear = async () => {
+    await drawings.clearDeleted()
+    for (const id of await drawings.clearVersions()) await live.tidy(id)
+  }
+  app.addHook('onReady', clear)
+  const daily = setInterval(() => void clear().catch(() => console.error("Old drawings and versions couldn't be cleared.")), 24 * 60 * 60 * 1000)
   daily.unref()
   app.addHook('onClose', async () => clearInterval(daily))
   return app

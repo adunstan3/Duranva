@@ -818,12 +818,17 @@ export class Editor {
 
   /** Goes back to a version, after keeping one of how things are now. Returns false if that waits for the user. */
   restoreVersion(id: string): boolean {
-    const { versions, marking } = this.state.scene.settings
+    const { versions } = this.state.scene.settings
     const version = versions.find((each) => each.id === id)
     if (!version) return false
     const wanted = sceneOf(version)
-    const kept = [...versions, this.versionNow(`Before going back to ${version.name}`)]
-    const isDone = this.commit([{ type: 'replace', scene: { ...wanted, settings: { ...wanted.settings, marking: wanted.settings.marking ?? marking, versions: kept } } }], [])
+    return this.goBackTo(wanted, [...versions, this.versionNow(`Before going back to ${version.name}`)])
+  }
+
+  /** Makes the drawing like an earlier one. Returns false if that waits for the user. */
+  goBackTo(wanted: Scene, versions: readonly Version[] = []): boolean {
+    const { marking } = this.state.scene.settings
+    const isDone = this.commit([{ type: 'replace', scene: { ...wanted, settings: { ...wanted.settings, marking: wanted.settings.marking ?? marking, versions } } }], [])
     if (isDone) this.zoomToFit()
     return isDone
   }

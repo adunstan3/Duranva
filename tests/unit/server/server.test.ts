@@ -36,6 +36,8 @@ it('lets each role do what it may, and nothing more', async () => {
     [['PATCH', at, { name: 'Renamed' }], 403, 200],
     [['PUT', `${at}/pictures/${picture.id}`, picture.content], 403, 204],
     [['GET', `${at}/pictures/${picture.id}`], 200, 200],
+    [['GET', `${at}/versions`], 200, 200],
+    [['POST', `${at}/versions`, { name: 'Now' }], 403, 204],
     [['PUT', `${at}/members/dave`, { role: 'viewer' }], 403, 403],
     [['DELETE', `${at}/members/alice`], 403, 403],
     [['POST', `${at}/move`, { folder: null }], 403, 403],
@@ -191,7 +193,29 @@ it('answers strange requests plainly, and keeps names out of its log', async () 
   expect((await alice.send('PUT', `/drawings/${id}/members/nobody`, { role: 'viewer' })).status).toBe(422)
   const { rows } = await server.database.query<{ action: string }>('SELECT * FROM activity')
   expect(new Set(rows.map((row) => row.action))).toEqual(
-    new Set(['create', 'read', 'rename', 'share', 'unshare', 'move', 'delete', 'restore', 'refused', 'create folder', 'delete folder'])
+    new Set(['create', 'read', 'rename', 'share', 'unshare', 'move', 'delete', 'restore', 'save version', 'refused', 'create folder', 'delete folder'])
   )
   expect(JSON.stringify(rows)).not.toContain('Bluebird')
+})
+
+it('takes the versions in a file along, and clears the ones without a name after a while', async () => {
+  const { alice } = everyone()
+  const content = drawing((e) => {
+    e.saveVersion('First')
+    e.addShape('ellipse', { x: 0, y: 1000, width: 50, height: 50 })
+  })
+  const { id } = (await alice.upload('With history', content)).body
+  const at = `/drawings/${id}/versions`
+  const [first] = (await alice.send('GET', at)).body
+  expect(first).toMatchObject({ name: 'First', isAutomatic: false, marking: 'UNCLASSIFIED' })
+  expect(Object.keys((await alice.send('GET', `${at}/${first.id}`)).body.elements)).toHaveLength(1)
+
+  await alice.send('POST', at, { name: 'Before going back', isAutomatic: true })
+  await alice.send('POST', at, { name: 'To name', isAutomatic: true })
+  // The same state isn't kept twice.
+  expect((await alice.send('GET', at)).body).toHaveLength(2)
+  await server.database.query("UPDATE versions SET time = now() - interval '91 days'")
+  await server.app.close()
+  server = await startServer(undefined, server.database)
+  expect((await server.as('alice').send('GET', at)).body).toMatchObject([{ name: 'First' }])
 })

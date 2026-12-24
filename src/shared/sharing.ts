@@ -1,3 +1,5 @@
+import type { LiveDocument } from '../renderer/src/live/change'
+
 /** What someone may do with a drawing or folder, from least to most. */
 export const roles = ['viewer', 'editor', 'owner'] as const
 export type Role = (typeof roles)[number]
@@ -31,6 +33,19 @@ export interface FolderInfo {
   readonly id: string
   readonly name: string
   readonly role: Role
+}
+
+/** How a drawing on the server was before. */
+export interface VersionInfo {
+  readonly id: string
+  /** Null for one that the server kept by itself. */
+  readonly name: string | null
+  /** Whether it's deleted after a while. */
+  readonly isAutomatic: boolean
+  readonly time: string
+  /** Who had changed it last, or who gave it its name. */
+  readonly person: string
+  readonly marking: string
 }
 
 export type SharedKind = 'drawing' | 'folder'
@@ -69,6 +84,13 @@ export interface ServerApi {
   readPicture(drawing: string, id: string): Promise<Answer<Uint8Array>>
   addPicture(drawing: string, id: string, content: Uint8Array): Promise<Answer<null>>
 
+  listVersions(drawing: string): Promise<Answer<VersionInfo[]>>
+  readVersion(drawing: string, version: string): Promise<Answer<LiveDocument>>
+  /** Keeps the drawing as the server has it now. */
+  saveVersion(drawing: string, name: string, isAutomatic: boolean): Promise<Answer<null>>
+  nameVersion(drawing: string, version: string, name: string): Promise<Answer<null>>
+  removeVersion(drawing: string, version: string): Promise<Answer<null>>
+
   listFolders(): Promise<Answer<FolderInfo[]>>
   createFolder(name: string): Promise<Answer<FolderInfo>>
   removeFolder(id: string): Promise<Answer<null>>
@@ -83,6 +105,7 @@ export const serverMethods = [
   'getStatus', 'signIn', 'signOut', 'searchPeople',
   'listDrawings', 'createDrawing', 'renameDrawing', 'moveDrawing', 'removeDrawing', 'restoreDrawing',
   'connect', 'send', 'disconnect', 'readPicture', 'addPicture',
+  'listVersions', 'readVersion', 'saveVersion', 'nameVersion', 'removeVersion',
   'listFolders', 'createFolder', 'removeFolder',
   'listMembers', 'share', 'unshare'
 ] as const satisfies readonly (keyof ServerApi)[]

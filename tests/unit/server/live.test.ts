@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
 import { decodeDrawing } from '../../../src/renderer/src/document/drva'
+import { addAsset, getAsset } from '../../../src/renderer/src/document/assets'
 import { Editor } from '../../../src/renderer/src/editor/editor'
+import { sceneOfDocument, type LiveDocument } from '../../../src/renderer/src/live/change'
 import { LiveDrawing, type Link } from '../../../src/renderer/src/live/drawing'
 import type { FromServer } from '../../../src/renderer/src/live/messages'
 import type { Scene } from '../../../src/renderer/src/scene/model'
+import type { VersionInfo } from '../../../src/shared/sharing'
 import { randomFrom } from '../live/random'
 import { drawing, marked, picture, startServer } from './setup'
 
@@ -186,8 +189,7 @@ it('refuses other classifications, whatever the app says', async () => {
   const section = alice.scene().order[0]!
   const tries: (() => void)[] = [
     () => alice.editor.changeSettings({ marking: marked('SECRET') }),
-    () => alice.editor.commit([{ type: 'update', id: section, patch: { marking: marked('SECRET') } }]),
-    () => alice.editor.commit([{ type: 'settings', patch: { versions: [{ id: 'v', name: 'Old', time: 1, elements: [], settings: { ...alice.scene().settings, marking: marked('SECRET') } }] } }])
+    () => alice.editor.commit([{ type: 'update', id: section, patch: { marking: marked('SECRET') } }])
   ]
   for (const [i, attempt] of tries.entries()) {
     attempt()
@@ -200,7 +202,7 @@ it('refuses other classifications, whatever the app says', async () => {
   await quiet(alice, bob)
   expect((await server.as('bob').send('GET', `/drawings/${id}`)).body.marking).toBe('CUI')
   const { rows } = await server.database.query<{ action: string }>("SELECT action FROM activity WHERE action = 'refused'")
-  expect(rows).toHaveLength(3)
+  expect(rows).toHaveLength(2)
 })
 
 it('follows changes to who may do what at once', async () => {
@@ -238,7 +240,6 @@ it('follows changes to who may do what at once', async () => {
 
 it('brings pictures along, and shows who is where', async () => {
   const id = await shared()
-  const { addAsset, getAsset } = await import('../../../src/renderer/src/document/assets')
   const [alice, bob] = [await join('alice', id), await join('bob', id)]
   await until(() => alice.live.getPeople().length === 1)
   expect(bob.live.getPeople()).toMatchObject([{ person: 'alice', name: 'Alice Archer' }])
@@ -276,4 +277,78 @@ it('hangs up on anyone without a sign-in, and on nonsense', async () => {
   expect(await ask('/api/live', JSON.stringify({ ...opening, token, version: 0 }))).toContain('Update Duranva')
   expect(await ask('/api/live', JSON.stringify({ ...opening, token }), '{"type":"change","number":"x"}')).toContain('failed')
   expect(await ask('/elsewhere')).toBe('')
+})
+
+/** Someone comes back later. */
+const later = (minutes: number) => vi.spyOn(Date, 'now').mockReturnValue(Date.now() + minutes * 60_000)
+
+it('keeps how a drawing was before the first change after a break', async () => {
+  const id = await shared()
+  const versions = async () => (await server.as('bob').send('GET', `/drawings/${id}/versions`)).body as VersionInfo[]
+  const [alice, bob] = [await join('alice', id), await join('bob', id)]
+  const uploaded = alice.scene()
+  alice.editor.addShape('ellipse', rectangle(0))
+  alice.editor.addShape('ellipse', rectangle(100))
+  await quiet(alice, bob)
+  const [first, ...others] = await versions()
+  expect(others).toEqual([])
+  expect(first).toMatchObject({ name: null, isAutomatic: true, person: 'Alice Archer' })
+  const document = (await server.as('bob').send('GET', `/drawings/${id}/versions/${first!.id}`)).body as LiveDocument
+  expect(plain(sceneOfDocument(document))).toEqual(plain(uploaded))
+
+  // Also when everyone has left in between.
+  for (const { live } of [alice, bob]) live.close()
+  later(31)
+  const again = await join('bob', id)
+  const before = again.scene()
+  again.editor.addShape('rectangle', rectangle(200))
+  await quiet(again)
+  const [latest, ...older] = await versions()
+  expect(older).toHaveLength(1)
+  expect(plain(sceneOfDocument((await server.as('bob').send('GET', `/drawings/${id}/versions/${latest!.id}`)).body as LiveDocument))).toEqual(plain(before))
+  vi.restoreAllMocks()
+})
+
+it('goes back to a version for everyone, which can be undone', async () => {
+  const id = await shared()
+  const [alice, bob] = [await join('alice', id), await join('bob', id)]
+  const at = `/drawings/${id}/versions`
+  const { send } = server.as('alice')
+  const before = plain(alice.scene())
+  // What people see counts, also if it isn't stored yet.
+  alice.editor.addShape('ellipse', rectangle(0))
+  await until(() => !alice.live.hasUnsent)
+  expect((await send('POST', at, { name: 'With a circle' })).status).toBe(204)
+  bob.editor.deleteSelection()
+  bob.editor.select([...bob.scene().order])
+  bob.editor.deleteSelection()
+  await quiet(alice, bob)
+  expect(bob.scene().order).toEqual([])
+  const version = ((await send('GET', at)).body as VersionInfo[]).find(({ name }) => name === 'With a circle')!
+  alice.editor.goBackTo(await alice.live.sceneOf((await send('GET', `${at}/${version.id}`)).body as LiveDocument))
+  await quiet(alice, bob)
+  expect(plain(bob.scene()).elements).toHaveLength(before.elements.length + 1)
+  alice.editor.undo()
+  await quiet(alice, bob)
+  expect(bob.scene().order).toEqual([])
+})
+
+it('keeps the pictures of a version until it is deleted', async () => {
+  const id = await shared()
+  const alice = await join('alice', id)
+  await addAsset(new Uint8Array(picture.content))
+  alice.editor.addImages([{ asset: picture.id, name: 'Dot', width: 10, height: 10 }])
+  await quiet(alice)
+  const { send } = server.as('alice')
+  const at = `/drawings/${id}`
+  await send('POST', `${at}/versions`, { name: 'With a picture' })
+  alice.editor.deleteSelection()
+  await quiet(alice)
+  alice.live.close()
+  const pictures = async () => (await server.database.query('SELECT id FROM pictures WHERE drawing_id = $1', [id])).rows.length
+  await new Promise((next) => setTimeout(next, 300))
+  expect(await pictures()).toBe(1)
+  const versions = (await send('GET', `${at}/versions`)).body as VersionInfo[]
+  for (const version of versions) expect((await send('DELETE', `${at}/versions/${version.id}`)).status).toBe(204)
+  expect(await pictures()).toBe(0)
 })
