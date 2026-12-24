@@ -18,7 +18,7 @@ function MemeTile({ meme }: { meme: Meme }) {
           event.dataTransfer.effectAllowed = 'copy'
           event.dataTransfer.setData(symbolType, memePrefix + meme.id)
         }}
-        onClick={() => memeElements(meme).then((elements) => editor.addCopies(elements)).catch(session.report)}
+        onClick={() => memeElements(meme).then((elements) => editor.addCopies(elements, undefined, false)).catch(session.report)}
       >
         <svg viewBox={`0 0 ${meme.width} ${meme.height}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: memeArt(meme) }} />
         <span>{meme.name}</span>

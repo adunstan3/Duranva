@@ -1079,12 +1079,13 @@ export class Editor {
     ], [])
   }
 
-  /** Adds copies of elements from outside the drawing, centred on a point. */
-  addCopies(elements: readonly SceneElement[], centre: Point = toCanvas(this.state.camera, this.viewCentre())): void {
+  /** Adds copies of elements from outside the drawing, centred on a point. Selects them, unless told not to. */
+  addCopies(elements: readonly SceneElement[], centre: Point = toCanvas(this.state.camera, this.viewCentre()), isSelected = true): void {
     const bounds = unionBounds(elements.filter((e) => e.kind !== 'group').map(boundsOf))
     if (!bounds) return
     const from = centreOf(bounds)
     this.insertCopies(elements, { x: Math.round(centre.x - from.x), y: Math.round(centre.y - from.y) }, false)
+    if (!isSelected) this.set({ selection: [] })
     this.setTool('select')
   }
 
