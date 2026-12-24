@@ -47,6 +47,26 @@ export function fitBounds(bounds: Bounds, view: Size, padding = 48, largestZoom 
   }
 }
 
+/** What the settings at the top and the row of sections at the bottom cover, in screen pixels. */
+const aboveFocus = 64
+const belowFocus = 136
+
+/** Fills the view with a section, clear of what lies over the canvas. */
+export function focusOn(section: Bounds, view: Size): Camera {
+  const camera = fitBounds(section, { width: view.width, height: Math.max(1, view.height - aboveFocus - belowFocus) }, 24, maximumZoom)
+  return { ...camera, y: camera.y - aboveFocus / camera.zoom }
+}
+
+/** Part of the way from one camera to another, from 0 to 1. What's in the middle moves in a straight line. */
+export function cameraBetween(from: Camera, to: Camera, view: Size, t: number): Camera {
+  const zoom = from.zoom * (to.zoom / from.zoom) ** t
+  const middle = (start: number, end: number, size: number) => {
+    const [a, b] = [start + size / from.zoom / 2, end + size / to.zoom / 2]
+    return a + (b - a) * t - size / zoom / 2
+  }
+  return { x: middle(from.x, to.x, view.width), y: middle(from.y, to.y, view.height), zoom }
+}
+
 /** In screen pixels, between numbers on a ruler. */
 const minimumSpacing = 60
 

@@ -770,6 +770,79 @@ button:focus-visible {
   }
 }
 
+/* Every section, while one of them fills the view. */
+.section-reel {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 2px 12px rgb(0 24 40 / 18%);
+}
+
+.reel-list {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.reel-list button {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  width: 124px;
+  height: auto;
+  padding: 6px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.reel-list button[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--selection);
+}
+
+.reel-list svg {
+  width: 100%;
+  height: 64px;
+  pointer-events: none;
+}
+
+.reel-list span {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-reel .reel-arrow {
+  flex: none;
+  width: 28px;
+  height: auto;
+  padding: 0;
+  font-size: 22px;
+}
+
+.section-reel ~ .overview {
+  bottom: 140px;
+}
+
+/* It would cover the classification of the section. */
+.section-reel ~ .zoom-indicator {
+  display: none;
+}
+
 /* Clear of the ruler. */
 .rulers ~ .properties {
   top: 32px;

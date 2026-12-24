@@ -48,6 +48,8 @@ export function useShortcuts(editor: Editor, session: DocumentSession, isBusy: (
 
       if (event.ctrlKey) {
         if (key === 'p') return run(() => editor.openDialog('export'))
+        const hop = arrows[event.key]
+        if (hop && !event.shiftKey && editor.getState().focused) return run(() => editor.focusNext(hop.x + hop.y))
         if (key === 'z' && event.shiftKey) return run(() => editor.redo())
         return false
       }
@@ -60,8 +62,10 @@ export function useShortcuts(editor: Editor, session: DocumentSession, isBusy: (
       if (editor.getState().cropping && (key === 'escape' || key === 'enter')) return run(() => editor.stopCropping())
       if (key === 'escape') {
         return run(() => {
-          if (editor.getState().tool === 'select') editor.select([])
-          else editor.setTool('select')
+          const { tool, selection } = editor.getState()
+          if (tool !== 'select') editor.setTool('select')
+          else if (selection.length === 0) editor.leaveFocus(true)
+          else editor.select([])
         })
       }
       if (key === 'backspace') return run(() => editor.deleteSelection())
