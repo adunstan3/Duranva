@@ -3414,3 +3414,98 @@ input.document-name {
   display: flex;
   gap: 8px;
 }
+
+/* The code in colour, under a see-through field with the same letters in the same places. */
+.code-view {
+  display: grid;
+  max-height: 46vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+}
+
+.code-view pre,
+.code-view textarea {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  min-width: 100%;
+  min-height: 220px;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  font: 13px/1.5 Consolas, monospace;
+  letter-spacing: 0;
+  tab-size: 4;
+  white-space: pre;
+}
+
+.code-view pre {
+  width: max-content;
+  color: var(--text);
+}
+
+.code-view textarea {
+  width: 100%;
+  overflow: hidden;
+  outline: 0;
+  background: none;
+  color: transparent;
+  caret-color: var(--text);
+  resize: none;
+}
+
+.code-view:focus-within {
+  outline: 2px solid var(--selection);
+}
+
+.code-comment {
+  color: #5a6b75;
+  font-style: italic;
+}
+
+.code-keyword {
+  color: #8a1c7c;
+}
+
+.code-command {
+  color: #084a79;
+}
+
+.code-number {
+  color: #9a4a00;
+}
+
+.code-setting {
+  color: #1b6e3c;
+}
+
+.code-bracket {
+  color: #52616b;
+}
+
+[data-theme='dark'] {
+  .code-comment {
+    color: #93a4ae;
+  }
+
+  .code-keyword {
+    color: #e29bdc;
+  }
+
+  .code-command {
+    color: #7cc0f0;
+  }
+
+  .code-number {
+    color: #f0b37c;
+  }
+
+  .code-setting {
+    color: #86d6a4;
+  }
+
+  .code-bracket {
+    color: #a8b7c0;
+  }
+}

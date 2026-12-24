@@ -4,13 +4,14 @@ import { picturesFor, type SceneElement } from '../scene/model'
 import { parseMarking, type Marking } from '../scene/settings'
 import { parseElements } from '../scene/validate'
 import { readCells } from '../text/table'
+import { isTikz } from '../tikz/read'
 import { copiedType, markingType, picturesType } from '../../../shared/clipboard'
 import type { Editor } from './editor'
 
 const step = 20
 
 /** Handles the browser's own copy and paste events, so the clipboard is only read when asked to. */
-export function connectClipboard(editor: Editor, report: (error: unknown) => void): () => void {
+export function connectClipboard(editor: Editor, report: (error: unknown) => void, addCode: (code: string) => void): () => void {
   let pasteCount = 0
 
   // Text fields keep their normal copy and paste.
@@ -48,7 +49,8 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
     const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').trimEnd()
     if (!data) {
       // Excel adds a picture of the cells as well. A single column has no tabs, but the table tool says what it is.
-      if (text.includes('\t') || (text && editor.getState().tool === 'table')) editor.addTable(readCells(text))
+      if (isTikz(text) && editor.getState().tool !== 'table') addCode(text)
+      else if (text.includes('\t') || (text && editor.getState().tool === 'table')) editor.addTable(readCells(text))
       else if (files.length > 0) importImages(editor, files).catch(report)
       else if (text) editor.addText(text)
       else return

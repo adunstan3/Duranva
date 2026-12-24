@@ -36,7 +36,7 @@ export interface SaveRequest {
   readonly overwriteChanges?: boolean
 }
 
-export type ExportType = 'png' | 'pdf' | 'svg' | 'pptx' | 'drvapack' | 'zip'
+export type ExportType = 'png' | 'pdf' | 'svg' | 'pptx' | 'tex' | 'drvapack' | 'zip'
 
 export interface ExportFile {
   /** Without its extension. */
