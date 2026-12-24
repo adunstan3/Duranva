@@ -4,6 +4,8 @@ import type { History } from '../editor/history'
 import type { Scene } from '../scene/model'
 import { completePatch } from '../text/layout'
 import { applyChange, changeBetween, isEqual, isNothing, noChange, own, picturesIn, picturesOf, sceneOfDocument, undoChange, type Change, type LiveDocument } from './change'
+import type { Patches } from '../editor/transform'
+import { noMoves } from './moving'
 import { liveVersion, type FromServer, type Participant, type Presence, type ToServer } from './messages'
 
 /** What this needs from the outside. The sign-in isn't part of it. */
@@ -75,7 +77,8 @@ export class LiveDrawing implements History {
   private opened: ((problem: string | null) => void) | null = null
   private people: readonly Participant[] = []
   private readonly peopleListeners = new Set<() => void>()
-  private presence: Presence = { cursor: null, selection: [] }
+  private presence: Presence = { cursor: null, selection: [], moving: noMoves }
+  private moving: Patches = noMoves
   private presenceTimer: ReturnType<typeof setTimeout> | undefined
 
   info!: DrawingInfo
@@ -221,8 +224,8 @@ export class LiveDrawing implements History {
       case 'left':
         return this.setPeople(this.people.filter(({ session }) => session !== message.session))
       case 'presence': {
-        const { cursor, selection } = message
-        return this.setPeople(this.people.map((each) => (each.session === message.session ? { ...each, cursor, selection } : each)))
+        const { cursor, selection, moving } = message
+        return this.setPeople(this.people.map((each) => (each.session === message.session ? { ...each, cursor, selection, moving } : each)))
       }
       case 'alive':
         return
@@ -415,6 +418,9 @@ export class LiveDrawing implements History {
 
   readonly getPeople = (): readonly Participant[] => this.people
 
+  /** What the others are dragging. The same object until something moves. */
+  readonly getMoving = (): Patches => this.moving
+
   readonly subscribePeople = (listener: () => void): (() => void) => {
     this.peopleListeners.add(listener)
     return () => this.peopleListeners.delete(listener)
@@ -422,6 +428,8 @@ export class LiveDrawing implements History {
 
   private setPeople(people: readonly Participant[]): void {
     this.people = people
+    const moving: Patches = Object.assign({}, ...people.map((each) => each.moving))
+    if (!isEqual(moving, this.moving)) this.moving = moving
     for (const listener of this.peopleListeners) listener()
   }
 

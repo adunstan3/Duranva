@@ -9,6 +9,7 @@ import { usePreferences } from '../editor/preferences'
 import { snapMove, snapResize, squareNudge, type Guide } from '../editor/snapping'
 import { freeMove, limitDrag, limitMove, makesOverlap } from '../editor/bump'
 import { movePatches, resizePatches, rotatePatches } from '../editor/transform'
+import { useMoving } from './useMoving'
 import { useEditor } from '../editor/useEditor'
 import {
   boundsFromDrag,
@@ -130,7 +131,8 @@ function gridStyle(camera: { x: number; y: number; zoom: number }) {
 export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void }) {
   const { editor, state } = useEditor()
   const { scene, camera, tool, preview, editing, cropping } = state
-  const { session } = useSession()
+  const { session, state: { live } } = useSession()
+  const moving = useMoving(live, scene)
   const svg = useRef<SVGSVGElement>(null)
   const gesture = useRef<Gesture | null>(null)
   const [dragBox, setDragBox] = useState<{ bounds: Bounds; kind: ElementKind | 'marquee' } | null>(null)
@@ -570,8 +572,8 @@ export function Canvas({ onMenu }: { onMenu: (position: MenuPosition) => void })
 
   const shown = (element: SceneElement): SceneElement => {
     if (editing?.element.id === element.id) return editing.element
-    const patch = preview[element.id]
-    return patch ? { ...element, ...patch } : element
+    const [theirs, mine] = [moving[element.id], preview[element.id]]
+    return theirs || mine ? { ...element, ...theirs, ...mine } : element
   }
   const cursor = panning ? 'grabbing' : tool === 'hand' || spaceHeld ? 'grab' : tool === 'select' ? 'default' : 'crosshair'
   const selected = drawablesIn(scene, state.selection).filter((e) => !isHidden(scene, e.id))

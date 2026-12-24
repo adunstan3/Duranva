@@ -390,6 +390,37 @@ it('gives everyone in a drawing a colour of their own, which stays the same', as
   expect((await server.as('alice').send('GET', `/drawings/${id}/comments`)).body[0].comments[0].person).toEqual({ id: 'bob', name: 'Bob Baker', colour: 3 })
 })
 
+it('shows a drag to the others while it happens, without changing the drawing', async () => {
+  const id = await shared({ bob: 'editor', carol: 'viewer' })
+  const [alice, bob, carol] = [await join('alice', id), await join('bob', id), await join('carol', id)]
+  alice.editor.addShape('rectangle', rectangle(0))
+  await quiet(alice, bob, carol)
+  const [shape] = alice.editor.getState().selection as [string]
+  const before = bob.scene()
+  alice.live.show({ moving: { [shape]: { x: 300, y: 1100 } } })
+  await until(() => bob.live.getMoving()[shape]?.x === 300, 'Seeing the drag')
+  expect(bob.live.getMoving()).toEqual({ [shape]: { x: 300, y: 1100 } })
+  expect(bob.scene()).toBe(before)
+
+  // Only places arrive, only of what's there, and only from people who can edit.
+  const strange = { [shape]: { x: 5, y: 'far', width: -4, text: 'secret', marking: { text: 'SECRET' }, points: [{ x: 1, y: 1 }, { x: 2, y: 2 }] }, nothing: { x: 1 }, __proto__: { x: 1 } }
+  alice.live.show({ moving: strange as never })
+  await until(() => bob.live.getMoving()[shape]?.x === 5, 'Seeing the next one')
+  expect(bob.live.getMoving()).toEqual({ [shape]: { x: 5 } })
+  carol.live.show({ moving: { [shape]: { x: 900 } }, cursor: { x: 1, y: 2 } })
+  await until(() => bob.live.getPeople().some(({ cursor }) => cursor?.y === 2), 'Seeing the cursor')
+  expect(bob.live.getMoving()).toEqual({ [shape]: { x: 5 } })
+
+  // It's over when they let go, or when they're gone.
+  alice.live.show({ moving: {} })
+  await until(() => Object.keys(bob.live.getMoving()).length === 0, 'Letting go')
+  alice.live.show({ moving: { [shape]: { x: 50 } } })
+  await until(() => bob.live.getMoving()[shape]?.x === 50, 'Dragging again')
+  alice.cut(true)
+  await until(() => Object.keys(bob.live.getMoving()).length === 0, 'Leaving')
+  expect(bob.scene()).toBe(before)
+})
+
 it('sends moves in a drawing from before classifications', async () => {
   const withoutMarkings = (scene: Scene): Scene => ({
     ...scene,
