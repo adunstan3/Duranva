@@ -12,7 +12,7 @@
 - **Organising:** layers and ordering, lock and unlock, named groups, and a layers tree on the left.
 - **Editing basics:** undo and redo, copy, paste and duplicate, multi-select, align and distribute, snapping guides, zoom and pan, and keyboard shortcuts.
 - **Files:** a single `.drva` file with images embedded, a file picker on launch, switching files, recent files, autosave and crash recovery.
-- **Images:** import from a file or paste from the clipboard with Ctrl+V. Resize with the aspect ratio locked or free, crop, rotate, flip horizontally or vertically, and set opacity and borders.
+- **Images:** remove the background, and paint back what shouldn't have gone. Import from a file or paste from the clipboard with Ctrl+V. Resize with the aspect ratio locked or free, crop, rotate, flip horizontally or vertically, and set opacity and borders.
 - **Colour:** colour picker with saved palettes, including the standard Durandal palette.
 - **Fonts:** a standard set of fonts, with Calibri as the default. Calibri can't be bundled, so the app uses the copy installed with Windows and falls back to Carlito, a free font with matching spacing.
 - **Rulers:** rulers along the edges of the workspace.

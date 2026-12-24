@@ -1,6 +1,6 @@
 import { addAsset, getAsset } from '../document/assets'
 import { importImages } from '../images/importImages'
-import type { SceneElement } from '../scene/model'
+import { picturesFor, type SceneElement } from '../scene/model'
 import { parseMarking, type Marking } from '../scene/settings'
 import { parseElements } from '../scene/validate'
 import { readCells } from '../text/table'
@@ -67,12 +67,14 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
     }
     const finish = () => {
       const { length } = elements
-      const complete = elements.filter((e) => !e.asset || getAsset(e.asset))
+      const complete = elements
+        .filter((e) => !e.asset || getAsset(e.asset))
+        .map((e) => (e.uncut && !getAsset(e.uncut) ? { ...e, uncut: null } : e))
       pasteCount++
       editor.paste(complete, { x: pasteCount * step, y: pasteCount * step }, marking)
       if (complete.length < length) report(new Error("A picture couldn't be copied from the other drawing. Copy it by itself, or add its file."))
     }
-    const missing = elements.some((e) => e.asset && !getAsset(e.asset))
+    const missing = elements.flatMap(picturesFor).some((id) => !getAsset(id))
     if (missing && pictures) unpackPictures(pictures).then(finish, finish)
     else finish()
   }
@@ -92,7 +94,7 @@ export function connectClipboard(editor: Editor, report: (error: unknown) => voi
 const mostPictures = 100 * 1024 * 1024
 
 function packPictures(elements: readonly SceneElement[]): string | null {
-  const ids = [...new Set(elements.flatMap((e) => (e.asset && getAsset(e.asset) ? [e.asset] : [])))]
+  const ids = [...new Set(elements.flatMap(picturesFor))].filter((id) => getAsset(id))
   const size = ids.reduce((sum, id) => sum + getAsset(id)!.bytes.length, 0)
   return ids.length === 0 || size > mostPictures ? null : JSON.stringify(ids.map((id) => toBase64(getAsset(id)!.bytes)))
 }

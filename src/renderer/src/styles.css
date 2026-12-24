@@ -1920,6 +1920,71 @@ input.document-name {
   font: inherit;
 }
 
+.cutout-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin: 12px 0;
+}
+
+.cutout-tools div,
+.cutout-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialog .cutout-tools button[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primaryText);
+}
+
+.cutout {
+  overflow: auto;
+  max-height: 52vh;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  /* Squares that show where nothing is left. */
+  background: repeating-conic-gradient(#e3e6ea 0% 25%, #ffffff 0% 50%) 0 0 / 20px 20px;
+}
+
+.cutout-picture {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  cursor: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.cutout-picture img {
+  display: block;
+  width: 100%;
+  opacity: 0.3;
+}
+
+.cutout-picture canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cutout-brush {
+  position: absolute;
+  border: 2px solid #0a7d33;
+  border-radius: 50%;
+  outline: 1px solid #ffffff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.cutout-brush.remove {
+  border-color: #c8102e;
+}
+
 .equation-pieces {
   display: flex;
   flex-wrap: wrap;

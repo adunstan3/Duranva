@@ -64,7 +64,7 @@ function isValid(key: string, value: unknown, fallback: unknown): boolean {
     const marking = parseMarking(value)
     return value === null || (marking !== null && marking.text === (value as { text?: unknown }).text)
   }
-  if (key === 'asset') return value === null || isAssetId(value)
+  if (key === 'asset' || key === 'uncut') return value === null || isAssetId(value)
   if (key === 'crop') {
     if (!isPoint(value)) return false
     const { x, y, width, height } = value as Bounds

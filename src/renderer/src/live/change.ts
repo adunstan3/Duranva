@@ -1,4 +1,4 @@
-import type { ElementId, ElementPatch, Scene, SceneElement } from '../scene/model'
+import { picturesFor, type ElementId, type ElementPatch, type Scene, type SceneElement } from '../scene/model'
 import type { LayerSet, Marking, Settings } from '../scene/settings'
 import { sceneFromElements } from '../scene/validate'
 import { mergeText } from './mergeText'
@@ -213,7 +213,7 @@ export function undoChange(change: Change, before: LiveDocument, now: LiveDocume
 
 /** The pictures that a change needs. */
 export const picturesIn = ({ added, updated }: Pick<Change, 'added' | 'updated'>): string[] => [
-  ...new Set([...added, ...Object.values(updated)].flatMap(({ asset }) => asset ?? []))
+  ...new Set([...added, ...Object.values(updated)].flatMap(picturesFor))
 ]
 
 export const picturesOf = ({ elements }: LiveDocument): string[] => picturesIn({ added: Object.values(elements), updated: {} })
