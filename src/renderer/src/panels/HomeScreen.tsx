@@ -20,6 +20,7 @@ import { ImportButton } from './ImportButton'
 import { Members } from './Members'
 import { DeletedDrawings, DrawingRow, fewDrawings, SharedDrawings, SignedIn, useGroups, type Drop } from './SharedDrawings'
 import { Thumbnail } from './Thumbnail'
+import { Tip } from './Tip'
 
 const orderKey = 'duranva.sortedBy'
 function readOrder(): Order | null {
@@ -301,6 +302,7 @@ export function HomeScreen() {
         )}
 
         <div className="home-files" ref={list}>
+          {canStart && words.length === 0 && <Tip />}
           {canStart && words.length > 0 && (
             <section aria-label="Found files">
               <p role="status">{count === 0 ? 'Nothing found. Try fewer words.' : `${count} found`}</p>
