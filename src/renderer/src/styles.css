@@ -3619,6 +3619,28 @@ input.document-name {
   color: inherit;
 }
 
+.tip {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.tip span {
+  flex: 1;
+}
+
+.tip button {
+  padding: 2px 6px;
+  font-size: 13px;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
 .demo {
   padding-top: 20px;
   border-top: 1px solid var(--line);

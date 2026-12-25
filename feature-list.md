@@ -87,6 +87,7 @@ Every idea with an `x` in its box is finished, as of version 0.3.0. The others h
 - [x] **48. Ask to edit:** trying to change a drawing that's view only says so, with a button to ask. The owners can allow it from the bell on the home screen.
 - [x] **49. Several files at once:** select them with Shift or Ctrl, then share, download, duplicate, move, delete or restore all of them together.
 - [x] **50. Work templates:** a Gantt chart, flowchart, sequence, class and state diagrams, database tables, a system overview, task board, timeline, work breakdown, risk matrix and who does what. They're above the joke templates in the library, made of shapes with arrows that stay attached.
+- [x] **51. Tips:** a short tip on the home screen about something easy to miss, and another one every time it opens.
 
 ### App and beta testing
 
